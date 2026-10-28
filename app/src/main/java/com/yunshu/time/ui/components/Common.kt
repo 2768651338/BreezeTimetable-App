@@ -1,0 +1,176 @@
+package com.yunshu.time.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalTextStyle
+import com.yunshu.time.ui.components.GlassSwitch as Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yunshu.time.ui.theme.AppShapes
+import com.yunshu.time.ui.theme.liquidGlass
+import com.yunshu.time.ui.theme.LocalGlassDark
+
+/** 仅设置页面启用简洁表面，其它调用位置保持各自的样式。 */
+val LocalPlainSettings = staticCompositionLocalOf { false }
+
+@Composable
+private fun Modifier.settingsSurface(): Modifier =
+    if (LocalPlainSettings.current) clip(AppShapes.cardSmall).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.025f))
+    else liquidGlass(shape = AppShapes.cardSmall)
+
+@Composable
+private fun settingsWeight(weight: FontWeight): FontWeight =
+    if (LocalPlainSettings.current && LocalGlassDark.current) FontWeight(weight.weight - 40) else weight
+
+/** 胶囊分段控件：共享玻璃透镜在选项间连续流动。 */
+@Composable
+fun GlassSegmented(
+    options: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    showPressFeedback: Boolean = true
+) {
+    LiquidSegmentedControl(options, selectedIndex, onSelect, modifier, showPressFeedback)
+}
+
+/** 设置行：图标 + 标题 + 副标题 + 右侧内容。 */
+@Composable
+fun SettingEntry(
+    icon: ImageVector,
+    title: String,
+    subtitle: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null
+) {
+    SettingEntryContent(icon, title, subtitle = subtitle, trailing = trailing, onClick = onClick)
+}
+
+@Composable
+private fun SettingEntryContent(
+    icon: ImageVector,
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .settingsSurface()
+            .clickable(enabled = onClick != null) { onClick?.invoke() }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), AppShapes.chip),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = title, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontSize = 14.sp, fontWeight = settingsWeight(FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface)
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, fontSize = 11.sp, fontWeight = if (LocalPlainSettings.current) settingsWeight(FontWeight.Normal) else null,
+                    style = if (LocalPlainSettings.current) LocalTextStyle.current.copy(lineBreak = LineBreak.Paragraph) else LocalTextStyle.current,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        trailing?.invoke()
+    }
+}
+
+/** 开关设置行。 */
+@Composable
+fun ToggleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String? = null,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit
+) {
+    SettingEntryContent(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
+        trailing = {
+            Switch(checked = checked, onCheckedChange = null)
+        },
+        onClick = { onChange(!checked) },
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            role = Role.Switch
+            toggleableState = ToggleableState(checked)
+        }
+    )
+}
+
+/** 区块标题。 */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        fontSize = 12.sp,
+        fontWeight = settingsWeight(FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.padding(start = 6.dp, top = 14.dp, bottom = 6.dp)
+    )
+}
+
+/** 带左右箭头的数值步进。 */
+@Composable
+fun StepperRow(
+    label: String,
+    value: String,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .settingsSurface()
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+        IconButton(onClick = onMinus) {
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "减少", tint = MaterialTheme.colorScheme.primary)
+        }
+        Text(value, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        IconButton(onClick = onPlus) {
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "增加", tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}

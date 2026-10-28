@@ -1,0 +1,840 @@
+package com.yunshu.time.ui.edu
+
+import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.net.http.SslError
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.Toast
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.SslErrorHandler
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.CookieManager
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import com.yunshu.time.ui.components.GlassButton as Button
+import com.yunshu.time.ui.components.GlassAlertDialog as AlertDialog
+import com.yunshu.time.ui.components.GlassOutlinedButton as OutlinedButton
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.yunshu.time.data.model.Course
+import com.yunshu.time.data.repo.CloudRepository
+import com.yunshu.time.ui.theme.PageBackground
+import com.yunshu.time.ui.theme.liquidGlass
+import com.yunshu.time.ui.timetable.TimetableViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import java.util.Base64
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/**
+ * 教务导入：桌面 UA 加载教务课表页，通过 DOM 采集课表并分片传输。
+ * 适配方式交后端确定性解析，通用方式交 AI 解析；页面标题不参与传输。
+ */
+object EduSchools {
+    data class School(val id: String, val name: String, val eduUrl: String, val loginPath: String)
+
+    val SUPPORTED = listOf(
+        School("gxstnu", "广西科技师范学院", "https://jw.gxstnu.edu.cn", "/jsxsd/")
+    )
+    const val DESKTOP_UA =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+}
+
+private const val EDU_CHUNK_SIZE = 16_384
+// 每个 UTF-16 字符最多占 3 个 UTF-8 字节，Base64 上限因此为 HTML 字符上限的 4 倍。
+private const val EDU_MAX_BASE64_LENGTH = CloudRepository.MAX_IMPORT_JSON * 4
+private const val EDU_MAX_CHUNKS = (EDU_MAX_BASE64_LENGTH + EDU_CHUNK_SIZE - 1) / EDU_CHUNK_SIZE
+private const val EDU_PAGE_TIMEOUT_MS = 45_000L
+private const val EDU_JS_TIMEOUT_MS = 10_000L
+private const val EDU_SESSION_TIMEOUT_MS = 10_000L
+private const val EDU_COLLECT_TIMEOUT_MS = 60_000L
+private const val EDU_PARSE_TIMEOUT_MS = 60_000L
+private const val EDU_AI_PARSE_TIMEOUT_MS = 150_000L
+private const val EDU_IMPORT_TIMEOUT_MS = 30_000L
+private const val EDU_READY_STATUS = "登录教务系统后进入课表查询页面，再点击「解析课表」"
+private const val EDU_NAVIGATION_CANCELLED = "页面已跳转，导入等待已取消，请在课表页重新解析"
+
+private enum class EduImportPhase { IDLE, COLLECTING, PARSING, IMPORTING }
+
+private fun collectEduJs(attempt: Long, ai: Boolean): String = """
+    (function() {
+        try {
+            delete window.__yunshuChunks;
+            var documents = [];
+            var inaccessibleFrame = false;
+            function isElementVisible(element) {
+                if (!element || !element.isConnected || element.getClientRects().length === 0) return false;
+                var box = element.getBoundingClientRect();
+                if (box.width <= 0 || box.height <= 0) return false;
+                var ownerWindow = element.ownerDocument.defaultView;
+                if (!ownerWindow) return false;
+                for (var current = element; current; current = current.parentElement) {
+                    var style = ownerWindow.getComputedStyle(current);
+                    if (current.hidden || style.display === 'none' || style.visibility === 'hidden' ||
+                        style.visibility === 'collapse' || Number(style.opacity) === 0 ||
+                        style.getPropertyValue('content-visibility') === 'hidden') return false;
+                }
+                return true;
+            }
+            function isDocumentVisible(doc) {
+                for (var current = doc; current !== document;) {
+                    var frame = current.defaultView && current.defaultView.frameElement;
+                    if (!frame || !isElementVisible(frame)) return false;
+                    current = frame.ownerDocument;
+                }
+                return true;
+            }
+            function isTableVisible(table) {
+                return isElementVisible(table) && isDocumentVisible(table.ownerDocument);
+            }
+            function visitDocument(doc, depth) {
+                if (!doc || depth > 8 || documents.length >= 64 || documents.indexOf(doc) >= 0 || !isDocumentVisible(doc)) return;
+                documents.push(doc);
+                var frames = doc.querySelectorAll('iframe, frame');
+                for (var i = 0; i < frames.length; i++) {
+                    if (!isElementVisible(frames[i])) continue;
+                    try {
+                        var child = frames[i].contentDocument;
+                        if (child) visitDocument(child, depth + 1);
+                        else inaccessibleFrame = true;
+                    } catch (error) {
+                        inaccessibleFrame = true;
+                    }
+                }
+            }
+            visitDocument(document, 0);
+
+            function documentPriority(doc) {
+                var priority = doc === document ? 0 : 10;
+                var path = new URL(doc.URL, document.baseURI).pathname;
+                if (/学期.*课表|个人课表信息/.test(doc.title || '') || path.indexOf('/xskb/') >= 0) priority += 100;
+                return priority;
+            }
+            documents.sort(function(a, b) { return documentPriority(b) - documentPriority(a); });
+
+            function findKnownTable(doc, selector) {
+                var matches = doc.querySelectorAll(selector);
+                for (var j = 0; j < matches.length; j++) {
+                    if (isTableVisible(matches[j]) && matches[j].rows.length > 0 && !matches[j].querySelector('input[type="password"]')) return matches[j];
+                }
+                return null;
+            }
+
+            function isTimetable(candidate) {
+                if (!isTableVisible(candidate) || candidate.rows.length < 3 || candidate.querySelector('input[type="password"]')) return false;
+                var weekdays = new Set();
+                var sectionHeading = false;
+                var sectionRows = 0;
+                for (var r = 0; r < candidate.rows.length; r++) {
+                    var cells = candidate.rows[r].cells;
+                    var isSection = false;
+                    for (var c = 0; c < cells.length; c++) {
+                        var text = (cells[c].textContent || '').replace(/\s+/g, '');
+                        if (r < 4) {
+                            var day = text.match(/^(?:星期|周)([一二三四五六日天])/);
+                            if (day) weekdays.add(day[1] === '天' ? '日' : day[1]);
+                            if (/^(?:节次|节数|时间段)$/.test(text)) sectionHeading = true;
+                        }
+                        if (c < 2 && cells.length >= 6) {
+                            if (/^(?:第)?[0-9一二三四五六七八九十]+(?:[-~～—、][0-9一二三四五六七八九十]+)?(?:[大小]?节|节次)$/.test(text)) isSection = true;
+                            if (sectionHeading && /^[0-9]+(?:[-~～—、][0-9]+)?$/.test(text)) isSection = true;
+                        }
+                    }
+                    if (isSection) sectionRows++;
+                }
+                var courseCells = candidate.querySelectorAll('.kbcontent');
+                var hasCourseCells = false;
+                for (var k = 0; k < courseCells.length; k++) {
+                    if (courseCells[k].closest('table') === candidate) hasCourseCells = true;
+                }
+                return weekdays.size >= 5 && (sectionRows >= 2 || hasCourseCells);
+            }
+
+            // 优先可见的学期课表文档；隐藏主页及其表格不能作为后备候选。
+            var table = null;
+            for (var d = 0; d < documents.length; d++) {
+                table = findKnownTable(documents[d], 'table.qz-weeklyTable') || findKnownTable(documents[d], 'table#kbtable');
+                if (!table) {
+                    var tables = documents[d].querySelectorAll('table');
+                    for (var t = 0; t < tables.length; t++) {
+                        if (isTimetable(tables[t]) && (!table || tables[t].rows.length > table.rows.length)) table = tables[t];
+                    }
+                }
+                if (table) break;
+            }
+            if ($ai && documents.some(function(doc) {
+                return Array.from(doc.querySelectorAll('input[type="password"]')).some(isElementVisible);
+            })) return 'LOGIN_PAGE';
+            var clone;
+            if (table) {
+                if (!isTableVisible(table)) return 'NONE';
+                clone = table.cloneNode(true);
+                if ($ai) {
+                    // 悬浮详情与隐藏课程不能送入 AI；按原页面的真实样式判断，保留表格结构和换行。
+                    var originalElements = table.querySelectorAll('*');
+                    var clonedElements = clone.querySelectorAll('*');
+                    for (var e = 0; e < originalElements.length; e++) {
+                        var original = originalElements[e];
+                        var style = original.ownerDocument.defaultView.getComputedStyle(original);
+                        if (original.hidden || style.display === 'none' || style.visibility === 'hidden' ||
+                            style.visibility === 'collapse' || Number(style.opacity) === 0 ||
+                            style.getPropertyValue('content-visibility') === 'hidden') {
+                            var hiddenClone = clonedElements[e];
+                            if (hiddenClone.parentNode) hiddenClone.parentNode.removeChild(hiddenClone);
+                        }
+                    }
+                }
+            } else if ($ai) {
+                var readable = documents.filter(function(doc) { return doc.body && doc.body.innerText.trim(); });
+                readable.sort(function(a, b) { return b.body.innerText.length - a.body.innerText.length; });
+                if (!readable.length) return 'NONE';
+                clone = document.createElement('pre');
+                clone.textContent = readable[0].body.innerText;
+            } else return inaccessibleFrame ? 'FRAME_TABLE_UNAVAILABLE' : 'NONE';
+            var scripts = clone.querySelectorAll('script, input, textarea, select, style, iframe, frame, object, embed, img');
+            for (var j = 0; j < scripts.length; j++) scripts[j].parentNode.removeChild(scripts[j]);
+            if ($ai) {
+                Array.from(clone.querySelectorAll('*')).concat([clone]).forEach(function(element) {
+                    Array.from(element.attributes).forEach(function(attribute) {
+                        if (['rowspan', 'colspan', 'class', 'id', 'title'].indexOf(attribute.name) < 0) element.removeAttribute(attribute.name);
+                    });
+                });
+            }
+            var html = clone.outerHTML;
+            if ($ai && html.length > 200 * 1024) return 'AI_TOO_LARGE';
+            if (html.length > ${CloudRepository.MAX_IMPORT_JSON}) return 'TOO_LARGE';
+            var b64 = btoa(unescape(encodeURIComponent(html)));
+            if (b64.length > $EDU_MAX_BASE64_LENGTH) return 'TOO_LARGE';
+            var size = $EDU_CHUNK_SIZE;
+            var n = Math.ceil(b64.length / size);
+            var pieces = [];
+            for (var k = 0; k < n; k++) pieces.push(b64.substring(k * size, (k + 1) * size));
+            window.__yunshuChunks = { id: '$attempt', pieces: pieces };
+            return 'YUNSHU_EDU_READY:' + n;
+        } catch (error) {
+            delete window.__yunshuChunks;
+            return 'YUNSHU_EDU_ERROR';
+        }
+    })();
+""".trimIndent()
+
+private suspend fun WebView.evaluateEduString(script: String): String = withTimeout(EDU_JS_TIMEOUT_MS) {
+    suspendCancellableCoroutine { continuation ->
+        try {
+            evaluateJavascript(script) { result ->
+                if (!continuation.isActive) return@evaluateJavascript
+                continuation.resumeWith(runCatching {
+                    check(result != null && result.length <= EDU_CHUNK_SIZE * 6 + 2) {
+                        "网页返回的采集数据异常，请重新解析"
+                    }
+                    try {
+                        Json.decodeFromString<String>(result)
+                    } catch (error: SerializationException) {
+                        throw IllegalStateException("网页返回的采集数据无效，请重新解析", error)
+                    }
+                })
+            }
+        } catch (error: Exception) {
+            if (continuation.isActive) continuation.resumeWithException(error)
+        }
+    }
+}
+
+private suspend fun collectEduHtml(
+    view: WebView,
+    attempt: Long,
+    ai: Boolean,
+    onProgress: (received: Int, total: Int) -> Unit
+): String {
+    val ready = view.evaluateEduString(collectEduJs(attempt, ai))
+    when (ready) {
+        "LOGIN_PAGE" -> error("请先登录教务系统，进入当前学期课表后再解析")
+        "AI_TOO_LARGE" -> error("课表内容超过 AI 解析上限，请仅打开当前学期课表后重试")
+        "NONE" -> error(if (ai) "当前页面没有可读取的课表内容，请登录后进入当前学期课表" else "未找到可见的学期课表，请打开「学期理论课表」后重试")
+        "FRAME_TABLE_UNAVAILABLE" -> error("未找到可读取的课表，请打开「学期理论课表」后重试")
+        "TOO_LARGE" -> error("教务页面内容异常过大，请缩小课表范围后重试")
+        "YUNSHU_EDU_ERROR" -> error("网页采集失败，请刷新课表页后重试")
+    }
+    check(ready.startsWith("YUNSHU_EDU_READY:")) { "网页未返回有效采集结果，请重新解析" }
+    val count = ready.substringAfter("YUNSHU_EDU_READY:").toIntOrNull()
+    check(count != null && count in 1..EDU_MAX_CHUNKS) { "课表分片数量异常，请重新解析" }
+    val chunks = ArrayList<String>(count)
+    var encodedLength = 0
+    onProgress(0, count)
+    repeat(count) { index ->
+        val piece = view.evaluateEduString(
+            """
+                (function() {
+                    var data = window.__yunshuChunks;
+                    return data && data.id === '$attempt' ? data.pieces[$index] : null;
+                })();
+            """.trimIndent()
+        )
+        check(piece.isNotEmpty() && piece.length <= EDU_CHUNK_SIZE && (index == count - 1 || piece.length == EDU_CHUNK_SIZE)) {
+            "课表分片缺失或异常，请重新解析"
+        }
+        check(encodedLength <= EDU_MAX_BASE64_LENGTH - piece.length) { "教务页面内容异常过大，请缩小课表范围后重试" }
+        encodedLength += piece.length
+        chunks.add(piece)
+        onProgress(index + 1, count)
+    }
+    return withContext(Dispatchers.Default) {
+        val html = try {
+            Base64.getDecoder().decode(chunks.joinToString("")).decodeToString(throwOnInvalidSequence = true)
+        } catch (error: Exception) {
+            throw IllegalStateException("课表采集数据损坏，请重新解析", error)
+        }
+        check(html.isNotBlank()) { "课表内容为空，请确认已进入课表查询页" }
+        check(html.length <= CloudRepository.MAX_IMPORT_JSON) { "教务页面内容异常过大，请缩小课表范围后重试" }
+        html
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+internal fun EduBrowserScreen(
+    method: EduImportMethod,
+    entryUrl: String,
+    onExit: () -> Unit,
+    onImported: (List<Course>) -> Unit,
+    vm: TimetableViewModel = hiltViewModel()
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val school = EduSchools.SUPPORTED.first()
+    val ai = method == EduImportMethod.AI
+    val readyStatus = if (ai) "登录后进入当前学期课表，再点击「AI 解析课表」" else EDU_READY_STATUS
+    val timetableState by vm.uiState.collectAsState()
+
+    var phase by remember { mutableStateOf(EduImportPhase.IDLE) }
+    var status by remember { mutableStateOf("正在加载教务网页…") }
+    var webView by remember { mutableStateOf<WebView?>(null) }
+    var screenActive by remember { mutableStateOf(true) }
+    var loading by remember { mutableStateOf(true) }
+    var pageFailed by remember { mutableStateOf(false) }
+    var initializationFailed by remember { mutableStateOf(false) }
+    var rendererGone by remember { mutableStateOf(false) }
+    var operationId by remember { mutableStateOf(0L) }
+    var operationJob by remember { mutableStateOf<Job?>(null) }
+    var total by remember { mutableStateOf(0) }
+    var received by remember { mutableStateOf(0) }
+    var resettingSession by remember { mutableStateOf(false) }
+    var pendingCourses by remember { mutableStateOf<List<Course>?>(null) }
+    var pendingImportError by remember { mutableStateOf<String?>(null) }
+    // 等待超时不会取消 VM 中已经提交的保存；真实结果返回前禁止再次提交。
+    var importRequestId by remember { mutableStateOf<Long?>(null) }
+
+    fun cancelOperation(message: String? = null) {
+        operationId++
+        operationJob?.cancel()
+        operationJob = null
+        phase = EduImportPhase.IDLE
+        total = 0
+        received = 0
+        resettingSession = false
+        if (screenActive && message != null) status = message
+    }
+
+    fun failPage(message: String) {
+        if (!screenActive) return
+        val importing = phase == EduImportPhase.IMPORTING
+        if (!importing) cancelOperation()
+        loading = false
+        pageFailed = true
+        if (!importing) status = message
+    }
+
+    fun releaseBrowser(view: WebView) {
+        if (webView === view) {
+            if (phase != EduImportPhase.IMPORTING) cancelOperation()
+            webView = null
+        }
+        if (!rendererGone) {
+            runCatching { view.webViewClient = WebViewClient() }
+            runCatching { view.stopLoading() }
+        }
+        runCatching { view.destroy() }
+    }
+
+    fun failInitialization(view: WebView?) {
+        if (view != null) {
+            runCatching { (view.parent as? ViewGroup)?.removeView(view) }
+            releaseBrowser(view)
+        }
+        webView = null
+        initializationFailed = true
+        rendererGone = false
+        resettingSession = false
+        failPage("无可用 WebView，请安装或更新系统 WebView 组件")
+    }
+
+    fun exitScreen() {
+        cancelOperation()
+        onExit()
+    }
+
+    fun dismissPendingImport() {
+        if (phase == EduImportPhase.IMPORTING) return
+        cancelOperation()
+        pendingCourses = null
+        pendingImportError = null
+        status = if (importRequestId != null) "已停止等待，请检查课表导入结果" else "已取消导入确认"
+    }
+
+    fun confirmImport(replace: Boolean) {
+        if (phase != EduImportPhase.IDLE || importRequestId != null || timetableState.loading) return
+        val courses = pendingCourses?.takeIf { it.isNotEmpty() } ?: return
+        operationId++
+        val attempt = operationId
+        phase = EduImportPhase.IMPORTING
+        pendingImportError = null
+        status = if (replace) "正在覆盖课程…" else "正在合并课程…"
+        operationJob = scope.launch {
+            try {
+                val result = withTimeout(EDU_IMPORT_TIMEOUT_MS) {
+                    suspendCancellableCoroutine<Result<Int>> { continuation ->
+                        importRequestId = attempt
+                        try {
+                            vm.importEduCourses(courses, replace = replace, onResult = { result ->
+                                if (screenActive && importRequestId == attempt) importRequestId = null
+                                if (continuation.isActive) continuation.resume(result)
+                            })
+                        } catch (error: Exception) {
+                            if (importRequestId == attempt) importRequestId = null
+                            if (continuation.isActive) continuation.resume(Result.failure(error))
+                        }
+                    }
+                }
+                currentCoroutineContext().ensureActive()
+                val count = result.getOrThrow()
+                check(count >= 0 && (!replace || count > 0)) { "导入未保存有效课程，请重试" }
+                val message = if (count == 0) "课程已存在，无需重复导入" else "导入成功：$count 门课程"
+                Toast.makeText(context.applicationContext, message, Toast.LENGTH_LONG).show()
+                pendingCourses = null
+                pendingImportError = null
+                status = message
+                onImported(courses)
+            } catch (error: TimeoutCancellationException) {
+                if (screenActive && operationId == attempt) {
+                    val message = "导入等待超时，请先检查课表后再重试"
+                    pendingImportError = message
+                    status = message
+                }
+            } catch (error: CancellationException) {
+                if (screenActive && operationId == attempt) {
+                    val message = "导入已取消，请检查课表后再重试"
+                    pendingImportError = message
+                    status = message
+                }
+                throw error
+            } catch (error: Exception) {
+                if (screenActive && operationId == attempt) {
+                    val message = error.message?.takeIf { it.isNotBlank() } ?: "导入失败，请重试"
+                    pendingImportError = message
+                    status = message
+                }
+            } finally {
+                if (screenActive && operationId == attempt) {
+                    phase = EduImportPhase.IDLE
+                    operationJob = null
+                }
+            }
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            screenActive = false
+            operationId++
+            operationJob?.cancel()
+        }
+    }
+
+    LaunchedEffect(webView, loading) {
+        val view = webView
+        if (view != null && loading) {
+            delay(EDU_PAGE_TIMEOUT_MS)
+            if (screenActive && webView === view && loading) {
+                failPage("教务网页加载超时，请重新加载")
+                view.stopLoading()
+            }
+        }
+    }
+
+    LaunchedEffect(resettingSession) {
+        if (resettingSession) {
+            delay(EDU_SESSION_TIMEOUT_MS)
+            if (screenActive && resettingSession) failPage("重新登录超时，请重新加载后重试")
+        }
+    }
+
+    BackHandler {
+        if (pendingCourses != null) {
+            dismissPendingImport()
+            return@BackHandler
+        }
+        cancelOperation()
+        val view = webView
+        if (!rendererGone && view != null && view.canGoBack()) view.goBack() else onExit()
+    }
+
+    PageBackground(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).liquidGlass().height(52.dp).padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = ::exitScreen) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = MaterialTheme.colorScheme.onSurface)
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(if (ai) "AI 智能解析" else "适配导入 · ${school.name}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                    Text(
+                        if (phase == EduImportPhase.COLLECTING && total > 0) "采集中 $received/$total…" else status,
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+                Button(
+                    onClick = {
+                        if (pendingCourses != null || importRequestId != null) return@Button
+                        if (phase != EduImportPhase.IDLE) {
+                            cancelOperation(
+                                if (phase == EduImportPhase.IMPORTING) "已停止等待，请检查课表导入结果"
+                                else "已取消采集或解析，可重新解析课表"
+                            )
+                            return@Button
+                        }
+                        if (pageFailed) {
+                            loading = true
+                            pageFailed = false
+                            if (initializationFailed || rendererGone || webView == null) {
+                                initializationFailed = false
+                                rendererGone = false
+                                status = "正在初始化教务浏览器…"
+                            } else {
+                                status = "正在重新加载教务网页…"
+                                try {
+                                    webView?.reload()
+                                } catch (_: Exception) {
+                                    failPage("教务网页重新加载失败，请返回后重试")
+                                } catch (_: LinkageError) {
+                                    failInitialization(webView)
+                                }
+                            }
+                            return@Button
+                        }
+                        val view = webView ?: return@Button
+                        operationId++
+                        val attempt = operationId
+                        phase = EduImportPhase.COLLECTING
+                        received = 0
+                        total = 0
+                        status = "正在抓取课表表格…"
+                        operationJob = scope.launch {
+                            try {
+                                val html = withTimeout(EDU_COLLECT_TIMEOUT_MS) {
+                                    collectEduHtml(view, attempt, ai) { countReceived, countTotal ->
+                                        if (screenActive && operationId == attempt) {
+                                            received = countReceived
+                                            total = countTotal
+                                        }
+                                    }
+                                }
+                                currentCoroutineContext().ensureActive()
+                                phase = EduImportPhase.PARSING
+                                status = if (ai) "AI 正在解析课表…" else "正在解析课表…"
+                                val (courses, message) = withTimeout(if (ai) EDU_AI_PARSE_TIMEOUT_MS else EDU_PARSE_TIMEOUT_MS) {
+                                    suspendCancellableCoroutine<Pair<List<Course>, String>> { continuation ->
+                                        vm.parseEduHtmlCompat(html, ai) { courses, message ->
+                                            if (continuation.isActive) continuation.resume(courses to message)
+                                        }
+                                    }
+                                }
+                                status = message.ifBlank { "未解析到课程，请确认当前页面包含课表" }
+                                if (courses.isEmpty()) {
+                                    if (message.isBlank() || message.startsWith("解析成功")) {
+                                        status = "未解析到有效课程，请打开有课的学期理论课表后重试"
+                                    }
+                                    return@launch
+                                }
+                                currentCoroutineContext().ensureActive()
+                                pendingCourses = courses.toList()
+                                pendingImportError = null
+                                status = "已解析 ${courses.size} 门课程，请确认导入方式"
+                            } catch (error: TimeoutCancellationException) {
+                                if (screenActive && operationId == attempt) {
+                                    status = when (phase) {
+                                        EduImportPhase.PARSING -> "课表解析超时，请重新解析课表"
+                                        else -> "采集超时，请重新解析课表"
+                                    }
+                                }
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Exception) {
+                                if (screenActive && operationId == attempt) {
+                                    status = error.message ?: "教务导入失败，请重试"
+                                }
+                            } finally {
+                                if (screenActive && webView === view && !rendererGone) {
+                                    runCatching {
+                                        view.evaluateJavascript(
+                                            "if (window.__yunshuChunks && window.__yunshuChunks.id === '$attempt') delete window.__yunshuChunks;",
+                                            null
+                                        )
+                                    }
+                                }
+                                if (screenActive && operationId == attempt) {
+                                    phase = EduImportPhase.IDLE
+                                    operationJob = null
+                                }
+                            }
+                        }
+                    },
+                    enabled = !loading && !resettingSession && pendingCourses == null && importRequestId == null && (webView != null || pageFailed),
+                    modifier = Modifier.padding(end = 10.dp)
+                ) {
+                    if (phase != EduImportPhase.IDLE) {
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                        Text(if (phase == EduImportPhase.IMPORTING) "停止等待" else "取消", fontSize = 13.sp)
+                    } else {
+                        Text(if (initializationFailed) "重试初始化" else if (pageFailed) "重新加载" else if (ai) "AI 解析课表" else "解析课表", fontSize = 13.sp)
+                    }
+                }
+            }
+
+            if (pageFailed && !initializationFailed && !rendererGone && webView != null) {
+                androidx.compose.material3.TextButton(
+                    enabled = !loading && !resettingSession,
+                    onClick = {
+                        val view = webView ?: return@TextButton
+                        cancelOperation()
+                        val attempt = operationId
+                        resettingSession = true
+                        try {
+                            CookieManager.getInstance().removeAllCookies {
+                                if (screenActive && operationId == attempt && webView === view && !initializationFailed && !rendererGone) {
+                                    resettingSession = false
+                                    pageFailed = false
+                                    loading = true
+                                    status = "正在重新登录教务系统…"
+                                    try {
+                                        view.clearHistory()
+                                        view.loadUrl(entryUrl)
+                                    } catch (_: Exception) {
+                                        failPage("重新登录失败，请返回后重新打开教务导入")
+                                    } catch (_: LinkageError) {
+                                        failInitialization(view)
+                                    }
+                                }
+                            }
+                        } catch (_: Exception) {
+                            failPage("重新登录失败，请返回后重新打开教务导入")
+                        } catch (_: LinkageError) {
+                            failInitialization(view)
+                        }
+                    }
+                ) { Text("重新登录教务") }
+            }
+            if (initializationFailed) {
+                Column(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("无可用 WebView", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        "请安装、启用或更新系统 WebView 组件，再点击「重试初始化」。",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    androidx.compose.material3.TextButton(onClick = ::exitScreen) { Text("返回") }
+                }
+            } else if (rendererGone) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("网页已停止，请点击上方「重新加载」", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else AndroidView(
+                factory = { ctx ->
+                    // 容器只承载成功创建的真实 WebView；构造和配置异常都转为原生错误界面。
+                    val container = FrameLayout(ctx)
+                    var candidate: WebView? = null
+                    try {
+                        val view = WebView(ctx)
+                        candidate = view
+                        view.apply {
+                            layoutParams = ViewGroup.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT
+                            )
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            settings.userAgentString = EduSchools.DESKTOP_UA
+                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                            webViewClient = object : WebViewClient() {
+                                override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                                    if (!screenActive || view !== webView) return
+                                    val importing = phase == EduImportPhase.IMPORTING
+                                    val interrupted = phase == EduImportPhase.COLLECTING || phase == EduImportPhase.PARSING
+                                    if (!importing) cancelOperation()
+                                    loading = true
+                                    pageFailed = false
+                                    if (!importing && pendingCourses == null) {
+                                        status = if (interrupted) EDU_NAVIGATION_CANCELLED else "正在加载教务网页…"
+                                    }
+                                }
+
+                                override fun onPageFinished(view: WebView?, url: String?) {
+                                    if (!screenActive || view !== webView || url != view?.url) return
+                                    loading = false
+                                    if (!pageFailed && pendingCourses == null && phase == EduImportPhase.IDLE && status != EDU_NAVIGATION_CANCELLED) status = readyStatus
+                                }
+
+                                override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                                    if (view === webView && request?.isForMainFrame == true) {
+                                        failPage("教务网页加载失败，请检查网络后重新加载")
+                                    }
+                                }
+
+                                override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?) {
+                                    if (view === webView && request?.isForMainFrame == true) {
+                                        failPage("教务网页加载失败（HTTP ${errorResponse?.statusCode ?: 0}），请重新加载")
+                                    }
+                                }
+
+                                override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                                    handler?.cancel()
+                                    if (view === webView && error?.url == view?.url) {
+                                        failPage("教务网页证书验证失败，请确认网络后重新加载")
+                                    }
+                                }
+
+                                override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                                    if (screenActive && view === webView) {
+                                        rendererGone = true
+                                        failPage("教务网页进程已退出，请重新加载")
+                                    }
+                                    return true
+                                }
+                            }
+                        }
+                        container.addView(view)
+                        webView = view
+                        view.loadUrl(entryUrl)
+                    } catch (_: Exception) {
+                        failInitialization(candidate)
+                    } catch (_: LinkageError) {
+                        failInitialization(candidate)
+                    }
+                    container
+                },
+                modifier = Modifier.fillMaxSize(),
+                onRelease = { container ->
+                    val view = container.getChildAt(0) as? WebView
+                    container.removeAllViews()
+                    if (view != null) releaseBrowser(view)
+                }
+            )
+        }
+    }
+
+    pendingCourses?.let { courses ->
+        val saving = phase == EduImportPhase.IMPORTING
+        val canImport = phase == EduImportPhase.IDLE && importRequestId == null && !timetableState.loading
+        AlertDialog(
+            onDismissRequest = ::dismissPendingImport,
+            text = {
+                // 操作与说明共用弹窗滚动区，小屏和大字号下仍能到达所有确认按钮。
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("确认导入教务课程", style = MaterialTheme.typography.titleLarge)
+                    Text("已解析 ${courses.size} 门有效课程，当前本地有 ${timetableState.courses.size} 门课程。")
+                    if (ai) {
+                        Text("AI 识别可能有误，请逐项核对课程信息后再保存。", color = MaterialTheme.colorScheme.error)
+                        courses.forEach { course ->
+                            Text("${course.name} · 周${"一二三四五六日"[course.dayIndex]} · ${course.startSection}–${course.endSection}节\n${course.weeks.joinToString("、")}周 · ${course.location} · ${course.teacher}")
+                        }
+                    }
+                    Text("本地学期：${timetableState.settings.semesterYear.ifBlank { "未设置学年" }} 第${timetableState.settings.semesterTerm}学期")
+                    Text("开学日期：${timetableState.settings.startDate.ifBlank { "未设置" }}；教学周数：${timetableState.settings.maxWeek}周")
+                    Text("活动模板：${timetableState.activeTemplate?.name ?: "未设置"}（${timetableState.sectionCount}节）")
+                    Text("本地学期设置和活动模板将保留，请确认它们适用于本次导入的课程。")
+                    Text("覆盖课程：替换全部本地课程。\n合并课程：保留已有课程，合并重复课程的周次，跳过完全重复的课程。")
+                    pendingImportError?.let { message -> Text(message, color = MaterialTheme.colorScheme.error) }
+                    if (saving) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            Text("正在保存课程，请稍候…")
+                        }
+                    } else if (importRequestId != null) {
+                        Text("请先检查课表，等待本次导入完成后再重试。")
+                    } else if (timetableState.loading) {
+                        Text("正在读取本地学期和模板…")
+                    }
+                    Button(onClick = { confirmImport(replace = true) }, enabled = canImport, modifier = Modifier.fillMaxWidth()) {
+                        Text("覆盖课程")
+                    }
+                    OutlinedButton(onClick = { confirmImport(replace = false) }, enabled = canImport, modifier = Modifier.fillMaxWidth()) {
+                        Text("合并课程")
+                    }
+                    androidx.compose.material3.TextButton(
+                        onClick = ::dismissPendingImport,
+                        enabled = !saving,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("取消") }
+                }
+            },
+            confirmButton = {}
+        )
+    }
+}

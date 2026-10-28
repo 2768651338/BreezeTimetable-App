@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API ≤ 30 全量备份：排除登录态存储，防止 token 随备份泄露 -->
+<full-backup-content>
+    <exclude domain="file" path="datastore/yunshu_auth.preferences_pb" />
+</full-backup-content>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 默认禁明文；仅教务直连域名放行（该教务系统仅提供 http），最小化开放 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">jw.gxstnu.edu.cn</domain>
+    </domain-config>
+</network-security-config>

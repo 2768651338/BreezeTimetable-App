@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 31+ 云备份与设备迁移：排除登录态存储 -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/yunshu_auth.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="datastore/yunshu_auth.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>
