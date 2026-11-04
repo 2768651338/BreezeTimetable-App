@@ -63,6 +63,7 @@ import com.yunshu.time.data.model.SectionTime
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.GlassColors
 import com.yunshu.time.ui.theme.glassContent
+import com.yunshu.time.ui.theme.photoReadableSurface
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.roundToInt
@@ -86,11 +87,13 @@ fun WeekGridPage(
 ) {
     val spacing = with(LocalDensity.current) { (settings.gridSpacing * 0.8f).dp }
     val dark = !MaterialTheme.colorScheme.surface.luminanceIsLight()
+    val photoBackground = settings.customBgImage.isNotBlank()
+    val axisColor = if (photoBackground) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
 
     Row(modifier = Modifier.fillMaxWidth()) {
         // 节次轴
         Column(
-            modifier = Modifier.width(42.dp),
+            modifier = Modifier.width(42.dp).photoReadableSurface(photoBackground),
             verticalArrangement = Arrangement.spacedBy(spacing)
         ) {
             repeat(sectionCount) { i ->
@@ -99,14 +102,14 @@ fun WeekGridPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("${i + 1}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${i + 1}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = axisColor)
                     if (settings.showTimeInfo) {
                         val t = sectionTimes.getOrNull(i)
                         if (t != null) {
                             Text(
                                 "${t.start.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))}",
                                 fontSize = 8.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                color = if (photoBackground) axisColor else axisColor.copy(alpha = 0.7f),
                                 maxLines = 1
                             )
                         }
@@ -191,11 +194,7 @@ private fun DayColumn(
                         .height(rowHeight)
                         .fillMaxWidth()
                         .clip(AppShapes.cardSmall)
-                        .border(
-                            0.5.dp,
-                            if (dark) GlassColors.gridLineDark else GlassColors.gridLine,
-                            AppShapes.cardSmall
-                        )
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.02f))
                         .clickable(enabled = editMode) { onCellTap(day, i + 1) },
                     contentAlignment = Alignment.Center
                 ) {

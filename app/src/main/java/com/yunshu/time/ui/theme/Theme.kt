@@ -1,7 +1,8 @@
 package com.yunshu.time.ui.theme
 
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +17,7 @@ import androidx.core.view.WindowCompat
 import com.yunshu.time.data.datastore.AppThemeMode
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -30,7 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * 液体玻璃简洁风（iOS Liquid Glass）：半透明渐变面、细高光描边、柔和阴影、大圆角。
+ * 液态玻璃主题：真实底衬折射、表面反光、柔和阴影与大圆角。
  */
 
 object GlassColors {
@@ -104,7 +106,24 @@ val AppTypography = Typography(
     titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp)),
     bodyMedium = TextStyle(fontSize = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp)),
     labelSmall = TextStyle(fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp))
-)
+).forGlassTheme(dark = false)
+
+private val DarkTypography = AppTypography.forGlassTheme(dark = true)
+
+/** 数字使用等宽字形，暗色主题在同一字阶上减轻 40 字重。 */
+private fun Typography.forGlassTheme(dark: Boolean): Typography {
+    fun TextStyle.adjusted() = copy(
+        fontWeight = FontWeight(((fontWeight?.weight ?: 400) - if (dark) 40 else 0).coerceIn(1, 1000)),
+        fontFeatureSettings = "tnum"
+    )
+    return Typography(
+        displayLarge = displayLarge.adjusted(), displayMedium = displayMedium.adjusted(), displaySmall = displaySmall.adjusted(),
+        headlineLarge = headlineLarge.adjusted(), headlineMedium = headlineMedium.adjusted(), headlineSmall = headlineSmall.adjusted(),
+        titleLarge = titleLarge.adjusted(), titleMedium = titleMedium.adjusted(), titleSmall = titleSmall.adjusted(),
+        bodyLarge = bodyLarge.adjusted(), bodyMedium = bodyMedium.adjusted(), bodySmall = bodySmall.adjusted(),
+        labelLarge = labelLarge.adjusted(), labelMedium = labelMedium.adjusted(), labelSmall = labelSmall.adjusted()
+    )
+}
 
 @Composable
 fun YunshuTimeTheme(
@@ -119,7 +138,11 @@ fun YunshuTimeTheme(
     }
     val view = LocalView.current
     SideEffect {
-        val window = (view.context as? android.app.Activity)?.window
+        // Compose/原生兼容页可能使用 ContextWrapper，不能直接把 context 强转为 Activity。
+        val window = (view.parent as? DialogWindowProvider)?.window
+            ?: generateSequence(view.context) { context ->
+                (context as? ContextWrapper)?.baseContext?.takeUnless { it === context }
+            }.filterIsInstance<Activity>().firstOrNull()?.window
         if (window != null) {
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !dark
@@ -130,7 +153,7 @@ fun YunshuTimeTheme(
     CompositionLocalProvider(LocalGlassDark provides dark, LocalPerformanceMode provides performanceMode) {
         MaterialTheme(
             colorScheme = if (dark) DarkScheme else LightScheme,
-            typography = AppTypography,
+            typography = if (dark) DarkTypography else AppTypography,
             content = content
         )
     }
@@ -151,7 +174,6 @@ fun PageBackground(modifier: Modifier = Modifier, content: @Composable () -> Uni
 @Composable
 fun Modifier.glassCard(shape: Shape = AppShapes.card, emphasized: Boolean = false): Modifier {
     if (LocalPerformanceMode.current) return simpleSurface(shape)
-    val dark = LocalGlassDark.current
     return this
         .shadow(
             elevation = if (emphasized) 14.dp else 5.dp,
@@ -159,34 +181,29 @@ fun Modifier.glassCard(shape: Shape = AppShapes.card, emphasized: Boolean = fals
             ambientColor = Color(0x1A3C77BA),
             spotColor = Color(0x263C77BA)
         )
-        .clip(shape)
-        .background(
-            Brush.verticalGradient(
-                listOf(
-                    if (dark) GlassColors.glassDarkTop.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.72f),
-                    if (dark) GlassColors.glassDarkBottom.copy(alpha = 0.80f) else GlassColors.glassLightBottom.copy(alpha = 0.55f)
-                )
-            )
-        )
-        .border(
-            width = 1.dp,
-            brush = Brush.verticalGradient(
-                listOf(
-                    if (dark) GlassColors.borderDark else GlassColors.borderLight,
-                    if (dark) Color(0x11FFFFFF) else GlassColors.borderLightBottom
-                )
-            ),
-            shape = shape
-        )
+        .liquidGlass(shape = shape)
 }
 
-/** 性能模式只绘制不透明纯色和细边线，不创建阴影、渐变或离屏采样层。 */
+/** 性能模式只绘制不透明纯色，不创建阴影、渐变或离屏采样层。 */
 @Composable
 fun Modifier.simpleSurface(shape: Shape, tint: Color = Color.Unspecified): Modifier {
     val colors = MaterialTheme.colorScheme
     val fill = if (tint.isUnspecified) colors.surface else tint.compositeOver(colors.surface)
     return clip(shape).background(fill.copy(alpha = 1f))
-        .border(1.dp, colors.outline.copy(alpha = 0.22f), shape)
+}
+
+/** 照片上的日期和时间轴使用独立壁纸底衬，保证任意照片下的文字对比。 */
+@Composable
+fun Modifier.photoReadableSurface(enabled: Boolean): Modifier {
+    if (!enabled) return this
+    return liquidGlass(
+        shape = AppShapes.cardSmall,
+        tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
+        blurRadius = 12.dp,
+        refractionHeight = 6.dp,
+        refractionAmount = 10.dp,
+        sourceBackdrop = LocalGlassContentBackdrop.current
+    )
 }
 
 /** 斜向高光渐变（模拟玻璃反光）。 */
@@ -199,7 +216,7 @@ fun glassSheenBrush(dark: Boolean): Brush = Brush.linearGradient(
 /** 白色小字使用较深的着色膜，叠加玻璃高光后仍保留清晰对比。 */
 @Composable
 fun glassSelectionTint(): Color = if (LocalPerformanceMode.current) MaterialTheme.colorScheme.primary
-    else lerp(MaterialTheme.colorScheme.primary, Color.Black, 0.30f).copy(alpha = 0.96f)
+    else lerp(MaterialTheme.colorScheme.primary, GlassColors.textPrimary, 0.38f).copy(alpha = 0.88f)
 
 /** 课表内容层使用透色与高光，不采样记录自身的底衬。 */
 @Composable
@@ -207,12 +224,8 @@ fun Modifier.glassContent(tint: Color, shape: Shape = AppShapes.course): Modifie
     if (LocalPerformanceMode.current) {
         return clip(shape).background(tint.compositeOver(MaterialTheme.colorScheme.background).copy(alpha = 1f))
     }
-    val dark = LocalGlassDark.current
-    return clip(shape)
-        .background(tint)
-        .background(glassSheenBrush(dark))
-        .border(0.75.dp, Brush.verticalGradient(listOf(
-            Color.White.copy(alpha = if (dark) 0.20f else 0.60f),
-            Color.White.copy(alpha = 0.08f)
-        )), shape)
+    val background = LocalGlassContentBackdrop.current
+    // 显式传入壁纸底衬；缺少此层时走可读表面回退，不误取包含自身的课表底衬。
+    return liquidGlass(shape = shape, tint = tint, blurRadius = 8.dp,
+        refractionHeight = 7.dp, refractionAmount = 12.dp, sourceBackdrop = background)
 }

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yunshu.time.ui.theme.rememberGlassLayerBackdrop
 import com.yunshu.time.ui.theme.LocalPerformanceMode
+import com.yunshu.time.ui.theme.LocalGlassDark
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.LocalGlassBackdrop
 import com.yunshu.time.ui.theme.glassSelectionTint
@@ -71,7 +72,10 @@ internal fun LiquidSegmentedControl(
     }
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    val textStyle = LocalTextStyle.current.copy(
+        fontSize = 13.sp, fontWeight = FontWeight(if (LocalGlassDark.current) 560 else 600),
+        fontFeatureSettings = "tnum"
+    )
     val textMeasurer = rememberTextMeasurer()
     val labels = options.map { textMeasurer.measure(it, style = textStyle, maxLines = 1) }
     val cellWidth = maxOf(88.dp, with(density) { labels.maxOf { it.size.width }.toDp() } + 44.dp)

@@ -1,6 +1,7 @@
 package com.yunshu.time.ui.exams
 
 import androidx.compose.foundation.background
+import com.yunshu.time.ui.theme.photoReadableSurface
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,11 +87,13 @@ fun ExamGridPage(
     onManage: () -> Unit
 ) {
     val dark = com.yunshu.time.ui.theme.LocalGlassDark.current
+    val photoBackground = settings.customBgImage.isNotBlank()
+    val axisColor = if (photoBackground) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     Row(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.width(42.dp)) {
+        Column(modifier = Modifier.width(42.dp).photoReadableSurface(photoBackground)) {
             repeat(sectionCount) { i ->
                 Box(modifier = Modifier.height(rowHeight), contentAlignment = Alignment.Center) {
-                    Text("${i + 1}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${i + 1}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = axisColor)
                 }
             }
         }
@@ -109,11 +112,7 @@ fun ExamGridPage(
                                     .height(rowHeight)
                                     .fillMaxWidth()
                                     .clip(AppShapes.cardSmall)
-                                    .border(
-                                        0.5.dp,
-                                        if (dark) com.yunshu.time.ui.theme.GlassColors.gridLineDark else com.yunshu.time.ui.theme.GlassColors.gridLine,
-                                        AppShapes.cardSmall
-                                    )
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.02f))
                                     .clickable { onManage() }
                             )
                         }

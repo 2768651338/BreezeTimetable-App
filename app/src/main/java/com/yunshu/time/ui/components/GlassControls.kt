@@ -8,6 +8,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.innerShadow
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.dismiss
@@ -47,6 +51,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yunshu.time.ui.theme.rememberGlassLayerBackdrop
@@ -192,8 +197,13 @@ private fun GlassAction(
                 elevation = null, content = content
             )
         } else {
-            androidx.compose.material3.OutlinedButton(
-                onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, content = content
+            androidx.compose.material3.Button(
+                onClick = onClick, modifier = modifier, enabled = enabled, shape = shape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.primary
+                ),
+                elevation = null, content = content
             )
         }
         return
@@ -232,38 +242,52 @@ fun GlassTextField(
     singleLine: Boolean = false,
     visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
-    if (LocalPerformanceMode.current) {
-        androidx.compose.material3.OutlinedTextField(
-            value = value, onValueChange = onValueChange, modifier = modifier,
-            enabled = enabled, label = label, supportingText = supportingText,
-            isError = isError, singleLine = singleLine, visualTransformation = visualTransformation,
-            shape = AppShapes.cardSmall
-        )
-        return
-    }
     val colors = MaterialTheme.colorScheme
+    val simple = LocalPerformanceMode.current
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val focus by animateFloatAsState(
+        if (enabled && focused) 1f else 0f,
+        spring(dampingRatio = 1f, stiffness = 650f), label = "glassInputFocus"
+    )
+    val focusColor = if (isError) colors.error else colors.primary
+    // 阴影不参与测量；预留外晕空间，避免滚动容器或相邻表面裁切键盘焦点。
+    val outer = if (simple) Modifier else Modifier.dropShadow(
+        AppShapes.cardSmall,
+        Shadow(radius = 5.dp + 3.dp * focus, spread = 1.dp,
+            color = focusColor.copy(alpha = 0.04f + 0.18f * focus))
+    )
     // 辅助文字在材质区域外绘制，错误提示不会被圆角裁掉。
-    Column(modifier) {
+    Column(modifier.padding(vertical = 6.dp)) {
         androidx.compose.material3.OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth().liquidGlass(
+            modifier = Modifier.fillMaxWidth().then(outer).liquidGlass(
                 AppShapes.cardSmall,
                 colors.surface.copy(alpha = 0.32f),
                 blurRadius = 10.dp,
                 refractionHeight = 7.dp
-            ),
+            ).then(if (simple) Modifier else Modifier.innerShadow(
+                AppShapes.cardSmall,
+                Shadow(radius = 4.dp + 2.dp * focus, spread = 1.dp,
+                    offset = DpOffset(0.dp, 1.dp),
+                    color = focusColor.copy(alpha = 0.05f + 0.22f * focus))
+            )),
             enabled = enabled,
             label = label,
             isError = isError,
             singleLine = singleLine,
             visualTransformation = visualTransformation,
+            interactionSource = source,
             shape = AppShapes.cardSmall,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
+                focusedContainerColor = if (simple) colors.primary.copy(alpha = 0.08f) else Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,
                 errorContainerColor = colors.error.copy(alpha = 0.05f),
-                unfocusedBorderColor = colors.outline.copy(alpha = 0.30f)
+                focusedBorderColor = if (simple) focusColor else Color.Transparent,
+                unfocusedBorderColor = Color.Transparent,
+                disabledBorderColor = Color.Transparent,
+                errorBorderColor = if (simple) colors.error else Color.Transparent
             )
         )
         if (supportingText != null) {
@@ -277,7 +301,12 @@ fun GlassTextField(
 @Composable
 fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) {
     if (LocalPerformanceMode.current) {
-        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onCheckedChange)
+        androidx.compose.material3.Switch(
+            checked = checked, onCheckedChange = onCheckedChange,
+            colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedBorderColor = Color.Transparent, uncheckedBorderColor = Color.Transparent
+            )
+        )
         return
     }
     val colors = MaterialTheme.colorScheme
@@ -301,7 +330,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) {
         ) {
             CompositionLocalProvider(LocalGlassBackdrop provides trackBackdrop) {
                 Box(Modifier.align(Alignment.CenterStart).offset { IntOffset(thumbOffset.roundToPx(), 0) }.size(28.dp).liquidGlass(
-                    CircleShape, Color.White.copy(alpha = 0.90f), blurRadius = 4.dp, refractionHeight = 8.dp
+                    CircleShape, Color.White.copy(alpha = 0.68f), blurRadius = 3.dp, refractionHeight = 8.dp
                 ))
             }
         }

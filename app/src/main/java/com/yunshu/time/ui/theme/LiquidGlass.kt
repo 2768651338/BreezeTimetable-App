@@ -25,11 +25,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
@@ -67,7 +67,9 @@ import kotlin.math.sin
  * - Android 12（API 31/32）：仅 blur 毛玻璃
  * - Android 12 以下 / 无底衬环境：回退为半透明渐变，保留表面着色
  */
-val LocalGlassBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
+val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+/** 仅含壁纸和极光，课程内容取样此层，避免录制层取样自身。 */
+val LocalGlassContentBackdrop = staticCompositionLocalOf<LayerBackdrop?> { null }
 val LocalGlassBackdropWindow = staticCompositionLocalOf<View?> { null }
 val LocalGlassDark = staticCompositionLocalOf { false }
 val LocalPerformanceMode = staticCompositionLocalOf { false }
@@ -75,13 +77,13 @@ val LocalPerformanceMode = staticCompositionLocalOf { false }
 /** 简洁模式不分配底衬及其 GraphicsLayer，切换时由 Compose 释放旧的记录层。 */
 @Composable
 fun rememberGlassLayerBackdrop(): LayerBackdrop? {
-    if (LocalPerformanceMode.current) return null
+    if (LocalPerformanceMode.current || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !LocalView.current.isHardwareAccelerated) return null
     return rememberLayerBackdrop()
 }
 
 /** LayerBackdrop 的跨窗口回退仅按窗口内坐标计算；补足 Dialog/Popup 的窗口原点偏移。 */
 private class WindowRelativeBackdrop(
-    private val source: LayerBackdrop,
+    private val source: Backdrop,
     private val sourceView: View,
     private val targetView: View
 ) : Backdrop {
@@ -111,11 +113,11 @@ private class WindowRelativeBackdrop(
  * 保证玻璃折射的色斑与真实背景逐帧一致。
  */
 @Composable
-fun rememberGlassBackdrop(phase: State<Float>): LayerBackdrop? {
-    if (LocalPerformanceMode.current) return null
+fun rememberGlassBackdrop(phase: State<Float>, background: LayerBackdrop? = null): LayerBackdrop? {
+    if (LocalPerformanceMode.current || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !LocalView.current.isHardwareAccelerated) return null
     val dark = LocalGlassDark.current
     return rememberLayerBackdrop {
-        drawGlassAurora(dark, phase.value)
+        if (background != null) drawLayer(background.graphicsLayer) else drawGlassAurora(dark, phase.value)
         drawContent()
     }
 }
@@ -199,12 +201,12 @@ fun Modifier.glassBackdropSource(backdrop: LayerBackdrop?): Modifier =
 /**
  * 液体玻璃悬浮面。
  *
- * @param tint 玻璃表面的可读性白膜（如 Color.White.copy(alpha = 0.35f)）；
- *   [Color.Unspecified] 表示不铺膜。
+ * @param tint 玻璃表面的可读性着色膜（如 Color.White.copy(alpha = 0.35f)）；
+ *   [Color.Unspecified] 使用随亮暗主题调整的默认膜，透明色表示不铺膜。
  * @param blurRadius 毛玻璃模糊半径。
  * @param refractionHeight 边缘折射高度，限制在非零圆角半径内；直角边允许保留折射。
  * @param refractionAmount 边缘折射偏移量。
- * @param hairline 是否绘制细高光描边（低透明度玻璃在花哨背景上的可读性兜底）。
+ * 不绘制装饰边框；折射、表面反光与微明度差表达玻璃层级。
  */
 @Composable
 fun Modifier.liquidGlass(
@@ -213,11 +215,11 @@ fun Modifier.liquidGlass(
     blurRadius: Dp = 20.dp,
     refractionHeight: Dp = 12.dp,
     refractionAmount: Dp = 24.dp,
-    hairline: Boolean = true,
-    exportedBackdrop: LayerBackdrop? = null
+    exportedBackdrop: LayerBackdrop? = null,
+    sourceBackdrop: Backdrop? = LocalGlassBackdrop.current
 ): Modifier {
     if (LocalPerformanceMode.current) return simpleSurface(shape, tint)
-    val backdrop = LocalGlassBackdrop.current
+    val backdrop = sourceBackdrop
     val sourceView = LocalGlassBackdropWindow.current
     val targetView = LocalView.current
     val sdk = Build.VERSION.SDK_INT
@@ -227,8 +229,10 @@ fun Modifier.liquidGlass(
     } else tint
     // lens 依赖 RuntimeShader（API 33+）且要求形状为 CornerBasedShape，不满足时自动裁剪效果
     val canLens = sdk >= Build.VERSION_CODES.TIRAMISU && shape is CornerBasedShape
-    if (backdrop == null || sdk < Build.VERSION_CODES.S) {
-        return glassCard(shape).drawBehind { drawRect(surfaceTint) }
+    if (backdrop == null || sdk < Build.VERSION_CODES.S || !targetView.isHardwareAccelerated) {
+        // 无取样能力时以可读的表面回退，不递归调用 glassCard，也不创建离屏层。
+        val fallback = surfaceTint.compositeOver(MaterialTheme.colorScheme.surface)
+        return clip(shape).background(fallback).background(glassSheenBrush(dark))
     }
     val windowBackdrop = remember(backdrop, sourceView, targetView) {
         if (sourceView != null && sourceView !== targetView) WindowRelativeBackdrop(backdrop, sourceView, targetView) else backdrop
@@ -237,6 +241,7 @@ fun Modifier.liquidGlass(
         backdrop = windowBackdrop,
         shape = { shape },
         exportedBackdrop = exportedBackdrop,
+        highlight = null,
         shadow = null,
         effects = {
             // 效果节点首次挂载时尚无尺寸，百分比圆角在零尺寸下会产生 NaN。
@@ -264,19 +269,6 @@ fun Modifier.liquidGlass(
         onDrawSurface = {
             drawRect(surfaceTint)
             drawRect(glassSheenBrush(dark))
-            if (hairline) {
-                val outline = shape.createOutline(size, layoutDirection, this)
-                val stroke = Stroke(1.dp.toPx())
-                when (outline) {
-                    is Outline.Generic -> drawPath(outline.path, Color.White.copy(alpha = if (dark) 0.18f else 0.48f), style = stroke)
-                    is Outline.Rounded -> drawPath(
-                        Path().apply { addRoundRect(outline.roundRect) },
-                        Color.White.copy(alpha = if (dark) 0.18f else 0.48f),
-                        style = stroke
-                    )
-                    is Outline.Rectangle -> drawRect(Color.White.copy(alpha = if (dark) 0.18f else 0.48f), style = stroke)
-                }
-            }
         }
     ).clip(shape)
 }

@@ -85,9 +85,12 @@ import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.GlassAuroraBackground
 import com.yunshu.time.ui.theme.LocalGlassBackdrop
 import com.yunshu.time.ui.theme.LocalGlassBackdropWindow
+import com.yunshu.time.ui.theme.LocalGlassContentBackdrop
+import com.yunshu.time.ui.theme.rememberGlassLayerBackdrop
 import androidx.compose.ui.platform.LocalView
 import com.yunshu.time.ui.theme.glassBackdropSource
 import com.yunshu.time.ui.theme.liquidGlass
+import com.yunshu.time.ui.theme.photoReadableSurface
 import com.yunshu.time.ui.theme.rememberAuroraPhase
 import com.yunshu.time.ui.theme.rememberGlassBackdrop
 import kotlinx.coroutines.launch
@@ -276,13 +279,18 @@ fun TimetableScreen(
 
     // ---- 液体玻璃底衬：内容层记录、悬浮 chrome 折射 ----
     val auroraPhase = rememberAuroraPhase()
-    val glassBackdrop = rememberGlassBackdrop(auroraPhase)
+    val backgroundBackdrop = rememberGlassLayerBackdrop()
+    val glassBackdrop = rememberGlassBackdrop(auroraPhase, backgroundBackdrop)
 
-    CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop, LocalGlassBackdropWindow provides LocalView.current) {
-    GlassAuroraBackground(phase = auroraPhase, modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxSize()) {
-            // ---- 内容层（记录进玻璃底衬）----
-            Box(modifier = Modifier.fillMaxSize().glassBackdropSource(glassBackdrop)) {
+    CompositionLocalProvider(
+        LocalGlassBackdrop provides glassBackdrop,
+        LocalGlassContentBackdrop provides backgroundBackdrop,
+        LocalGlassBackdropWindow provides LocalView.current
+    ) {
+    Box(Modifier.fillMaxSize()) {
+        // 壁纸先独立记录；课程卡只取样这一层，悬浮栏再取样完整课表。
+        GlassAuroraBackground(phase = auroraPhase,
+            modifier = Modifier.matchParentSize().glassBackdropSource(backgroundBackdrop)) {
             val backgroundPath = state.settings.customBgImage
             if (backgroundPath.isNotBlank()) {
                 // 图片和课表共用取样层，悬浮玻璃也能映出所选背景；简洁模式仍显示图片。
@@ -294,6 +302,10 @@ fun TimetableScreen(
                     modifier = Modifier.matchParentSize()
                 )
             }
+        }
+            Box(modifier = Modifier.fillMaxSize()) {
+            // ---- 内容层（记录进玻璃底衬）----
+            Box(modifier = Modifier.fillMaxSize().glassBackdropSource(glassBackdrop)) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -342,7 +354,8 @@ fun TimetableScreen(
                 // ---- 星期日期表头 ----
                 DayHeaderRow(
                     weekDates = weekDates,
-                    todayColumn = if (isTodayInWeek) todayCol else -1
+                    todayColumn = if (isTodayInWeek) todayCol else -1,
+                    photoBackground = state.settings.customBgImage.isNotBlank()
                 )
 
                 // ---- 网格区 ----
@@ -769,19 +782,21 @@ private fun PartnerBanner(label: String, onClose: () -> Unit) {
 }
 
 @Composable
-private fun DayHeaderRow(weekDates: List<LocalDate>, todayColumn: Int) {
+private fun DayHeaderRow(weekDates: List<LocalDate>, todayColumn: Int, photoBackground: Boolean) {
     val month = weekDates.firstOrNull()?.monthValue ?: LocalDate.now().monthValue
     val dayNames = listOf("一", "二", "三", "四", "五", "六", "日")
+    val labelColor = if (photoBackground) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .photoReadableSurface(photoBackground),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.width(44.dp), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("$month", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                Text("月", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("月", fontSize = 9.sp, color = labelColor)
             }
         }
         for (i in 0..6) {
@@ -791,7 +806,7 @@ private fun DayHeaderRow(weekDates: List<LocalDate>, todayColumn: Int) {
                 isToday -> com.yunshu.time.ui.theme.GlassColors.todayPill
                 else -> androidx.compose.ui.graphics.Color.Transparent
             }
-            val textColor = if (isToday) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+            val textColor = if (isToday) androidx.compose.ui.graphics.Color.White else labelColor
             Column(
                 modifier = Modifier.weight(1f),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -799,7 +814,7 @@ private fun DayHeaderRow(weekDates: List<LocalDate>, todayColumn: Int) {
                 Text(
                     dayNames[date.dayOfWeek.value - 1],
                     fontSize = 12.sp,
-                    color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isToday && !photoBackground) MaterialTheme.colorScheme.primary else labelColor,
                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
                 )
                 Box(
