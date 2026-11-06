@@ -32,6 +32,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -240,7 +242,9 @@ fun GlassTextField(
     supportingText: (@Composable () -> Unit)? = null,
     isError: Boolean = false,
     singleLine: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     val colors = MaterialTheme.colorScheme
     val simple = LocalPerformanceMode.current
@@ -278,6 +282,8 @@ fun GlassTextField(
             isError = isError,
             singleLine = singleLine,
             visualTransformation = visualTransformation,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
             interactionSource = source,
             shape = AppShapes.cardSmall,
             colors = OutlinedTextFieldDefaults.colors(

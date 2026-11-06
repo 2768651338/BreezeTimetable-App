@@ -18,10 +18,32 @@ import retrofit2.http.Tag
  */
 interface YunshuApi {
 
+    @GET("system/app")
+    suspend fun getAppInfo(@Query("key") key: String): JsonObject
+
     // ---- 登录 ----
     @FormUrlEncoded
     @POST("typechoUsers/userLogin")
     suspend fun userLogin(@Field("params") params: String): JsonObject
+
+    @FormUrlEncoded
+    @POST("sms/sendCode")
+    suspend fun sendSmsCode(@Field("phone") phone: String): JsonObject
+
+    @FormUrlEncoded
+    @POST("typechoUsers/phoneLogin")
+    suspend fun phoneLogin(@Field("phone") phone: String, @Field("code") code: String,
+        @Field("app") app: String = "timetable"): JsonObject
+
+    @FormUrlEncoded
+    @POST("typechoUsers/univerifyLogin")
+    suspend fun univerifyLogin(@Field("access_token") accessToken: String, @Field("openid") openId: String,
+        @Field("client_id") client: String = "yunshu_time_android",
+        @Field("app") app: String = "timetable"): JsonObject
+
+    @FormUrlEncoded
+    @POST("typechoUsers/signOut")
+    suspend fun signOut(@Field("token") token: String, @Tag session: AuthState): JsonObject
 
     @FormUrlEncoded
     @POST("appAuth/request")

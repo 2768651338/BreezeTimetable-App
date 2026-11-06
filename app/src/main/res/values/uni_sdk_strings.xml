@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与 GY SDK 内置 en-US 文本一致，为仅有地区资源的条目补齐默认值，避免 AAPT 移除。 -->
+    <string name="umcsdk_clause">《China Mobile and pass the Terms of Service》</string>
+</resources>

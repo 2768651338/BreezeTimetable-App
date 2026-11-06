@@ -552,8 +552,17 @@ class TimetableViewModel @Inject constructor(
 
     // ---------- 云同步 / 口令 ----------
 
+    private var loggingOut = false
     fun logout() {
-        viewModelScope.launch { cloudRepo.logout() }
+        if (loggingOut) return
+        loggingOut = true
+        viewModelScope.launch {
+            try {
+                cloudRepo.logout().onFailure {
+                    events.emit(Event.Toast(it.message ?: "退出未完成，请检查网络后重试"))
+                }
+            } finally { loggingOut = false }
+        }
     }
 
     fun syncNow() {
@@ -666,9 +675,13 @@ class TimetableViewModel @Inject constructor(
 
     // ---------- 教务导入 ----------
 
-    fun parseEduHtmlCompat(html: String, ai: Boolean = false, onResult: (List<Course>, String) -> Unit) {
+    fun parseEduHtmlCompat(html: String, ai: Boolean, schoolId: String?, onResult: (List<Course>, String) -> Unit) {
         viewModelScope.launch {
-            (if (ai) cloudRepo.parseEduHtmlWithAi(html) else cloudRepo.parseEduHtml(html))
+            (when {
+                ai -> cloudRepo.parseEduHtmlWithAi(html)
+                schoolId == "guat" -> cloudRepo.parseCollectedEduCourses(html)
+                else -> cloudRepo.parseEduHtml(html, schoolId.orEmpty())
+            })
                 .onSuccess {
                     onResult(it, if (it.isEmpty()) "未解析到有效课程，请打开有课的学期理论课表后重试" else "解析成功：${it.size} 门课程")
                 }
@@ -723,7 +736,7 @@ class TimetableViewModel @Inject constructor(
                     )
                 }
                 events.emit(Event.Toast(
-                    if (result.success) "已保存到相册「${appContext.getString(com.yunshu.time.R.string.app_name)}」"
+                    if (result.success) "已保存到相册「${result.albumName}」"
                     else "导出失败：${result.savedTo ?: "未知错误"}"
                 ))
             } catch (error: CancellationException) {
@@ -902,5 +915,9 @@ class TimetableViewModel @Inject constructor(
 
     fun setClockStyle(style: String) {
         viewModelScope.launch { settingsStore.update { it.copy(clockStyle = style) } }
+    }
+
+    fun setClockShowSeconds(show: Boolean) {
+        viewModelScope.launch { settingsStore.update { it.copy(clockShowSeconds = show) } }
     }
 }

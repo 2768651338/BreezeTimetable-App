@@ -1,6 +1,5 @@
 package com.yunshu.time.ui.edu
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +23,7 @@ import com.yunshu.time.ui.components.GlassAlertDialog
 import com.yunshu.time.ui.components.GlassButton
 import com.yunshu.time.ui.components.GlassTextField
 import com.yunshu.time.ui.theme.PageBackground
+import com.yunshu.time.ui.theme.LocalGlassDark
 import com.yunshu.time.ui.timetable.TimetableViewModel
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -37,16 +37,19 @@ fun EduImportScreen(
 ) {
     var method by rememberSaveable { mutableStateOf<EduImportMethod?>(null) }
     var browserUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    var schoolId by rememberSaveable { mutableStateOf<String?>(null) }
     var aiUrl by rememberSaveable { mutableStateOf("") }
     var urlError by rememberSaveable { mutableStateOf<String?>(null) }
     var showSupportedSchools by rememberSaveable { mutableStateOf(false) }
 
     val selected = method
     val url = browserUrl
-    if (selected != null && url != null) {
+    val school = EduSchools.find(schoolId)
+    if (selected != null && url != null && (selected == EduImportMethod.AI || school != null)) {
         EduBrowserScreen(
             method = selected,
             entryUrl = url,
+            school = school,
             onExit = { browserUrl = null; method = null },
             onImported = onImported,
             vm = vm
@@ -55,8 +58,17 @@ fun EduImportScreen(
     }
 
     PageBackground(Modifier.fillMaxSize()) {
-        if (showSupportedSchools) {
-            SupportedEduSchoolsDialog(onDismiss = { showSupportedSchools = false })
+        if (showSupportedSchools || selected == EduImportMethod.ADAPTED) {
+            SupportedEduSchoolsDialog(
+                selecting = selected == EduImportMethod.ADAPTED,
+                onDismiss = { showSupportedSchools = false; method = null },
+                onSelect = { selectedSchool ->
+                    schoolId = selectedSchool.id
+                    browserUrl = selectedSchool.entryUrl
+                    method = EduImportMethod.ADAPTED
+                    showSupportedSchools = false
+                }
+            )
         } else if (selected == EduImportMethod.AI) {
             GlassAlertDialog(
                 onDismissRequest = { method = null },
@@ -99,15 +111,10 @@ fun EduImportScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Column {
                             Surface(
-                                onClick = {
-                                    val school = EduSchools.SUPPORTED.first()
-                                    method = EduImportMethod.ADAPTED
-                                    browserUrl = school.eduUrl.trimEnd('/') + school.loginPath
-                                },
+                                onClick = { method = EduImportMethod.ADAPTED },
                                 shape = MaterialTheme.shapes.large,
                                 color = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -122,10 +129,9 @@ fun EduImportScreen(
                             ) { Text("查看已适配学校") }
                         }
                         Surface(
-                            onClick = { method = EduImportMethod.AI },
+                            onClick = { schoolId = null; method = EduImportMethod.AI },
                             shape = MaterialTheme.shapes.large,
                             color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,22 +148,33 @@ fun EduImportScreen(
 }
 
 @Composable
-private fun SupportedEduSchoolsDialog(onDismiss: () -> Unit) {
+private fun SupportedEduSchoolsDialog(
+    selecting: Boolean,
+    onDismiss: () -> Unit,
+    onSelect: (EduSchools.School) -> Unit
+) {
+    val weightOffset = if (LocalGlassDark.current) 40 else 0
     GlassAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("已适配学校") },
+        title = { Text(if (selecting) "选择学校" else "已适配学校") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("以下学校支持方式一「适配导入」。")
+                Text("点击学校打开教务系统，登录后进入当前学期课表。")
                 EduSchools.SUPPORTED.forEach { school ->
                     Surface(
+                        onClick = { onSelect(school) },
                         shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(school.name, fontWeight = FontWeight.SemiBold)
-                            Text(school.eduUrl, style = MaterialTheme.typography.bodySmall)
+                            Text(school.name, fontWeight = FontWeight(600 - weightOffset))
+                            Text(school.eduUrl, style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight(400 - weightOffset))
+                            if (school.loginHint.isNotBlank()) {
+                                Text(school.loginHint, style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight(400 - weightOffset))
+                            }
                         }
                     }
                 }

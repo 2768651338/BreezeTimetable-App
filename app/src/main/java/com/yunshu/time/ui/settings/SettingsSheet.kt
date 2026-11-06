@@ -2,7 +2,6 @@
 
 package com.yunshu.time.ui.settings
 
-import android.appwidget.AppWidgetManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -65,7 +64,6 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -88,9 +86,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.yunshu.time.data.model.Course
 import com.yunshu.time.data.datastore.TimetableSettings
 import com.yunshu.time.navigation.BackAnimationMode
@@ -112,7 +107,6 @@ import com.yunshu.time.ui.theme.liquidGlass
 import com.yunshu.time.ui.theme.glassSelectionTint
 import com.yunshu.time.data.datastore.AppThemeMode
 import com.yunshu.time.ui.timetable.TimetableViewModel
-import com.yunshu.time.widget.WidgetPinner
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -174,6 +168,7 @@ fun SettingsPageScreen(
                 }
                 SettingsPage.TOOLS -> {
                     SheetTitle("提醒与工具")
+                    CloudPushEntry()
                     SettingEntry(Icons.Rounded.Notifications, "课前提醒", "提前分钟 · 次日汇总") { onOpenPage(SettingsPage.REMINDER) }
                     SettingEntry(Icons.Rounded.Visibility, "桌面小组件", "添加 2x2 / 2x4 课表组件") { onOpenPage(SettingsPage.WIDGET) }
                     SettingEntry(Icons.Rounded.Info, "课程时钟", "全屏时钟 · 当前/下节课程", onClick = onNavigateClock)
@@ -214,7 +209,7 @@ fun SettingsPageScreen(
                 }
                 SettingsPage.DISPLAY -> DisplayPage(state, vm)
                 SettingsPage.REMINDER -> ReminderPage(state, vm)
-                SettingsPage.WIDGET -> WidgetPage(state, vm, context)
+                SettingsPage.WIDGET -> WidgetPage(state, vm)
                 SettingsPage.SKIN -> SkinPage(state, vm)
                 SettingsPage.SYNC -> SyncPage(state, vm, onNavigateLogin, requestCloudRestore, onCloudRestoreRequestHandled)
                 SettingsPage.EXPORT -> ExportPage(state, vm, exportCourses, onExportIcs)
@@ -668,46 +663,10 @@ private fun ReminderPage(state: com.yunshu.time.ui.timetable.TimetableUiState, v
 @Composable
 private fun WidgetPage(
     state: com.yunshu.time.ui.timetable.TimetableUiState,
-    vm: TimetableViewModel,
-    context: android.content.Context
+    vm: TimetableViewModel
 ) {
     SheetTitle("桌面小组件")
-    val manager = remember(context) { AppWidgetManager.getInstance(context) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val smallProvider = remember(context) {
-        android.content.ComponentName(context, com.yunshu.time.widget.TimetableWidgetSmall::class.java)
-    }
-    val mediumProvider = remember(context) {
-        android.content.ComponentName(context, com.yunshu.time.widget.TimetableWidgetMedium::class.java)
-    }
-    var smallPinned by remember(manager, smallProvider) {
-        mutableStateOf(manager.getAppWidgetIds(smallProvider).isNotEmpty())
-    }
-    var mediumPinned by remember(manager, mediumProvider) {
-        mutableStateOf(manager.getAppWidgetIds(mediumProvider).isNotEmpty())
-    }
-    DisposableEffect(lifecycleOwner, manager, smallProvider, mediumProvider) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                // 系统确认添加、取消或在桌面删除后，重新读取实际实例，驱动状态文案重组。
-                smallPinned = manager.getAppWidgetIds(smallProvider).isNotEmpty()
-                mediumPinned = manager.getAppWidgetIds(mediumProvider).isNotEmpty()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    SettingEntry(
-        Icons.Rounded.Visibility, "2x2 · 下一节课组件",
-        if (smallPinned) "已添加到桌面" else "点击固定到桌面",
-        onClick = { WidgetPinner.pin(context, medium = false) }
-    )
-    SettingEntry(
-        Icons.Rounded.Visibility, "2x4 · 今日课程列表",
-        if (mediumPinned) "已添加到桌面" else "点击固定到桌面",
-        onClick = { WidgetPinner.pin(context, medium = true) }
-    )
+    WidgetPinEntries()
     SectionTitle("2x2 显示模式")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("next" to "下一节课", "list" to "今日列表").forEach { (mode, label) ->
@@ -833,7 +792,8 @@ private fun SyncPage(
 private fun ExportPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm: TimetableViewModel, exportCourses: List<Course>?, onExportIcs: (Boolean) -> Unit) {
     SheetTitle("导出")
     val context = LocalContext.current
-    val appName = androidx.compose.ui.res.stringResource(com.yunshu.time.R.string.app_name)
+    val appName = com.yunshu.time.ui.components.LocalAppConfig.current.name
+    val albumName = com.yunshu.time.ui.components.LocalAppConfig.current.albumName
     val exporting by vm.exportBusy.collectAsState()
     val currentExportIcs by androidx.compose.runtime.rememberUpdatedState(onExportIcs)
     var pendingCalendarScope by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -877,7 +837,7 @@ private fun ExportPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm:
             else android.widget.Toast.makeText(context, "未获得存储权限，未保存图片", android.widget.Toast.LENGTH_LONG).show()
         }
     }
-    SettingEntry(Icons.Rounded.Image, "导出当前周课表图片", "保存到相册「${appName}」目录", onClick = if (busy) null else ({
+    SettingEntry(Icons.Rounded.Image, "导出当前周课表图片", "保存到相册「${albumName}」目录", onClick = if (busy) null else ({
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P && !hasPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
             pendingImagePermission = true
             try {

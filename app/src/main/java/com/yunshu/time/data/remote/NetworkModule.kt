@@ -30,6 +30,11 @@ class AuthInterceptor @Inject constructor(
     private val json: Json
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
+        // 公开应用配置不携带用户凭据，也不能使当前登录态失效。
+        if (chain.request().url.encodedPath == "/system/app") {
+            return chain.withConnectTimeout(10, TimeUnit.SECONDS)
+                .withReadTimeout(15, TimeUnit.SECONDS).proceed(chain.request())
+        }
         val session = chain.request().tag(AuthState::class.java)
             ?: runBlocking { authStore.snapshot() }
         val submittedForm = chain.request().body as? FormBody
@@ -61,8 +66,10 @@ class AuthInterceptor @Inject constructor(
                 "登录已过期，请重新登录", "登录已失效，请重新登录"
             ).any { message.equals(it, ignoreCase = true) }
             val accessDenied = listOf("权限", "封禁", "禁止", "校验接口异常").any { message.contains(it) }
+            // 退出必须由服务端明确确认；网关等返回的普通 HTTP 401 不能当作退出成功。
+            val signingOut = request.url.encodedPath == "/typechoUsers/signOut"
             val expired = (ApiEnvelope.code(body) in listOf(0, 401) && expiredMessage) ||
-                (response.code == 401 && !accessDenied)
+                (response.code == 401 && !accessDenied && !signingOut)
             if (expired) {
                 response.close()
                 runBlocking { authStore.expireIfCurrent(token) }
@@ -116,7 +123,7 @@ object NetworkModule {
     @Singleton
     fun provideApi(client: OkHttpClient, json: Json): YunshuApi =
         Retrofit.Builder()
-            .baseUrl("https://api.yuncampus.cn/")
+            .baseUrl(AppEnvironment.API_BASE)
             .client(client)
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()

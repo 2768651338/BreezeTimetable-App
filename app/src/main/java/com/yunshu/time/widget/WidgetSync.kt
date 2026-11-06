@@ -15,6 +15,7 @@ import com.yunshu.time.data.datastore.TimetableSettings
 import com.yunshu.time.data.model.Course
 import com.yunshu.time.data.model.Exam
 import com.yunshu.time.data.model.ScheduleTemplate
+import com.yunshu.time.data.repo.appConfigRepository
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -238,6 +239,7 @@ object WidgetSync {
     }
 
     private suspend fun rebuild(context: Context) = withContext(Dispatchers.IO) {
+        context.appConfigRepository.loadCache()
         refreshMutex.withLock {
             val entryPoint = EntryPointAccessors.fromApplication(context, WidgetDataEntryPoint::class.java)
             val repo = entryPoint.timetableRepository()

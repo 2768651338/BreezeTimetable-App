@@ -107,7 +107,7 @@ private fun ShareToggle(label: String, checked: Boolean, onChange: (Boolean) -> 
 @Composable
 fun ShareCodeDialog(code: String, link: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val appName = androidx.compose.ui.res.stringResource(com.yunshu.time.R.string.app_name)
+    val appName = com.yunshu.time.ui.components.LocalAppConfig.current.name
     val shareText = "我在${appName}分享了课程表，口令: $code，1小时内有效。点击链接一键导入：$link"
     AlertDialog(
         onDismissRequest = onDismiss,

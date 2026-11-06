@@ -853,7 +853,7 @@ private fun GuideOverlay(onStart: () -> Unit) {
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("欢迎使用${androidx.compose.ui.res.stringResource(com.yunshu.time.R.string.app_name)}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text("欢迎使用${com.yunshu.time.ui.components.LocalAppConfig.current.name}", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 "点击右上角「+」导入教务课表、口令导入或手动添加课程。\n左右滑动切换周次，顶栏可查看任意一周。",

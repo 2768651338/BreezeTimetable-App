@@ -1,5 +1,6 @@
 *.iml
 .gradle
+/.hvigor/
 /.kotlin/
 /local.properties
 /.idea

@@ -48,7 +48,7 @@ class CloudRepository @Inject constructor(
     companion object {
         const val CAMPUS_CLIENT = "yunshu_time_android"
         const val CAMPUS_REDIRECT = "com.yunshu.timetable://oauth/callback"
-        const val H5_BASE = "https://h5.yuncampus.cn/"
+        const val H5_BASE = com.yunshu.time.data.remote.AppEnvironment.SHARE_BASE
         const val SHARE_PATH = "#/pages/share/timetable-share?c="
         fun shareLink(code: String) = H5_BASE + SHARE_PATH + code
 
@@ -104,6 +104,7 @@ class CloudRepository @Inject constructor(
         val params = buildJsonObject {
             put("name", submittedName)
             put("password", password)
+            put("app", "timetable")
         }.toString()
         val body = api.userLogin(params)
         saveLoginResponse(body, submittedName)
@@ -115,6 +116,27 @@ class CloudRepository @Inject constructor(
         val id = ApiEnvelope.data(body)?.get("requestId")?.jsonPrimitive?.contentOrNull
         check(id != null && id.matches(Regex("[A-Za-z0-9_-]{43}"))) { "授权响应异常，请稍后重试" }
         id
+    }
+
+    private fun mainlandPhone(phone: String): String {
+        val digits = phone.filterNot(Char::isWhitespace).removePrefix("+86")
+        require(digits.matches(Regex("1[3-9][0-9]{9}"))) { "请输入正确的中国大陆手机号" }
+        return "+86$digits"
+    }
+
+    suspend fun sendSmsCode(phone: String): Result<Unit> = networkResult {
+        val body = api.sendSmsCode(mainlandPhone(phone))
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body).ifBlank { "验证码发送失败，请稍后重试" } }
+    }
+
+    suspend fun loginWithSms(phone: String, code: String): Result<Unit> = networkResult {
+        require(code.matches(Regex("[0-9]{6}"))) { "请输入六位短信验证码" }
+        saveLoginResponse(api.phoneLogin(mainlandPhone(phone), code), "云枢账号")
+    }
+
+    suspend fun loginWithUniVerify(accessToken: String, openId: String): Result<Unit> = networkResult {
+        require(accessToken.isNotBlank() && openId.isNotBlank()) { "运营商授权结果无效，请重新授权" }
+        saveLoginResponse(api.univerifyLogin(accessToken, openId), "云枢账号")
     }
 
     suspend fun loginWithCampusAuthorization(code: String, verifier: String): Result<Unit> = networkResult {
@@ -142,8 +164,20 @@ class CloudRepository @Inject constructor(
         }
     }
 
-    suspend fun logout() {
+    suspend fun logout(): Result<Unit> = networkResult {
+        val session = authStore.snapshot()
         backupMutex.withLock {
+            check(authStore.snapshot().token == session.token) { "登录账号已变化，请重新操作" }
+            if (session.isLoggedIn) {
+                try {
+                    val response = api.signOut(session.token, session)
+                    check(ApiEnvelope.code(response) == 1) { ApiEnvelope.msg(response) }
+                } catch (_: SessionExpiredException) {
+                    // A confirmed expired session has already been revoked.
+                }
+            }
+            val current = authStore.snapshot()
+            check(current.token == session.token || !current.isLoggedIn) { "登录账号已变化，请重新操作" }
             settingsStore.update { it.copy(autoSyncEnabled = false, cloudUpdatedAt = 0) }
             authStore.clear()
             latestSync.value = null
@@ -225,7 +259,8 @@ class CloudRepository @Inject constructor(
             val businessSettings = settingsStore.settings.map {
                 it.copy(cloudUpdatedAt = 0, performanceMode = false, startupPerformanceCheckEnabled = true,
                     themeMode = com.yunshu.time.data.datastore.AppThemeMode.SYSTEM,
-                    viewMode = "class", clockStyle = "digital", reminder = com.yunshu.time.data.datastore.TimetableSettings.Reminder(),
+                    viewMode = "class", clockStyle = "digital", clockShowSeconds = true,
+                    reminder = com.yunshu.time.data.datastore.TimetableSettings.Reminder(),
                     widgetDisplay = com.yunshu.time.data.datastore.TimetableSettings.WidgetDisplay())
             }.distinctUntilChanged()
             combine(timetableRepo.changes.onStart { emit(0L) }, businessSettings, authStore.authState) { _, _, _ -> Unit }
@@ -348,11 +383,18 @@ class CloudRepository @Inject constructor(
 
     // ---------- 教务解析 ----------
 
-    suspend fun parseEduHtml(html: String): Result<List<Course>> = networkResult {
+    /** 青果课表已由 WebView 原生 DOM 确定性采集，复用整批结构校验，无需上传页面。 */
+    suspend fun parseCollectedEduCourses(content: String): Result<List<Course>> = networkResult {
+        check(content.length <= MAX_IMPORT_JSON) { "教务页面内容异常过大" }
+        cloudPayload.parseEduCourses(content)
+    }
+
+    suspend fun parseEduHtml(html: String, schoolId: String): Result<List<Course>> = networkResult {
+        check(schoolId.isNotBlank()) { "请重新选择学校后再解析" }
         val token = authStore.snapshot().token
         check(token.isNotBlank()) { "请先登录" }
         check(html.length <= MAX_IMPORT_JSON) { "教务页面内容异常过大" }
-        val body = api.parseEdu(token, "gxstnu", html)
+        val body = api.parseEdu(token, schoolId, html)
         check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
         val coursesJson = (ApiEnvelope.data(body)?.get("courses") as? kotlinx.serialization.json.JsonArray)
             ?: throw IllegalStateException("解析结果为空")

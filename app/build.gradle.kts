@@ -18,6 +18,14 @@ fun releaseSigningValue(name: String): String =
     releaseSigning[name]?.toString()?.takeIf { it.isNotBlank() }
         ?: error("Release signing configuration is missing: $name")
 
+val uniServicesFile = rootProject.file("signing/uni-services.local.json")
+val uniServices = if (uniServicesFile.isFile) {
+    JsonSlurper().parse(uniServicesFile) as Map<*, *>
+} else emptyMap<String, String>()
+fun uniServiceValue(name: String) = uniServices[name]?.toString()?.trim().orEmpty()
+val gyAppId = uniServiceValue("gyAppId")
+val pushAppId = uniServiceValue("getuiPushAppId")
+
 android {
     namespace = "com.yunshu.time"
     compileSdk = 36
@@ -29,6 +37,14 @@ android {
         versionCode = 1001
         versionName = "1.0.0"
         vectorDrawables { useSupportLibrary = true }
+        manifestPlaceholders["GETUI_APPID"] = pushAppId.ifBlank { gyAppId }
+        manifestPlaceholders["GETUI_APP_ID"] = pushAppId
+        manifestPlaceholders["GY_APP_ID"] = gyAppId
+        manifestPlaceholders["PUSH_APPID"] = pushAppId
+        manifestPlaceholders["GT_INSTALL_CHANNEL"] = "yunshu_time"
+        manifestPlaceholders["DCLOUD_APPKEY"] = uniServiceValue("androidAppKey")
+        buildConfigField("boolean", "UNI_VERIFY_CONFIGURED", gyAppId.isNotBlank().toString())
+        buildConfigField("boolean", "UNI_PUSH_CONFIGURED", pushAppId.isNotBlank().toString())
     }
 
     signingConfigs {
@@ -48,6 +64,11 @@ android {
             isDebuggable = false
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        create("diagnostic") {
+            initWith(getByName("release"))
+            isDebuggable = true
+            matchingFallbacks += listOf("release")
         }
     }
     compileOptions {
@@ -100,4 +121,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
     implementation(libs.backdrop)
+    implementation("com.getui:gtc:3.3.4.0")
+    implementation("com.getui:gtsdk:3.3.16.0") { exclude(group = "com.getui") }
+    implementation("com.getui:gysdk:3.2.5.0") { exclude(group = "com.getui") }
 }

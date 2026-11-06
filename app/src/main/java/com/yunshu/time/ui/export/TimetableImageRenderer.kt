@@ -24,6 +24,7 @@ import com.yunshu.time.core.domain.WeekCalculator
 import com.yunshu.time.data.datastore.TimetableSettings
 import com.yunshu.time.data.model.Course
 import com.yunshu.time.data.model.ScheduleTemplate
+import com.yunshu.time.data.repo.appConfig
 import androidx.compose.ui.graphics.toArgb
 import java.io.OutputStream
 import java.time.LocalDate
@@ -36,7 +37,7 @@ import kotlin.math.sqrt
  */
 object TimetableImageRenderer {
 
-    data class Result(val success: Boolean, val savedTo: String?)
+    data class Result(val success: Boolean, val savedTo: String?, val albumName: String = "")
 
     private data class Slot(val course: Course, val lane: Int, val lanes: Int)
     private data class Card(val slot: Slot, val left: Float, val right: Float, val padding: Float, val layout: StaticLayout)
@@ -48,6 +49,7 @@ object TimetableImageRenderer {
         settings: TimetableSettings,
         week: Int
     ): Result {
+        val config = context.appConfig
         val start = settings.startDateOrNull() ?: return Result(false, "未设置开学日期")
         val times = template?.times ?: emptyList()
         val sectionCount = maxOf(template?.sectionCount ?: 6, 6)
@@ -111,7 +113,8 @@ object TimetableImageRenderer {
         val titlePaint = TextPaint().apply {
             color = 0xFF17233B.toInt(); textSize = 54f * scale; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); isAntiAlias = true
         }
-        canvas.drawText(context.getString(com.yunshu.time.R.string.app_name), margin, 110f * scale, titlePaint)
+        val title = TextUtils.ellipsize(config.name, titlePaint, width - margin * 2, TextUtils.TruncateAt.END)
+        canvas.drawText(title.toString(), margin, 110f * scale, titlePaint)
         val weekPaint = TextPaint().apply {
             color = 0xFF6B7A94.toInt(); textSize = 40f * scale; isAntiAlias = true
         }
@@ -186,7 +189,7 @@ object TimetableImageRenderer {
             } finally { canvas.restoreToCount(checkpoint) }
         }
 
-        return try { save(context, bitmap) } finally { bitmap.recycle() }
+        return try { save(context, bitmap, config.albumName) } finally { bitmap.recycle() }
     }
 
     private fun newLayout(paint: TextPaint, text: CharSequence, widthPx: Int, maxLines: Int): StaticLayout =
@@ -232,7 +235,7 @@ object TimetableImageRenderer {
         try { block() } finally { restoreToCount(checkpoint) }
     }
 
-    private fun save(context: Context, bitmap: Bitmap): Result {
+    private fun save(context: Context, bitmap: Bitmap, albumName: String): Result {
         var insertedUri: Uri? = null
         var legacyFile: java.io.File? = null
         return runCatching {
@@ -243,7 +246,7 @@ object TimetableImageRenderer {
                     "未获得存储权限"
                 }
                 @Suppress("DEPRECATION")
-                val directory = java.io.File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), context.getString(com.yunshu.time.R.string.app_name))
+                val directory = java.io.File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), albumName)
                 check(directory.isDirectory || directory.mkdirs()) { "无法创建相册目录" }
                 legacyFile = java.io.File(directory, name)
             }
@@ -253,7 +256,7 @@ object TimetableImageRenderer {
                 put(MediaStore.Images.Media.WIDTH, bitmap.width)
                 put(MediaStore.Images.Media.HEIGHT, bitmap.height)
                 if (modernStorage) {
-                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/" + context.getString(com.yunshu.time.R.string.app_name))
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/" + albumName)
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 } else {
                     @Suppress("DEPRECATION")
@@ -271,7 +274,7 @@ object TimetableImageRenderer {
                 check(file.isFile && file.length() > 0) { "图片文件未完整写入" }
                 android.media.MediaScannerConnection.scanFile(context, arrayOf(file.absolutePath), arrayOf("image/png"), null)
             }
-            Result(true, name)
+            Result(true, name, albumName)
         }.getOrElse { error ->
             insertedUri?.let { uri -> runCatching { context.contentResolver.delete(uri, null, null) } }
             legacyFile?.let { file -> runCatching { file.delete() } }

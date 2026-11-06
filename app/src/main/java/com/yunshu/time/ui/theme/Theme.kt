@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowCompat
 import com.yunshu.time.data.datastore.AppThemeMode
+import com.yunshu.time.ui.components.AppConfigProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
@@ -151,11 +152,13 @@ fun YunshuTimeTheme(
         }
     }
     CompositionLocalProvider(LocalGlassDark provides dark, LocalPerformanceMode provides performanceMode) {
-        MaterialTheme(
-            colorScheme = if (dark) DarkScheme else LightScheme,
-            typography = if (dark) DarkTypography else AppTypography,
-            content = content
-        )
+        AppConfigProvider {
+            MaterialTheme(
+                colorScheme = if (dark) DarkScheme else LightScheme,
+                typography = if (dark) DarkTypography else AppTypography,
+                content = content
+            )
+        }
     }
 }
 

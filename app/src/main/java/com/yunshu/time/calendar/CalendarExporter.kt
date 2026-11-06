@@ -10,6 +10,7 @@ import com.yunshu.time.core.domain.WeekCalculator
 import com.yunshu.time.data.datastore.TimetableSettings
 import com.yunshu.time.data.model.Course
 import com.yunshu.time.data.model.ScheduleTemplate
+import com.yunshu.time.data.repo.appConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -29,6 +30,7 @@ object CalendarExporter {
     const val MAX_EVENTS = 400
     // 仅用于识别旧版本已创建的日历，继续使用原日历 ID 和已有日程。
     private const val LEGACY_CALENDAR_NAME = "云枢时刻"
+    private const val CALENDAR_IDENTITY = "yunshu_timetable"
     private val exportMutex = Mutex()
 
     internal data class PendingEvent(
@@ -98,18 +100,20 @@ object CalendarExporter {
 
     private fun findOrCreateCalendar(context: Context): Long {
         val resolver = context.contentResolver
-        val calendarName = context.getString(com.yunshu.time.R.string.app_name)
+        val calendarName = context.appConfig.name
+        val originalName = context.getString(com.yunshu.time.R.string.app_name)
+        val account = context.packageName
         // 使用账户和内部名称识别；用户修改日历显示名后也继续复用同一日历。
         requireNotNull(resolver.query(
             CalendarContract.Calendars.CONTENT_URI,
             arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME),
-            "${CalendarContract.Calendars.ACCOUNT_TYPE}=? AND ${CalendarContract.Calendars.ACCOUNT_NAME} IN (?,?) AND ${CalendarContract.Calendars.NAME} IN (?,?)",
-            arrayOf(CalendarContract.ACCOUNT_TYPE_LOCAL, calendarName, LEGACY_CALENDAR_NAME, calendarName, LEGACY_CALENDAR_NAME),
+            "${CalendarContract.Calendars.ACCOUNT_TYPE}=? AND ${CalendarContract.Calendars.ACCOUNT_NAME} IN (?,?,?) AND ${CalendarContract.Calendars.NAME} IN (?,?,?)",
+            arrayOf(CalendarContract.ACCOUNT_TYPE_LOCAL, account, originalName, LEGACY_CALENDAR_NAME, CALENDAR_IDENTITY, originalName, LEGACY_CALENDAR_NAME),
             "${CalendarContract.Calendars._ID} ASC"
         )) { "无法读取系统日历" }.use { cursor ->
             if (cursor.moveToFirst()) {
                 val id = cursor.getLong(0)
-                if (cursor.getString(1) == LEGACY_CALENDAR_NAME && calendarName != LEGACY_CALENDAR_NAME) {
+                if (cursor.getString(1) != calendarName) {
                     check(resolver.update(
                         ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, id),
                         ContentValues().apply { put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, calendarName) },
@@ -122,19 +126,19 @@ object CalendarExporter {
         // 创建本地日历
         return run {
             val values = ContentValues().apply {
-                put(CalendarContract.Calendars.ACCOUNT_NAME, calendarName)
+                put(CalendarContract.Calendars.ACCOUNT_NAME, account)
                 put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
-                put(CalendarContract.Calendars.NAME, calendarName)
+                put(CalendarContract.Calendars.NAME, CALENDAR_IDENTITY)
                 put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, calendarName)
                 put(CalendarContract.Calendars.CALENDAR_COLOR, 0xFF5B8DEF.toInt())
                 put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.CAL_ACCESS_OWNER)
-                put(CalendarContract.Calendars.OWNER_ACCOUNT, calendarName)
+                put(CalendarContract.Calendars.OWNER_ACCOUNT, account)
                 put(CalendarContract.Calendars.SYNC_EVENTS, 1)
                 put(CalendarContract.Calendars.VISIBLE, 1)
             }
             val uri = CalendarContract.Calendars.CONTENT_URI.buildUpon()
                 .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
-                .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, calendarName)
+                .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, account)
                 .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
                 .build()
             ContentUris.parseId(requireNotNull(resolver.insert(uri, values)) { "无法创建本地日历" })

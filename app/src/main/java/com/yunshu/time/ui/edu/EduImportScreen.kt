@@ -73,6 +73,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.util.Base64
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -81,16 +84,6 @@ import kotlin.coroutines.resumeWithException
  * 教务导入：桌面 UA 加载教务课表页，通过 DOM 采集课表并分片传输。
  * 适配方式交后端确定性解析，通用方式交 AI 解析；页面标题不参与传输。
  */
-object EduSchools {
-    data class School(val id: String, val name: String, val eduUrl: String, val loginPath: String)
-
-    val SUPPORTED = listOf(
-        School("gxstnu", "广西科技师范学院", "https://jw.gxstnu.edu.cn", "/jsxsd/")
-    )
-    const val DESKTOP_UA =
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-}
-
 private const val EDU_CHUNK_SIZE = 16_384
 // 每个 UTF-16 字符最多占 3 个 UTF-8 字节，Base64 上限因此为 HTML 字符上限的 4 倍。
 private const val EDU_MAX_BASE64_LENGTH = CloudRepository.MAX_IMPORT_JSON * 4
@@ -107,7 +100,7 @@ private const val EDU_NAVIGATION_CANCELLED = "页面已跳转，导入等待已�
 
 private enum class EduImportPhase { IDLE, COLLECTING, PARSING, IMPORTING }
 
-private fun collectEduJs(attempt: Long, ai: Boolean): String = """
+private fun collectEduJs(attempt: Long, ai: Boolean, guatCollector: String?): String = """
     (function() {
         try {
             delete window.__yunshuChunks;
@@ -162,6 +155,14 @@ private fun collectEduJs(attempt: Long, ai: Boolean): String = """
                 return priority;
             }
             documents.sort(function(a, b) { return documentPriority(b) - documentPriority(a); });
+
+            ${guatCollector.orEmpty()}
+            var html;
+            if (${guatCollector != null}) {
+                var guat = collectGuatTimetable(documents, isTableVisible);
+                if (guat.error) return guat.error;
+                html = JSON.stringify(guat);
+            } else {
 
             function findKnownTable(doc, selector) {
                 var matches = doc.querySelectorAll(selector);
@@ -251,7 +252,8 @@ private fun collectEduJs(attempt: Long, ai: Boolean): String = """
                     });
                 });
             }
-            var html = clone.outerHTML;
+            html = clone.outerHTML;
+            }
             if ($ai && html.length > 200 * 1024) return 'AI_TOO_LARGE';
             if (html.length > ${CloudRepository.MAX_IMPORT_JSON}) return 'TOO_LARGE';
             var b64 = btoa(unescape(encodeURIComponent(html)));
@@ -291,17 +293,23 @@ private suspend fun WebView.evaluateEduString(script: String): String = withTime
     }
 }
 
+private data class CollectedEduPage(val content: String, val notices: List<String> = emptyList())
+
 private suspend fun collectEduHtml(
     view: WebView,
     attempt: Long,
     ai: Boolean,
+    guatCollector: String?,
     onProgress: (received: Int, total: Int) -> Unit
-): String {
-    val ready = view.evaluateEduString(collectEduJs(attempt, ai))
+): CollectedEduPage {
+    val ready = view.evaluateEduString(collectEduJs(attempt, ai, guatCollector))
     when (ready) {
         "LOGIN_PAGE" -> error("请先登录教务系统，进入当前学期课表后再解析")
         "AI_TOO_LARGE" -> error("课表内容超过 AI 解析上限，请仅打开当前学期课表后重试")
-        "NONE" -> error(if (ai) "当前页面没有可读取的课表内容，请登录后进入当前学期课表" else "未找到可见的学期课表，请打开「学期理论课表」后重试")
+        "NONE" -> error(if (guatCollector != null) "请登录后打开「教学安排 → 个人课表」，选择学期并切换到「二维表」后重试" else if (ai) "当前页面没有可读取的课表内容，请登录后进入当前学期课表" else "未找到可见的学期课表，请打开「学期理论课表」后重试")
+        "GUAT_AMBIGUOUS" -> error("检测到多张课表，请仅保留需要导入的学期二维表后重试")
+        "GUAT_INVALID" -> error("课表中有无法完整识别的课程，本批未导入，请重新打开个人课表二维表")
+        "GUAT_EMPTY" -> error("当前学期没有已排定时间的课程，本批未导入")
         "FRAME_TABLE_UNAVAILABLE" -> error("未找到可读取的课表，请打开「学期理论课表」后重试")
         "TOO_LARGE" -> error("教务页面内容异常过大，请缩小课表范围后重试")
         "YUNSHU_EDU_ERROR" -> error("网页采集失败，请刷新课表页后重试")
@@ -337,7 +345,11 @@ private suspend fun collectEduHtml(
         }
         check(html.isNotBlank()) { "课表内容为空，请确认已进入课表查询页" }
         check(html.length <= CloudRepository.MAX_IMPORT_JSON) { "教务页面内容异常过大，请缩小课表范围后重试" }
-        html
+        val notices = if (guatCollector != null) {
+            val payload = Json.parseToJsonElement(html) as? JsonObject ?: error("课表采集结果格式异常")
+            (payload["notices"] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
+        } else emptyList()
+        CollectedEduPage(html, notices)
     }
 }
 
@@ -346,15 +358,17 @@ private suspend fun collectEduHtml(
 internal fun EduBrowserScreen(
     method: EduImportMethod,
     entryUrl: String,
+    school: EduSchools.School?,
     onExit: () -> Unit,
     onImported: (List<Course>) -> Unit,
     vm: TimetableViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val school = EduSchools.SUPPORTED.first()
     val ai = method == EduImportMethod.AI
-    val readyStatus = if (ai) "登录后进入当前学期课表，再点击「AI 解析课表」" else EDU_READY_STATUS
+    val readyStatus = if (ai) "登录后进入当前学期课表，再点击「AI 解析课表」"
+        else if (school?.id == "guat") "登录后进入「教学安排 → 个人课表 → 二维表」，再解析"
+        else EDU_READY_STATUS
     val timetableState by vm.uiState.collectAsState()
 
     var phase by remember { mutableStateOf(EduImportPhase.IDLE) }
@@ -371,6 +385,7 @@ internal fun EduBrowserScreen(
     var received by remember { mutableStateOf(0) }
     var resettingSession by remember { mutableStateOf(false) }
     var pendingCourses by remember { mutableStateOf<List<Course>?>(null) }
+    var pendingNotices by remember { mutableStateOf<List<String>>(emptyList()) }
     var pendingImportError by remember { mutableStateOf<String?>(null) }
     // 等待超时不会取消 VM 中已经提交的保存；真实结果返回前禁止再次提交。
     var importRequestId by remember { mutableStateOf<Long?>(null) }
@@ -539,7 +554,7 @@ internal fun EduBrowserScreen(
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = MaterialTheme.colorScheme.onSurface)
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(if (ai) "AI 智能解析" else "适配导入 · ${school.name}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                    Text(if (ai) "AI 智能解析" else "适配导入 · ${school?.name.orEmpty()}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                     Text(
                         if (phase == EduImportPhase.COLLECTING && total > 0) "采集中 $received/$total…" else status,
                         fontSize = 10.sp,
@@ -585,8 +600,13 @@ internal fun EduBrowserScreen(
                         status = "正在抓取课表表格…"
                         operationJob = scope.launch {
                             try {
-                                val html = withTimeout(EDU_COLLECT_TIMEOUT_MS) {
-                                    collectEduHtml(view, attempt, ai) { countReceived, countTotal ->
+                                val collected = withTimeout(EDU_COLLECT_TIMEOUT_MS) {
+                                    val guatCollector = if (!ai && school?.id == "guat") {
+                                        withContext(Dispatchers.IO) {
+                                            context.assets.open("edu/guat.js").bufferedReader().use { it.readText() }
+                                        }
+                                    } else null
+                                    collectEduHtml(view, attempt, ai, guatCollector) { countReceived, countTotal ->
                                         if (screenActive && operationId == attempt) {
                                             received = countReceived
                                             total = countTotal
@@ -598,7 +618,7 @@ internal fun EduBrowserScreen(
                                 status = if (ai) "AI 正在解析课表…" else "正在解析课表…"
                                 val (courses, message) = withTimeout(if (ai) EDU_AI_PARSE_TIMEOUT_MS else EDU_PARSE_TIMEOUT_MS) {
                                     suspendCancellableCoroutine<Pair<List<Course>, String>> { continuation ->
-                                        vm.parseEduHtmlCompat(html, ai) { courses, message ->
+                                        vm.parseEduHtmlCompat(collected.content, ai, school?.id) { courses, message ->
                                             if (continuation.isActive) continuation.resume(courses to message)
                                         }
                                     }
@@ -612,6 +632,7 @@ internal fun EduBrowserScreen(
                                 }
                                 currentCoroutineContext().ensureActive()
                                 pendingCourses = courses.toList()
+                                pendingNotices = collected.notices
                                 pendingImportError = null
                                 status = "已解析 ${courses.size} 门课程，请确认导入方式"
                             } catch (error: TimeoutCancellationException) {
@@ -799,6 +820,10 @@ internal fun EduBrowserScreen(
                 Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("确认导入教务课程", style = MaterialTheme.typography.titleLarge)
                     Text("已解析 ${courses.size} 门有效课程，当前本地有 ${timetableState.courses.size} 门课程。")
+                    if (pendingNotices.isNotEmpty()) {
+                        Text("以下安排未注明具体星期和节次，未纳入本次导入，请按学校通知单独安排：", color = MaterialTheme.colorScheme.error)
+                        pendingNotices.forEach { Text(it) }
+                    }
                     if (ai) {
                         Text("AI 识别可能有误，请逐项核对课程信息后再保存。", color = MaterialTheme.colorScheme.error)
                         courses.forEach { course ->

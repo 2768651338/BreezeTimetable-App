@@ -16,6 +16,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven("https://mvn.getui.com/nexus/content/repositories/releases/") {
+            content {
+                includeGroupByRegex("com\\.getui.*")
+                includeGroup("com.zxid.sdk")
+            }
+        }
     }
 }
 

@@ -54,7 +54,8 @@ data class TimetableSettings(
     // 小组件
     val widgetDisplay: WidgetDisplay = WidgetDisplay(),
     // 时钟
-    val clockStyle: String = "digital"   // digital | flip | analog
+    val clockStyle: String = "digital",  // digital | flip | analog
+    val clockShowSeconds: Boolean = true
 ) {
     companion object {
         fun isValidSemesterYear(value: String): Boolean {
@@ -126,6 +127,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
         val widgetSmallMode = stringPreferencesKey("widgetSmallMode")
         val widgetMaxCourses = intPreferencesKey("widgetMaxCourses")
         val clockStyle = stringPreferencesKey("clockStyle")
+        val clockShowSeconds = booleanPreferencesKey("clockShowSeconds")
         val themeMode = stringPreferencesKey("themeMode")
     }
 
@@ -181,7 +183,8 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
                 smallMode = p[K.widgetSmallMode] ?: "next",
                 maxCourses = p[K.widgetMaxCourses] ?: 3
             ),
-            clockStyle = p[K.clockStyle] ?: "digital"
+            clockStyle = p[K.clockStyle] ?: "digital",
+            clockShowSeconds = p[K.clockShowSeconds] ?: true
         )
     }
 
@@ -225,7 +228,8 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
                     smallMode = p[K.widgetSmallMode] ?: "next",
                     maxCourses = p[K.widgetMaxCourses] ?: 3
                 ),
-                clockStyle = p[K.clockStyle] ?: "digital"
+                clockStyle = p[K.clockStyle] ?: "digital",
+                clockShowSeconds = p[K.clockShowSeconds] ?: true
             )
             val next = transform(cur)
             p[K.currentWeek] = next.currentWeek
@@ -257,6 +261,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
             p[K.widgetSmallMode] = next.widgetDisplay.smallMode
             p[K.widgetMaxCourses] = next.widgetDisplay.maxCourses
             p[K.clockStyle] = next.clockStyle
+            p[K.clockShowSeconds] = next.clockShowSeconds
             p[K.themeMode] = next.themeMode.name
         }
     }

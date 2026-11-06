@@ -9,6 +9,7 @@ import android.content.Intent
 import android.widget.RemoteViews
 import com.yunshu.time.MainActivity
 import com.yunshu.time.R
+import com.yunshu.time.data.repo.appConfig
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -36,6 +37,7 @@ abstract class BaseTimetableWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         when (intent.action) {
             WidgetSync.ACTION_REFRESH, WidgetSync.ACTION_SECTION_TICK,
+            WidgetPinner.ACTION_PINNED,
             Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
                 WidgetSync.refresh(context, goAsync())
             }
@@ -65,6 +67,7 @@ object TimetableWidgetRenderer {
 
     fun render(context: Context, payload: JsonObject?, isMedium: Boolean, widgetId: Int): RemoteViews {
         val views = RemoteViews(context.packageName, if (isMedium) R.layout.widget_medium_2x4 else R.layout.widget_small_2x2)
+        views.setContentDescription(R.id.widget_header, context.appConfig.name)
 
         // 主体与头部均通过中转页回到课表首页。
         val openApp = PendingIntent.getActivity(
@@ -89,7 +92,7 @@ object TimetableWidgetRenderer {
         views.setOnClickPendingIntent(R.id.widget_refresh, refresh)
 
         if (payload == null) {
-            views.setTextViewText(R.id.widget_week, context.getString(R.string.app_name))
+            views.setTextViewText(R.id.widget_week, context.appConfig.name)
             views.setTextViewText(R.id.widget_empty, "打开应用同步课表")
             views.setViewVisibility(R.id.widget_empty, android.view.View.VISIBLE)
             views.setViewVisibility(R.id.widget_next, android.view.View.GONE)
@@ -191,10 +194,32 @@ class WidgetTrampolineActivity : android.app.Activity() {
 
 /** 支持请求固定到桌面（API 26+）。 */
 object WidgetPinner {
-    fun pin(context: Context, medium: Boolean): Boolean {
-        val manager = AppWidgetManager.getInstance(context)
-        val provider = ComponentName(context, if (medium) TimetableWidgetMedium::class.java else TimetableWidgetSmall::class.java)
-        return runCatching { manager.requestPinAppWidget(provider, null, null) }.getOrDefault(false)
+    const val ACTION_PINNED = "com.yunshu.timetable.widget.PINNED"
+
+    enum class Result { REQUESTED, UNSUPPORTED, FAILED }
+
+    fun pin(context: Context, medium: Boolean): Result {
+        return try {
+            val manager = AppWidgetManager.getInstance(context)
+            if (!manager.isRequestPinAppWidgetSupported) return Result.UNSUPPORTED
+            val providerClass = if (medium) TimetableWidgetMedium::class.java else TimetableWidgetSmall::class.java
+            val provider = ComponentName(context, providerClass)
+            val preview = RemoteViews(context.packageName,
+                if (medium) R.layout.widget_medium_2x4 else R.layout.widget_small_2x2)
+            val extras = android.os.Bundle().apply {
+                putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, preview)
+            }
+            // 显式、不可变的回调仅用于刷新；界面仍按系统实际绑定的组件 ID 判断是否成功。
+            val callback = PendingIntent.getBroadcast(
+                context, if (medium) 1 else 0,
+                Intent(context, providerClass).setAction(ACTION_PINNED),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            if (manager.requestPinAppWidget(provider, extras, callback)) Result.REQUESTED else Result.FAILED
+        } catch (error: Exception) {
+            android.util.Log.w("WidgetPinner", "Launcher did not accept widget pin request", error)
+            Result.FAILED
+        }
     }
 
     fun isPinned(context: Context, medium: Boolean): Boolean {

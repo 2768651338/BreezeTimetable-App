@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import com.yunshu.time.ui.components.GlassTextField as OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,8 +41,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import com.yunshu.time.R
+import com.yunshu.time.ui.components.LocalAppConfig
+import com.yunshu.time.ui.components.AppLogo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -70,10 +71,15 @@ class LoginViewModel @Inject constructor(
     val agree = MutableStateFlow(false)
     val loading = MutableStateFlow(false)
     val error = MutableStateFlow("")
+    val phone = MutableStateFlow("")
+    val smsCode = MutableStateFlow("")
+    val sendingSms = MutableStateFlow(false)
+    val smsRetryAt = MutableStateFlow(0L)
+    val smsNotice = MutableStateFlow("")
     val auth = authStore.authState
 
     fun prepareCampusLogin(): Boolean {
-        if (loading.value) return false
+        if (loading.value || sendingSms.value) return false
         if (!agree.value) {
             error.value = "请先阅读并同意用户协议和隐私政策"
             return false
@@ -83,7 +89,7 @@ class LoginViewModel @Inject constructor(
     }
 
     fun login() {
-        if (loading.value) return
+        if (loading.value || sendingSms.value) return
         val submittedName = name.value.trim()
         val submittedPassword = password.value
         if (submittedName.isBlank() || submittedPassword.isEmpty()) {
@@ -105,6 +111,41 @@ class LoginViewModel @Inject constructor(
             }
         }
     }
+
+    fun sendSms() {
+        if (!prepareCampusLogin() || sendingSms.value) return
+        if (smsRetryAt.value > android.os.SystemClock.elapsedRealtime()) return
+        val submittedPhone = phone.value
+        if (!sendingSms.compareAndSet(false, true)) return
+        smsNotice.value = ""
+        viewModelScope.launch {
+            try {
+                cloudRepo.sendSmsCode(submittedPhone)
+                    .onSuccess {
+                        smsRetryAt.value = android.os.SystemClock.elapsedRealtime() + 60_000L
+                        smsNotice.value = "验证码已发送，请留意短信"
+                    }
+                    .onFailure { error.value = it.message ?: "验证码发送失败，请稍后重试" }
+            } finally {
+                sendingSms.value = false
+            }
+        }
+    }
+
+    fun loginWithSms() {
+        if (!prepareCampusLogin()) return
+        val submittedPhone = phone.value
+        val submittedCode = smsCode.value.trim()
+        if (!loading.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                cloudRepo.loginWithSms(submittedPhone, submittedCode)
+                    .onFailure { error.value = it.message ?: "登录失败，请稍后重试" }
+            } finally {
+                loading.value = false
+            }
+        }
+    }
 }
 
 @Composable
@@ -117,6 +158,8 @@ fun LoginScreen(
     val agree by vm.agree.collectAsState()
     val loading by vm.loading.collectAsState()
     val error by vm.error.collectAsState()
+    val sendingSms by vm.sendingSms.collectAsState()
+    var smsMode by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val auth by vm.auth.collectAsStateWithLifecycle(initialValue = null)
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -154,15 +197,8 @@ fun LoginScreen(
                     .padding(top = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(72.dp)
-                        .liquidGlass(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("枢", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                }
-                Text(stringResource(R.string.app_name), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 14.dp))
+                AppLogo(Modifier.size(72.dp))
+                Text(LocalAppConfig.current.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 14.dp))
                 Text("登录后可同步课表、口令分享与教务导入", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
             }
 
@@ -174,6 +210,8 @@ fun LoginScreen(
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                if (smsMode) SmsLoginInputs(vm, busy = loading || openingCampus)
+                else {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { vm.name.value = it },
@@ -189,6 +227,7 @@ fun LoginScreen(
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = agree, onCheckedChange = { vm.agree.value = it })
                     Text("我已阅读并同意用户协议与隐私政策", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -197,8 +236,8 @@ fun LoginScreen(
                     Text(error, fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
                 }
                 Button(
-                    onClick = { vm.login() },
-                    enabled = !loading && !openingCampus,
+                    onClick = { if (smsMode) vm.loginWithSms() else vm.login() },
+                    enabled = !loading && !openingCampus && !sendingSms,
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                     shape = AppShapes.pill
                 ) {
@@ -208,6 +247,22 @@ fun LoginScreen(
                         Text("登 录", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
+                TextButton(onClick = {
+                    smsMode = !smsMode
+                    vm.error.value = ""
+                }, enabled = !loading && !openingCampus && !sendingSms) {
+                    Text(if (smsMode) "使用账号密码登录" else "使用短信验证码登录")
+                }
+                if (com.yunshu.time.BuildConfig.UNI_VERIFY_CONFIGURED) Button(
+                    onClick = {
+                        if (!openingCampus && vm.prepareCampusLogin()) {
+                            openingCampus = true
+                            try { context.startActivity(Intent(context, UniVerifyActivity::class.java)) }
+                            catch (_: Exception) { openingCampus = false; vm.error.value = "无法打开一键登录，请使用其他方式" }
+                        }
+                    }, enabled = !loading && !openingCampus && !sendingSms,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text("本机号码一键登录") }
                 Button(
                     onClick = {
                         if (!openingCampus && vm.prepareCampusLogin()) {
@@ -223,7 +278,7 @@ fun LoginScreen(
                             }
                         }
                     },
-                    enabled = !loading && !openingCampus,
+                    enabled = !loading && !openingCampus && !sendingSms,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = AppShapes.pill
                 ) {

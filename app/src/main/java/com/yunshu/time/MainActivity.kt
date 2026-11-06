@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 StartupPerformanceAdvisor(window, performancePreferences, performanceAdvisor)
+                com.yunshu.time.ui.settings.AutomaticAppUpdatePrompt()
             }
         }
         if (fromWidget && target == com.yunshu.time.widget.WidgetSync.TARGET_TIMETABLE) {
