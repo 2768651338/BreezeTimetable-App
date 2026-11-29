@@ -3,4 +3,5 @@
 <full-backup-content>
     <exclude domain="file" path="datastore/yunshu_auth.preferences_pb" />
     <exclude domain="sharedpref" path="uni_push.xml" />
+    <exclude domain="sharedpref" path="getui_push.xml" />
 </full-backup-content>

@@ -24,6 +24,11 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var settingsStore: SettingsStore
     private val performanceAdvisor: StartupPerformanceViewModel by viewModels()
 
+    override fun onStart() {
+        super.onStart()
+        com.yunshu.time.push.GetuiPush.requestBindingRetry()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

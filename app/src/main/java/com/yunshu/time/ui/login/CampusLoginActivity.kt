@@ -31,6 +31,7 @@ import androidx.lifecycle.viewModelScope
 import com.yunshu.time.data.datastore.AppThemeMode
 import com.yunshu.time.data.datastore.SettingsStore
 import com.yunshu.time.data.repo.CloudRepository
+import com.yunshu.time.data.remote.AuthStore
 import com.yunshu.time.ui.components.GlassButton
 import com.yunshu.time.ui.theme.LocalGlassDark
 import com.yunshu.time.ui.theme.PageBackground
@@ -55,7 +56,7 @@ class CampusLoginActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (intent.action == Intent.ACTION_VIEW) vm.receive(intent.data)
-        else if (intent.action == ACTION_START) begin()
+        else if (intent.action == ACTION_START || intent.action == ACTION_BIND) begin()
         else vm.fail("请从登录页重新发起授权")
         setContent {
             val theme by settings.themeMode.collectAsStateWithLifecycle(initialValue = AppThemeMode.SYSTEM)
@@ -81,16 +82,16 @@ class CampusLoginActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
                         val dark = LocalGlassDark.current
-                        Text("云枢校园授权登录", style = MaterialTheme.typography.headlineSmall,
+                        Text(if (vm.isBinding) "绑定云枢校园账号" else "云枢校园授权登录", style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight(if (dark) 460 else 500))
                         Text(state.message, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight(if (dark) 360 else 400))
                         if (state.busy) CircularProgressIndicator()
                         if (!state.busy) GlassButton(onClick = { begin(retry = true) }, modifier = Modifier.fillMaxWidth()) {
-                            Text("重新发起授权")
+                            Text(if (vm.isBinding && state.requestId == null) "确认绑定并前往云枢校园" else "重新发起授权")
                         }
                         GlassButton(onClick = { setResult(RESULT_CANCELED); finish() }, modifier = Modifier.fillMaxWidth()) {
-                            Text("返回登录页")
+                            Text(if (vm.isBinding) "返回账号设置" else "返回登录页")
                         }
                     }
                 }
@@ -110,11 +111,13 @@ class CampusLoginActivity : ComponentActivity() {
             vm.fail("请先安装云枢校园 App，再使用授权登录。也可以返回使用账号密码登录。")
             return
         }
-        vm.start(retry)
+        val binding = intent.action == ACTION_BIND || vm.isBinding
+        if (binding && !retry) vm.prepareBinding() else vm.start(retry, binding)
     }
 
     companion object {
         const val ACTION_START = "com.yunshu.timetable.START_CAMPUS_LOGIN"
+        const val ACTION_BIND = "com.yunshu.timetable.BIND_CAMPUS_ACCOUNT"
         const val CAMPUS_PACKAGE = "com.bit.yunshucampus"
     }
 }
@@ -129,6 +132,7 @@ data class CampusLoginUi(
 @HiltViewModel
 class CampusLoginViewModel @Inject constructor(
     private val repository: CloudRepository,
+    private val authStore: AuthStore,
     private val saved: SavedStateHandle
 ) : ViewModel() {
     private val mutableUi = MutableStateFlow(CampusLoginUi(
@@ -137,17 +141,37 @@ class CampusLoginViewModel @Inject constructor(
         requestId = saved["requestId"]
     ))
     val ui = mutableUi.asStateFlow()
+    val isBinding: Boolean get() = saved.get<Boolean>("binding") == true
 
-    fun start(retry: Boolean) {
+    fun prepareBinding() {
+        if (mutableUi.value.busy || mutableUi.value.success || saved.get<String>("state") != null) return
+        saved["binding"] = true
+        mutableUi.value = CampusLoginUi("正在确认当前晚风课表账号…")
+        viewModelScope.launch {
+            val session = authStore.snapshot()
+            if (!session.isLoggedIn) { fail("请先登录晚风课表账号，再绑定云枢校园"); return@launch }
+            saved["confirmedSession"] = challenge(session.token)
+            mutableUi.value = CampusLoginUi("将云枢校园账号绑定到晚风课表账号「${session.userName}」（UID ${session.uid}）。绑定后可授权登录此账号，原有课表保留。请确认后继续。", busy = false)
+        }
+    }
+
+    fun start(retry: Boolean, binding: Boolean = false) {
         if (mutableUi.value.busy || mutableUi.value.success) return
         if (!retry && saved.get<String>("state") != null) return
         val verifier = random()
+        saved["binding"] = binding
         saved["verifier"] = verifier; saved["state"] = random()
         saved["deadline"] = System.currentTimeMillis() + 300_000L
         saved["dispatched"] = false; saved["requestId"] = null
         mutableUi.value = CampusLoginUi()
         viewModelScope.launch {
-            repository.requestCampusAuthorization(challenge(verifier), checkNotNull(saved.get<String>("state")))
+            val session = authStore.snapshot()
+            if (binding && !session.isLoggedIn) { fail("请先登录晚风课表账号，再绑定云枢校园"); return@launch }
+            if (binding && saved.get<String>("confirmedSession") != challenge(session.token)) {
+                fail("当前账号已变化，请返回账号设置重新确认绑定"); return@launch
+            }
+            saved["sessionFingerprint"] = challenge(session.token)
+            repository.requestCampusAuthorization(challenge(verifier), checkNotNull(saved.get<String>("state")), binding)
                 .onSuccess { id ->
                     saved["requestId"] = id
                     mutableUi.value = CampusLoginUi(WAITING, busy = false, requestId = id)
@@ -187,18 +211,25 @@ class CampusLoginViewModel @Inject constructor(
         val denied = callback.getQueryParameter("error")
         if (denied != null) { fail(if (denied == "access_denied") "你已取消授权，可以使用账号密码登录" else "授权未完成，请重试"); return }
         if (code == null || !code.matches(Regex("[A-Za-z0-9_-]{43}"))) { fail("授权凭证无效，请重新授权"); return }
+        val requestId = saved.get<String>("requestId") ?: run { fail("授权申请已失效，请重新发起"); return }
+        val binding = isBinding
+        val fingerprint = saved.get<String>("sessionFingerprint")
         clearPending()
         mutableUi.value = CampusLoginUi("正在确认登录…")
         viewModelScope.launch {
-            repository.loginWithCampusAuthorization(code, verifier)
-                .onSuccess { mutableUi.value = CampusLoginUi("登录成功", busy = false, success = true) }
+            if (fingerprint == null || fingerprint != challenge(authStore.snapshot().token)) {
+                fail("当前登录账号已变化，请重新发起授权"); return@launch
+            }
+            val result = if (binding) repository.bindCampusAuthorization(code, verifier, requestId)
+                else repository.loginWithCampusAuthorization(code, verifier, requestId)
+            result.onSuccess { mutableUi.value = CampusLoginUi(if (binding) "绑定成功" else "登录成功", busy = false, success = true) }
                 .onFailure { fail(it.message ?: "登录确认失败，请重新授权") }
         }
     }
 
     fun fail(message: String) { clearPending(); mutableUi.value = CampusLoginUi(message, busy = false) }
     private fun clearPending() {
-        listOf("verifier", "state", "deadline", "requestId", "dispatched").forEach { saved.remove<Any>(it) }
+        listOf("verifier", "state", "deadline", "requestId", "dispatched", "sessionFingerprint").forEach { saved.remove<Any>(it) }
     }
     private fun random(): String = ByteArray(32).also { SecureRandom().nextBytes(it) }
         .let { Base64.getUrlEncoder().withoutPadding().encodeToString(it) }

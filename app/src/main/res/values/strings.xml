@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">云枢课表</string>
+    <string name="app_name">晚风课表</string>
     <string name="widget_small_desc">2x2 下一节课 / 今日课程</string>
     <string name="widget_medium_desc">2x4 今日课程列表</string>
 </resources>

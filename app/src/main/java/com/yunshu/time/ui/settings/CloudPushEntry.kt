@@ -20,29 +20,30 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.core.app.NotificationManagerCompat
-import com.yunshu.time.push.UniPush
+import com.yunshu.time.push.GetuiPush
 import com.yunshu.time.ui.components.SettingEntry
 import com.yunshu.time.ui.components.ToggleRow
 
 @Composable
 internal fun CloudPushEntry() {
     val context = LocalContext.current
-    val state by UniPush.state.collectAsState()
+    val state by GetuiPush.state.collectAsState()
     var notificationsAllowed by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (state.enabled && notificationsAllowed) GetuiPush.restore(context)
     }
-    LaunchedEffect(context) { if (UniPush.enabled(context) && !state.enabled) UniPush.restore(context) }
+    LaunchedEffect(context) { if (GetuiPush.enabled(context) && !state.enabled) GetuiPush.restore(context) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        if (allowed) UniPush.enable(context)
+        if (allowed) GetuiPush.enable(context)
         else Toast.makeText(context, "通知权限未开启，可在系统应用设置中开启后重试", Toast.LENGTH_LONG).show()
     }
-    ToggleRow(Icons.Rounded.Notifications, "云端消息推送", "使用 uniPush 2.0 接收应用云端消息", state.enabled) { enable ->
-        if (!enable) UniPush.disable(context)
+    ToggleRow(Icons.Rounded.Notifications, "云端消息推送", "使用个推接收应用云端消息", state.enabled) { enable ->
+        if (!enable) GetuiPush.disable(context)
         else if (Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else UniPush.enable(context)
+        } else GetuiPush.enable(context)
     }
     SettingEntry(Icons.Rounded.Notifications, "推送状态",
         if (state.enabled && !notificationsAllowed) "系统通知已关闭，点按前往设置" else state.message) {

@@ -29,6 +29,7 @@ data class AuthState(
 class AuthStore @Inject constructor(@ApplicationContext private val context: Context) {
 
     private object K {
+        val apiBase = stringPreferencesKey("api_base")
         val token = stringPreferencesKey("token")
         val uid = longPreferencesKey("uid")
         val name = stringPreferencesKey("name")
@@ -36,7 +37,7 @@ class AuthStore @Inject constructor(@ApplicationContext private val context: Con
     }
 
     val authState: Flow<AuthState> = context.authStore.data.map { p ->
-        AuthState(
+        if (p[K.apiBase] != AppEnvironment.API_BASE) AuthState() else AuthState(
             token = p[K.token] ?: "",
             uid = p[K.uid] ?: 0L,
             userName = p[K.name] ?: "",
@@ -48,6 +49,7 @@ class AuthStore @Inject constructor(@ApplicationContext private val context: Con
 
     suspend fun save(token: String, uid: Long, name: String) {
         context.authStore.edit {
+            it[K.apiBase] = AppEnvironment.API_BASE
             it[K.token] = token
             it[K.uid] = uid
             it[K.name] = name
@@ -65,8 +67,9 @@ class AuthStore @Inject constructor(@ApplicationContext private val context: Con
     suspend fun expireIfCurrent(token: String) {
         if (token.isBlank()) return
         context.authStore.edit {
-            if (it[K.token] == token) {
+            if (it[K.apiBase] == AppEnvironment.API_BASE && it[K.token] == token) {
                 it.clear()
+                it[K.apiBase] = AppEnvironment.API_BASE
                 it[K.expired] = true
             }
         }

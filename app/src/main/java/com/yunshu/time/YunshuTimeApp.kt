@@ -39,6 +39,7 @@ class YunshuTimeApp : Application() {
             appConfigRepository.config.collect { WidgetSync.refresh(this@YunshuTimeApp) }
         }
         appScope.launch { appConfigRepository.refresh() }
-        com.yunshu.time.push.UniPush.restore(this)
+        com.yunshu.time.push.GetuiPush.restore(this)
+        cloudRepo.get().startPushBinding(appScope)
     }
 }

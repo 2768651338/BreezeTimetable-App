@@ -246,9 +246,9 @@ private fun MenuPage(auth: AuthState, onNavigateLogin: () -> Unit, onNav: (Setti
     SettingsCategory(
         Icons.Rounded.Person,
         when {
-            auth.isLoggedIn -> auth.userName.ifBlank { "已登录云枢账号" }
-            auth.sessionExpired -> "重新登录云枢账号"
-            else -> "登录云枢账号"
+            auth.isLoggedIn -> auth.userName.ifBlank { "已登录晚风课表账号" }
+            auth.sessionExpired -> "重新登录晚风课表账号"
+            else -> "登录晚风课表账号"
         },
         when {
             auth.isLoggedIn -> "已登录 · 管理云同步与备份"
@@ -742,6 +742,7 @@ private fun SyncPage(
                 }
             }
         )
+        CampusBindingEntry(auth)
         ToggleRow(
             Icons.Rounded.Upload, "自动同步",
             "修改后 3 秒自动备份到云端（冲突时提醒）",

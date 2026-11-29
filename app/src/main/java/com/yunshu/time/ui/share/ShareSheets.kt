@@ -75,7 +75,7 @@ fun ShareOptionsSheet(
         ) {
             Text("导入与分享", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                "生成 6 位口令（1 小时内有效），同学输入口令即可一键导入你的课表。",
+                "生成 6 位口令，同学在晚风课表中输入口令即可导入你的课表。有效期以服务端设置为准。",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
@@ -103,12 +103,12 @@ private fun ShareToggle(label: String, checked: Boolean, onChange: (Boolean) -> 
     }
 }
 
-/** 口令结果弹窗：口令 + H5 链接 + 复制/系统分享。 */
+/** 口令结果弹窗：口令 + 同源导入链接 + 复制/系统分享。 */
 @Composable
 fun ShareCodeDialog(code: String, link: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val appName = com.yunshu.time.ui.components.LocalAppConfig.current.name
-    val shareText = "我在${appName}分享了课程表，口令: $code，1小时内有效。点击链接一键导入：$link"
+    val shareText = "我在${appName}分享了课程表，口令: $code。在晚风课表的口令导入中粘贴口令或链接：$link"
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("课表口令已生成", textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
@@ -122,7 +122,7 @@ fun ShareCodeDialog(code: String, link: String, onDismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(vertical = 10.dp)
                 )
-                Text("1 小时内有效", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("请在晚风课表中导入，有效期以服务端设置为准", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     link,
@@ -175,7 +175,7 @@ fun ShareImportSheet(
         ) {
             Text("口令导入", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                "输入同学分享的 6 位口令，获取 TA 的课表（1 小时内有效）。",
+                "输入同学在晚风课表分享的 6 位口令，也可粘贴完整分享文案或链接。",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)

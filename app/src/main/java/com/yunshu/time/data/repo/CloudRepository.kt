@@ -1,5 +1,7 @@
 package com.yunshu.time.data.repo
 
+import android.content.Context
+import android.util.Log
 import com.yunshu.time.data.datastore.SettingsStore
 import com.yunshu.time.data.model.Course
 import com.yunshu.time.data.model.Exam
@@ -10,8 +12,11 @@ import com.yunshu.time.data.remote.AuthStore
 import com.yunshu.time.data.remote.SessionExpiredException
 import com.yunshu.time.data.remote.YunshuApi
 import com.yunshu.time.data.repo.CloudPayload.ParsedSnapshot
+import com.yunshu.time.push.GetuiPush
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -34,10 +40,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import java.io.IOException
 import java.io.InterruptedIOException
+import retrofit2.HttpException
 
 /** 云端仓库：登录 / 同步 / 口令 / 伙伴 / 教务 / AI。 */
 @Singleton
 class CloudRepository @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val api: YunshuApi,
     private val authStore: AuthStore,
     private val settingsStore: SettingsStore,
@@ -49,7 +57,7 @@ class CloudRepository @Inject constructor(
         const val CAMPUS_CLIENT = "yunshu_time_android"
         const val CAMPUS_REDIRECT = "com.yunshu.timetable://oauth/callback"
         const val H5_BASE = com.yunshu.time.data.remote.AppEnvironment.SHARE_BASE
-        const val SHARE_PATH = "#/pages/share/timetable-share?c="
+        const val SHARE_PATH = "timetable/importCode?shareCode="
         fun shareLink(code: String) = H5_BASE + SHARE_PATH + code
 
         /** 外部导入负载上限（4MB），防超大响应导致 OOM。 */
@@ -66,6 +74,9 @@ class CloudRepository @Inject constructor(
     private val latestSync = MutableStateFlow<SyncEvent?>(null)
     val syncStatus = latestSync.asStateFlow()
     private val backupMutex = Mutex()
+    private val pushBindingMutex = Mutex()
+    private val pushBindingStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+    private var boundSessionToken = ""
 
     private suspend fun publishSync(event: SyncEvent) {
         latestSync.value = event
@@ -78,11 +89,17 @@ class CloudRepository @Inject constructor(
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (error: Exception) {
-        Result.failure(if (error is IOException) IllegalStateException(cloudErrorMessage(error), error) else error)
+        Result.failure(if (error is IOException || error is HttpException) IllegalStateException(cloudErrorMessage(error), error) else error)
     }
+
+    private fun httpErrorBody(error: HttpException): JsonObject? = runCatching {
+        error.response()?.errorBody()?.use { Json.parseToJsonElement(it.string()) as? JsonObject }
+    }.getOrNull()
 
     private fun cloudErrorMessage(error: Exception): String = when (error) {
         is SessionExpiredException -> error.message.orEmpty()
+        is HttpException -> httpErrorBody(error)?.let(ApiEnvelope::msg)
+            ?: "网络服务请求失败（HTTP ${error.code()}），请稍后重试"
         is InterruptedIOException -> "网络连接超时，请检查网络后重试"
         is IOException -> "网络连接失败，请检查网络后重试"
         else -> error.message ?: "请求失败，请稍后重试"
@@ -110,8 +127,12 @@ class CloudRepository @Inject constructor(
         saveLoginResponse(body, submittedName)
     }
 
-    suspend fun requestCampusAuthorization(challenge: String, state: String): Result<String> = networkResult {
-        val body = api.campusAuthorizationRequest(CAMPUS_CLIENT, CAMPUS_REDIRECT, challenge, "S256", state)
+    suspend fun requestCampusAuthorization(challenge: String, state: String, binding: Boolean = false): Result<String> = networkResult {
+        val body = if (binding) {
+            val session = requireSession()
+            api.campusBindingRequest(CAMPUS_CLIENT, CAMPUS_REDIRECT, challenge, "S256", state, session)
+                .also { checkSession(session) }
+        } else api.campusAuthorizationRequest(CAMPUS_CLIENT, CAMPUS_REDIRECT, challenge, "S256", state)
         check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
         val id = ApiEnvelope.data(body)?.get("requestId")?.jsonPrimitive?.contentOrNull
         check(id != null && id.matches(Regex("[A-Za-z0-9_-]{43}"))) { "授权响应异常，请稍后重试" }
@@ -139,11 +160,29 @@ class CloudRepository @Inject constructor(
         saveLoginResponse(api.univerifyLogin(accessToken, openId), "云枢账号")
     }
 
-    suspend fun loginWithCampusAuthorization(code: String, verifier: String): Result<Unit> = networkResult {
-        saveLoginResponse(api.campusAuthorizationToken(CAMPUS_CLIENT, CAMPUS_REDIRECT, code, verifier))
+    suspend fun loginWithCampusAuthorization(code: String, verifier: String, requestId: String): Result<Unit> = networkResult {
+        val session = authStore.snapshot()
+        saveLoginResponse(api.campusAuthorizationToken(CAMPUS_CLIENT, CAMPUS_REDIRECT, code, verifier, requestId), expectedSession = session)
     }
 
-    private suspend fun saveLoginResponse(body: JsonObject, fallbackName: String = "") {
+    suspend fun campusBindingStatus(): Result<Boolean> = networkResult {
+        val session = requireSession()
+        val body = api.campusBindingStatus(session)
+        checkSession(session)
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+        val bound = ApiEnvelope.data(body)?.get("bound") as? JsonPrimitive
+        check(bound?.content == "true" || bound?.content == "false") { "绑定状态响应无效" }
+        bound?.content == "true"
+    }
+
+    suspend fun bindCampusAuthorization(code: String, verifier: String, requestId: String): Result<Unit> = networkResult {
+        val session = requireSession()
+        val body = api.campusBindingConfirm(CAMPUS_CLIENT, CAMPUS_REDIRECT, code, verifier, requestId, session)
+        checkSession(session)
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+    }
+
+    private suspend fun saveLoginResponse(body: JsonObject, fallbackName: String = "", expectedSession: AuthState? = null) {
         check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
         val data = ApiEnvelope.data(body)
         val user = data?.get("userInfo") as? JsonObject
@@ -155,6 +194,7 @@ class CloudRepository @Inject constructor(
             ?: 0L
         require(uid > 0) { "登录响应缺少有效用户编号" }
         backupMutex.withLock {
+            if (expectedSession != null) checkSession(expectedSession)
             if (authStore.snapshot().uid != uid) settingsStore.update {
                 it.copy(cloudUpdatedAt = 0, autoSyncEnabled = false)
             }
@@ -167,20 +207,27 @@ class CloudRepository @Inject constructor(
     suspend fun logout(): Result<Unit> = networkResult {
         val session = authStore.snapshot()
         backupMutex.withLock {
-            check(authStore.snapshot().token == session.token) { "登录账号已变化，请重新操作" }
-            if (session.isLoggedIn) {
-                try {
-                    val response = api.signOut(session.token, session)
-                    check(ApiEnvelope.code(response) == 1) { ApiEnvelope.msg(response) }
-                } catch (_: SessionExpiredException) {
-                    // A confirmed expired session has already been revoked.
+            pushBindingMutex.withLock {
+                check(authStore.snapshot().token == session.token) { "登录账号已变化，请重新操作" }
+                if (session.isLoggedIn) {
+                    val previousClientId = GetuiPush.submittedClientId(context, session.uid)
+                        .ifBlank { GetuiPush.clientId(context) }
+                    try {
+                        val response = api.signOut(session.token, previousClientId.takeIf(String::isNotBlank), session)
+                        check(ApiEnvelope.code(response) == 1) { ApiEnvelope.msg(response) }
+                        GetuiPush.markUnbound(context)
+                    } catch (_: SessionExpiredException) {
+                        // A confirmed expired session has already been revoked.
+                        GetuiPush.markUnbound(context)
+                    }
                 }
+                val current = authStore.snapshot()
+                check(current.token == session.token || !current.isLoggedIn) { "登录账号已变化，请重新操作" }
+                settingsStore.update { it.copy(autoSyncEnabled = false, cloudUpdatedAt = 0) }
+                authStore.clear()
+                boundSessionToken = ""
+                latestSync.value = null
             }
-            val current = authStore.snapshot()
-            check(current.token == session.token || !current.isLoggedIn) { "登录账号已变化，请重新操作" }
-            settingsStore.update { it.copy(autoSyncEnabled = false, cloudUpdatedAt = 0) }
-            authStore.clear()
-            latestSync.value = null
         }
     }
 
@@ -223,6 +270,14 @@ class CloudRepository @Inject constructor(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (error: HttpException) {
+            if (error.code() == 409) {
+                val body = httpErrorBody(error)
+                publishSync(SyncEvent.Conflict((body?.get("cloudUpdatedAt") as? JsonPrimitive)?.longOrNull ?: 0L))
+            } else {
+                publishSync(SyncEvent.Failure(cloudErrorMessage(error)))
+            }
+            false
         } catch (error: Exception) {
             publishSync(SyncEvent.Failure(cloudErrorMessage(error)))
             false
@@ -273,6 +328,90 @@ class CloudRepository @Inject constructor(
                     }
                 }
         }
+    }
+
+    /**
+     * 绑定、解绑和退出共用一把锁；状态变化不取消已经发出的写请求。
+     * 联网、SDK 重连和前台恢复均能重新触发有限重试。
+     */
+    fun startPushBinding(scope: CoroutineScope) {
+        if (!pushBindingStarted.compareAndSet(false, true)) return
+        scope.launch {
+            combine(authStore.authState, GetuiPush.state, GetuiPush.bindingRefresh) { auth, push, refresh ->
+                PushBindingSignal(
+                    token = auth.token,
+                    uid = auth.uid,
+                    enabled = push.enabled,
+                    registered = push.registered,
+                    clientId = push.clientId,
+                    online = push.online,
+                    refresh = refresh
+                )
+            }.distinctUntilChanged().collect { signal ->
+                if (signal.token.isBlank() || signal.uid <= 0 || signal.clientId.isBlank()) return@collect
+                reconcilePushBinding(signal)
+            }
+        }
+    }
+
+    private suspend fun reconcilePushBinding(signal: PushBindingSignal) {
+        val delays = longArrayOf(0L, 2_000L, 5_000L)
+        for ((index, wait) in delays.withIndex()) {
+            if (wait > 0) delay(wait)
+            val completed = pushBindingMutex.withLock {
+                val session = authStore.snapshot()
+                val push = GetuiPush.state.value
+                if (session.token != signal.token || session.uid != signal.uid ||
+                    push.enabled != signal.enabled || push.clientId != signal.clientId) return@withLock true
+                if (push.enabled) {
+                    if (!push.registered) return@withLock true
+                    if (boundSessionToken == session.token && GetuiPush.isBound(context, push.clientId, session.uid)) {
+                        return@withLock true
+                    }
+                    // 保留可能已经到达服务端的 CID，响应丢失时仍能准确解绑。
+                    GetuiPush.recordBindingAttempt(context, push.clientId, session.uid)
+                    val updated = updatePushClient(session, push.clientId, null)
+                    val currentSession = authStore.snapshot()
+                    val currentPush = GetuiPush.state.value
+                    if (currentSession.token != session.token || currentSession.uid != session.uid) return@withLock true
+                    if (currentPush.enabled != push.enabled || currentPush.clientId != push.clientId) {
+                        boundSessionToken = ""
+                        GetuiPush.requestBindingRetry()
+                        return@withLock true
+                    }
+                    if (updated) {
+                        GetuiPush.markBound(context, push.clientId, session.uid)
+                        boundSessionToken = session.token
+                    }
+                    updated
+                } else {
+                    val submitted = GetuiPush.submittedClientId(context, session.uid)
+                    if (submitted.isBlank()) return@withLock true
+                    boundSessionToken = ""
+                    val updated = updatePushClient(session, "", submitted)
+                    if (updated && authStore.snapshot().token == session.token) GetuiPush.markUnbound(context)
+                    updated
+                }
+            }
+            if (completed) return
+            if (index == delays.lastIndex) GetuiPush.markBindingFailed(context)
+        }
+    }
+
+    private suspend fun updatePushClient(
+        session: AuthState,
+        clientId: String,
+        previousClientId: String?
+    ): Boolean = try {
+        val response = api.setPushClientId(session.token, clientId, previousClientId, "2", session)
+        ApiEnvelope.code(response) == 1 && response["pushAppType"]?.jsonPrimitive?.contentOrNull == "timetable"
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (expired: SessionExpiredException) {
+        false
+    } catch (error: Exception) {
+        Log.w("GetuiPushBinding", "推送账号绑定请求失败 type=${error.javaClass.simpleName}")
+        false
     }
 
     // ---------- 口令分享 ----------
@@ -421,4 +560,14 @@ class CloudRepository @Inject constructor(
         (ApiEnvelope.data(body)?.get("content")?.jsonPrimitive?.content)
             ?: throw IllegalStateException("AI 未返回内容")
     }
+
+    private data class PushBindingSignal(
+        val token: String,
+        val uid: Long,
+        val enabled: Boolean,
+        val registered: Boolean,
+        val clientId: String,
+        val online: Boolean,
+        val refresh: Long
+    )
 }

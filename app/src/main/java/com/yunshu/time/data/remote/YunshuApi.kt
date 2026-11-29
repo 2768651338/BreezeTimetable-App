@@ -13,7 +13,7 @@ import retrofit2.http.Query
 import retrofit2.http.Tag
 
 /**
- * 云枢后端 API（BASE https://api.yuncampus.cn/）。
+ * 晚风课表独立 API（BASE https://apitimetable.yuncampus.cn/）。
  * 响应统一为 JsonObject 宽松解析：{code:1, data:..., msg:..., updatedAt:...}。
  */
 interface YunshuApi {
@@ -43,7 +43,23 @@ interface YunshuApi {
 
     @FormUrlEncoded
     @POST("typechoUsers/signOut")
-    suspend fun signOut(@Field("token") token: String, @Tag session: AuthState): JsonObject
+    suspend fun signOut(
+        @Field("token") token: String,
+        @Field("previousClientId") previousClientId: String?,
+        @Tag session: AuthState,
+        @Field("appType") appType: String = "timetable"
+    ): JsonObject
+
+    @FormUrlEncoded
+    @POST("typechoUsers/setClientId")
+    suspend fun setPushClientId(
+        @Field("token") token: String,
+        @Field("clientId") clientId: String,
+        @Field("previousClientId") previousClientId: String?,
+        @Field("pushDisplayVersion") displayVersion: String,
+        @Tag session: AuthState,
+        @Field("appType") appType: String = "timetable"
+    ): JsonObject
 
     @FormUrlEncoded
     @POST("appAuth/request")
@@ -61,7 +77,33 @@ interface YunshuApi {
         @Field("client_id") client: String,
         @Field("redirect_uri") redirect: String,
         @Field("code") code: String,
-        @Field("code_verifier") verifier: String
+        @Field("code_verifier") verifier: String,
+        @Field("request_id") requestId: String
+    ): JsonObject
+
+    @GET("account/campus")
+    suspend fun campusBindingStatus(@Tag session: AuthState): JsonObject
+
+    @FormUrlEncoded
+    @POST("account/campus/request")
+    suspend fun campusBindingRequest(
+        @Field("client_id") client: String,
+        @Field("redirect_uri") redirect: String,
+        @Field("code_challenge") challenge: String,
+        @Field("code_challenge_method") method: String,
+        @Field("state") state: String,
+        @Tag session: AuthState
+    ): JsonObject
+
+    @FormUrlEncoded
+    @POST("account/campus/bind")
+    suspend fun campusBindingConfirm(
+        @Field("client_id") client: String,
+        @Field("redirect_uri") redirect: String,
+        @Field("code") code: String,
+        @Field("code_verifier") verifier: String,
+        @Field("request_id") requestId: String,
+        @Tag session: AuthState
     ): JsonObject
 
     @FormUrlEncoded

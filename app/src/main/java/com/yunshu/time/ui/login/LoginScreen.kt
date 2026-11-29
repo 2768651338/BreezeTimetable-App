@@ -215,7 +215,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { vm.name.value = it },
-                    label = { Text("用户名 / 学号") },
+                    label = { Text("晚风课表用户名") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -263,7 +263,7 @@ fun LoginScreen(
                     }, enabled = !loading && !openingCampus && !sendingSms,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) { Text("本机号码一键登录") }
-                Button(
+                if (com.yunshu.time.data.remote.AppEnvironment.CAMPUS_AUTH_SUPPORTED) Button(
                     onClick = {
                         if (!openingCampus && vm.prepareCampusLogin()) {
                             openingCampus = true
@@ -285,6 +285,8 @@ fun LoginScreen(
                     Text("使用云枢校园 App 授权登录", fontSize = 14.sp,
                         fontWeight = FontWeight(if (com.yunshu.time.ui.theme.LocalGlassDark.current) 460 else 500))
                 }
+                Text("首次云枢校园授权将创建晚风课表账号；已绑定则登录原账号。已有晚风账号请先登录，再到云同步与备份中绑定。", fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

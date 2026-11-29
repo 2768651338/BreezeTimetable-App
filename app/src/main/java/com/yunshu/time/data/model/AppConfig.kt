@@ -14,9 +14,13 @@ data class AppLink(val name: String, val url: String)
 
 data class AppRelease(val version: String, val versionCode: Int, val notes: String, val downloadUrl: String?)
 
+private const val APP_NAME = "晚风课表"
+private const val LEGACY_APP_NAME = "云枢课表"
+private fun canonicalBrand(value: String): String = value.replace(LEGACY_APP_NAME, APP_NAME)
+
 /** 应用展示信息与发布版本；安装版本仍以当前包的 BuildConfig 为准。 */
 data class AppConfig(
-    val name: String = "云枢课表",
+    val name: String = APP_NAME,
     val description: String = "${name}帮助你管理课程与考试，支持教务导入、课表分享、云端备份与恢复，并提供课前提醒、桌面小组件和课程时钟。",
     val website: String = AppEnvironment.WEBSITE,
     val logo: String = "",
@@ -28,7 +32,7 @@ data class AppConfig(
 ) {
     // 服务端名称可展示，但不能作为未经约束的文件路径。
     val albumName: String get() = name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
-        .trim('.', ' ').take(80).ifBlank { "YunshuTime" }
+        .trim('.', ' ').take(80).ifBlank { APP_NAME }
 
     companion object {
         fun httpUrl(value: String?): String? = value?.trim()?.toHttpUrlOrNull()
@@ -37,7 +41,7 @@ data class AppConfig(
         fun fromRemote(data: JsonObject, json: Json): AppConfig {
             fun text(key: String): String? = (data[key] as? JsonPrimitive)
                 ?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf { it.isNotBlank() }
-            val name = checkNotNull(text("name")?.takeIf { it.length <= 200 && it.none(Char::isISOControl) })
+            val name = canonicalBrand(checkNotNull(text("name")?.takeIf { it.length <= 200 && it.none(Char::isISOControl) }))
             val defaults = AppConfig(name = name)
             fun shown(key: String) = (data[key] as? JsonPrimitive)?.contentOrNull in listOf("1", "true")
             val website = httpUrl(text("website"))
@@ -79,7 +83,7 @@ data class AppConfig(
             ) else null
             return AppConfig(
                 name = name,
-                description = text("description")?.takeIf { it.length <= 20_000 } ?: defaults.description,
+                description = canonicalBrand(text("description")?.takeIf { it.length <= 20_000 } ?: defaults.description),
                 website = website,
                 logo = httpUrl(text("logo")).orEmpty(),
                 mail = text("mail")?.takeIf { android.util.Patterns.EMAIL_ADDRESS.matcher(it).matches() }.orEmpty(),

@@ -46,7 +46,7 @@ fun AppConfigProvider(content: @Composable () -> Unit) {
 
 @Composable
 fun AppLogo(modifier: Modifier = Modifier) {
-    val fallback = painterResource(R.drawable.ic_launcher_foreground)
+    val fallback = painterResource(R.drawable.nightbreeze_logo)
     Box(modifier.clip(AppShapes.card).background(colorResource(R.color.ic_launcher_background))) {
         AsyncImage(
             model = LocalAppConfig.current.logo.ifBlank { null },

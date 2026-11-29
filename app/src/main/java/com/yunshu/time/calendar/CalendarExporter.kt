@@ -262,7 +262,7 @@ object IcsWriter {
         val sb = StringBuilder()
         sb.append("BEGIN:VCALENDAR\r\n")
         sb.append("VERSION:2.0\r\n")
-        sb.append("PRODID:-//YunshuTime//CN\r\n")
+        sb.append("PRODID:-//YunfengTimetable//CN\r\n")
         sb.append("CALSCALE:GREGORIAN\r\n")
         val ts = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(java.time.ZoneOffset.UTC)
         val stamp = ts.format(java.time.Instant.now())

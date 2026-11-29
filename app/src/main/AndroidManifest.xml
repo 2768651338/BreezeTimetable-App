@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -31,16 +32,13 @@
         android:theme="@style/Theme.YunshuTime">
 
         <meta-data android:name="GY_APP_ID" android:value="${GY_APP_ID}" />
-        <meta-data android:name="PUSH_APPID" android:value="${PUSH_APPID}" />
-        <meta-data android:name="dcloud_appkey" android:value="${DCLOUD_APPKEY}" />
-        <service android:name="com.yunshu.time.push.UniPushService"
+        <meta-data android:name="GETUI_APPID" android:value="${GETUI_APPID}" />
+        <service android:name="com.yunshu.time.push.GetuiPushService"
             android:exported="false"
             android:label="PushService"
             android:process=":pushservice" />
-        <service android:name="com.yunshu.time.push.UniPushIntentService"
-            android:exported="false">
-            <intent-filter><action android:name="com.igexin.sdk.action.umi" /></intent-filter>
-        </service>
+        <service android:name="com.yunshu.time.push.GetuiPushIntentService"
+            android:exported="false" />
 
         <activity
             android:name="com.yunshu.time.ui.login.UniVerifyActivity"

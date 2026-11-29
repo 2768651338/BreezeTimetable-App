@@ -1,5 +1,6 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import groovy.json.JsonSlurper
+import groovy.json.JsonOutput
 
 plugins {
     alias(libs.plugins.android.application)
@@ -24,7 +25,7 @@ val uniServices = if (uniServicesFile.isFile) {
 } else emptyMap<String, String>()
 fun uniServiceValue(name: String) = uniServices[name]?.toString()?.trim().orEmpty()
 val gyAppId = uniServiceValue("gyAppId")
-val pushAppId = uniServiceValue("getuiPushAppId")
+val getuiPushAppId = uniServiceValue("getuiPushAppId")
 
 android {
     namespace = "com.yunshu.time"
@@ -37,14 +38,13 @@ android {
         versionCode = 1001
         versionName = "1.0.0"
         vectorDrawables { useSupportLibrary = true }
-        manifestPlaceholders["GETUI_APPID"] = pushAppId.ifBlank { gyAppId }
-        manifestPlaceholders["GETUI_APP_ID"] = pushAppId
+        manifestPlaceholders["GETUI_APPID"] = getuiPushAppId
         manifestPlaceholders["GY_APP_ID"] = gyAppId
-        manifestPlaceholders["PUSH_APPID"] = pushAppId
         manifestPlaceholders["GT_INSTALL_CHANNEL"] = "yunshu_time"
-        manifestPlaceholders["DCLOUD_APPKEY"] = uniServiceValue("androidAppKey")
         buildConfigField("boolean", "UNI_VERIFY_CONFIGURED", gyAppId.isNotBlank().toString())
-        buildConfigField("boolean", "UNI_PUSH_CONFIGURED", pushAppId.isNotBlank().toString())
+        buildConfigField("boolean", "GETUI_PUSH_CONFIGURED", getuiPushAppId.isNotBlank().toString())
+        buildConfigField("String", "API_BASE_URL", JsonOutput.toJson("https://apitimetable.yuncampus.cn/"))
+        testInstrumentationRunner = "com.yunshu.time.GetuiBindingInstrumentation"
     }
 
     signingConfigs {
@@ -69,8 +69,12 @@ android {
             initWith(getByName("release"))
             isDebuggable = true
             matchingFallbacks += listOf("release")
+            buildConfigField("String", "API_BASE_URL", JsonOutput.toJson(
+                providers.gradleProperty("yunshuDiagnosticApiBaseUrl").orElse("https://apitimetable.yuncampus.cn/").get()
+            ))
         }
     }
+    testBuildType = "diagnostic"
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
