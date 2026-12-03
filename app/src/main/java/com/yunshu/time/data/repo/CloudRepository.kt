@@ -30,17 +30,23 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import javax.inject.Inject
-import javax.inject.Singleton
 import java.io.IOException
 import java.io.InterruptedIOException
+import javax.inject.Inject
+import javax.inject.Singleton
 import retrofit2.HttpException
+
+/** 服务端下发的 AI 解析能力：未配置时 enabled=false，上限为单次模型调用字节数。 */
+data class EduAiInfo(val enabled: Boolean, val maxInputBytes: Int, val maxParts: Int)
 
 /** 云端仓库：登录 / 同步 / 口令 / 伙伴 / 教务 / AI。 */
 @Singleton
@@ -56,7 +62,8 @@ class CloudRepository @Inject constructor(
     companion object {
         const val CAMPUS_CLIENT = "yunshu_time_android"
         const val CAMPUS_REDIRECT = "com.yunshu.timetable://oauth/callback"
-        const val H5_BASE = com.yunshu.time.data.remote.AppEnvironment.SHARE_BASE
+        // 分享域名跟随 API 基址（diagnostic 包可被构建参数改写），故不能是编译期常量。
+        val H5_BASE: String = com.yunshu.time.data.remote.AppEnvironment.SHARE_BASE
         const val SHARE_PATH = "timetable/importCode?shareCode="
         fun shareLink(code: String) = H5_BASE + SHARE_PATH + code
 
@@ -544,12 +551,40 @@ class CloudRepository @Inject constructor(
 
     // ---------- AI ----------
 
-    suspend fun parseEduHtmlWithAi(html: String): Result<List<Course>> = networkResult {
-        check(html.isNotBlank()) { "课表内容为空，请打开当前学期课表后重试" }
-        check(html.length <= 200 * 1024) { "课表内容超过 AI 解析上限，请仅打开当前学期课表后重试" }
-        val content = aiSuggest("timetable", html).getOrThrow().trim()
-        check(content.length <= MAX_IMPORT_JSON) { "AI 返回内容过大，请重新解析" }
-        cloudPayload.parseEduCourses(content)
+    /** AI 解析结果：课程本身仍由 CloudPayload 整批校验；notices 用于提示 AI 无法确定的内容。 */
+    data class EduAiResult(val courses: List<Course>, val notices: List<String>)
+
+    /** 探测服务端 AI 能力与统一输入上限；未配置时 enabled=false，客户端据此禁用入口。 */
+    suspend fun eduAiInfo(): Result<EduAiInfo> = networkResult {
+        val token = authStore.snapshot().token
+        check(token.isNotBlank()) { "请先登录" }
+        val body = api.eduAiInfo()
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+        val data = ApiEnvelope.data(body)
+        EduAiInfo(
+            enabled = data?.get("enabled")?.jsonPrimitive?.booleanOrNull ?: false,
+            maxInputBytes = data?.get("maxInputBytes")?.jsonPrimitive?.intOrNull ?: (256 * 1024),
+            maxParts = data?.get("maxParts")?.jsonPrimitive?.intOrNull ?: 7
+        )
+    }
+
+    suspend fun parseEduHtmlWithAi(
+        content: String,
+        maxWeek: Int,
+        sectionCount: Int
+    ): Result<EduAiResult> = networkResult {
+        check(content.isNotBlank()) { "课表内容为空，请打开当前学期课表后重试" }
+        // 与服务端同一口径：按 UTF-8 字节判断，而不是字符数。
+        check(content.toByteArray(Charsets.UTF_8).size <= 1024 * 1024) { "课表内容超过上限，请仅打开当前学期课表后重试" }
+        val token = authStore.snapshot().token
+        check(token.isNotBlank()) { "请先登录" }
+        val body = api.parseEduAi(token, content, maxWeek.toString(), sectionCount.toString())
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+        val data = ApiEnvelope.data(body)
+        val coursesJson = (data?.get("courses") as? JsonArray)
+            ?: throw IllegalStateException("AI 解析结果缺少课程数组，本批未导入")
+        val notices = (data["notices"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
+        EduAiResult(cloudPayload.parseEduCourses(coursesJson.toString()), notices)
     }
 
     suspend fun aiSuggest(scene: String, context: String): Result<String> = networkResult {

@@ -49,10 +49,12 @@ class AuthInterceptor @Inject constructor(
         }
         val request = builder.build()
         val form = request.body as? FormBody
-        val timetableAi = request.url.encodedPath == "/gpt/aiSuggest" && form != null &&
-            (0 until form.size).any { form.name(it) == "scene" && form.value(it) == "timetable" }
-        // 课表 AI 需要生成整份课程 JSON，不能沿用普通接口的 30 秒读取上限。
-        val requestChain = if (timetableAi) chain.withReadTimeout(120, TimeUnit.SECONDS) else chain
+        val path = request.url.encodedPath
+        val timetableAi = (path == "/gpt/aiSuggest" && form != null &&
+            (0 until form.size).any { form.name(it) == "scene" && form.value(it) == "timetable" }) ||
+            path == "/timetable/parseEduAi"
+        // 课表 AI 需要生成整份课程 JSON（含自纠重试与分片），不能沿用普通接口的 30 秒读取上限。
+        val requestChain = if (timetableAi) chain.withReadTimeout(150, TimeUnit.SECONDS) else chain
         val response = requestChain.proceed(request)
         if (token.isNotBlank() && request.url.encodedPath != "/typechoUsers/userLogin") {
             // 服务端鉴权错误可能使用 HTTP 200 + code:401；权限/封禁错误不能当成登录失效。

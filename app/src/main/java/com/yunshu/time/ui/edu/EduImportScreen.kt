@@ -94,6 +94,8 @@ private const val EDU_SESSION_TIMEOUT_MS = 10_000L
 private const val EDU_COLLECT_TIMEOUT_MS = 60_000L
 private const val EDU_PARSE_TIMEOUT_MS = 60_000L
 private const val EDU_AI_PARSE_TIMEOUT_MS = 150_000L
+// AI 输入按 UTF-8 字节计；默认值与服务端 ai.maxInputBytes 一致，运行时以 eduAiInfo 下发值为准。
+private const val EDU_AI_MAX_INPUT_BYTES = 256 * 1024
 private const val EDU_IMPORT_TIMEOUT_MS = 30_000L
 private const val EDU_READY_STATUS = "登录教务系统后进入课表查询页面，再点击「解析课表」"
 private const val EDU_NAVIGATION_CANCELLED = "页面已跳转，导入等待已取消，请在课表页重新解析"
@@ -103,8 +105,7 @@ private enum class EduImportPhase { IDLE, COLLECTING, PARSING, IMPORTING }
 private fun collectEduJs(attempt: Long, ai: Boolean, guatCollector: String?): String = """
     (function() {
         try {
-            delete window.__yunshuChunks;
-            var documents = [];
+            delete window.__yunshuChunks;            var documents = [];
             var inaccessibleFrame = false;
             function isElementVisible(element) {
                 if (!element || !element.isConnected || element.getClientRects().length === 0) return false;
@@ -254,7 +255,13 @@ private fun collectEduJs(attempt: Long, ai: Boolean, guatCollector: String?): St
             }
             html = clone.outerHTML;
             }
-            if ($ai && html.length > 200 * 1024) return 'AI_TOO_LARGE';
+            // 与服务端同一口径：按 UTF-8 字节判断上限，避免中文字符数放行后被服务端拒绝。
+            if ($ai) {
+                var bytes = 0;
+                try { bytes = new TextEncoder().encode(html).length; }
+                catch (e) { bytes = unescape(encodeURIComponent(html)).length; }
+                if (bytes > $EDU_AI_MAX_INPUT_BYTES) return 'AI_TOO_LARGE';
+            }
             if (html.length > ${CloudRepository.MAX_IMPORT_JSON}) return 'TOO_LARGE';
             var b64 = btoa(unescape(encodeURIComponent(html)));
             if (b64.length > $EDU_MAX_BASE64_LENGTH) return 'TOO_LARGE';
@@ -294,6 +301,9 @@ private suspend fun WebView.evaluateEduString(script: String): String = withTime
 }
 
 private data class CollectedEduPage(val content: String, val notices: List<String> = emptyList())
+
+/** 一次解析的完整结果：课程 + 状态文案 + 需要用户注意的提示。 */
+private data class EduParseOutcome(val courses: List<Course>, val message: String, val notices: List<String>)
 
 private suspend fun collectEduHtml(
     view: WebView,
@@ -616,13 +626,17 @@ internal fun EduBrowserScreen(
                                 currentCoroutineContext().ensureActive()
                                 phase = EduImportPhase.PARSING
                                 status = if (ai) "AI 正在解析课表…" else "正在解析课表…"
-                                val (courses, message) = withTimeout(if (ai) EDU_AI_PARSE_TIMEOUT_MS else EDU_PARSE_TIMEOUT_MS) {
-                                    suspendCancellableCoroutine<Pair<List<Course>, String>> { continuation ->
-                                        vm.parseEduHtmlCompat(collected.content, ai, school?.id) { courses, message ->
-                                            if (continuation.isActive) continuation.resume(courses to message)
+                                val parsed = withTimeout(if (ai) EDU_AI_PARSE_TIMEOUT_MS else EDU_PARSE_TIMEOUT_MS) {
+                                    suspendCancellableCoroutine<EduParseOutcome> { continuation ->
+                                        vm.parseEduHtmlCompat(collected.content, ai, school?.id) { courses, message, notices ->
+                                            if (continuation.isActive) {
+                                                continuation.resume(EduParseOutcome(courses, message, notices))
+                                            }
                                         }
                                     }
                                 }
+                                val courses = parsed.courses
+                                val message = parsed.message
                                 status = message.ifBlank { "未解析到课程，请确认当前页面包含课表" }
                                 if (courses.isEmpty()) {
                                     if (message.isBlank() || message.startsWith("解析成功")) {
@@ -632,7 +646,8 @@ internal fun EduBrowserScreen(
                                 }
                                 currentCoroutineContext().ensureActive()
                                 pendingCourses = courses.toList()
-                                pendingNotices = collected.notices
+                                // 采集阶段与解析阶段的提示合并展示，任一都不能静默丢弃。
+                                pendingNotices = (collected.notices + parsed.notices).distinct()
                                 pendingImportError = null
                                 status = "已解析 ${courses.size} 门课程，请确认导入方式"
                             } catch (error: TimeoutCancellationException) {

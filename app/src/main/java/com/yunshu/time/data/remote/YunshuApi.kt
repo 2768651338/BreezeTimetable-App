@@ -147,6 +147,20 @@ interface YunshuApi {
         @Field("html") html: String
     ): JsonObject
 
+    /** AI 自主解析：内容为多行课表，本地上限由 eduAiInfo 下发。 */
+    @FormUrlEncoded
+    @POST("timetable/parseEduAi")
+    suspend fun parseEduAi(
+        @Field("token") token: String,
+        @Field("content") content: String,
+        @Field("maxWeek") maxWeek: String,
+        @Field("sectionCount") sectionCount: String
+    ): JsonObject
+
+    /** 探测 AI 解析能力与上限；未配置时 enabled=false。 */
+    @GET("timetable/eduAiInfo")
+    suspend fun eduAiInfo(): JsonObject
+
     // ---- 考试（教务排考） ----
     @GET("exam/myExams")
     suspend fun myExams(): JsonObject

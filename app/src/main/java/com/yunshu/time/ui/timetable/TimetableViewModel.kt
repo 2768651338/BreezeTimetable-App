@@ -675,21 +675,35 @@ class TimetableViewModel @Inject constructor(
 
     // ---------- 教务导入 ----------
 
-    fun parseEduHtmlCompat(html: String, ai: Boolean, schoolId: String?, onResult: (List<Course>, String) -> Unit) {
+    fun parseEduHtmlCompat(
+        html: String,
+        ai: Boolean,
+        schoolId: String?,
+        onResult: (List<Course>, String, List<String>) -> Unit
+    ) {
         viewModelScope.launch {
+            // 本机时间模板决定了可接受的周数与节次；必须随请求下发，否则服务端放行、
+            // 客户端校验与保存环节仍会失败（解析成功却存不进去）。
+            val state = uiState.value
+            val maxWeek = state.settings.maxWeek
+            val sectionCount = state.sectionCount
             (when {
-                ai -> cloudRepo.parseEduHtmlWithAi(html)
-                schoolId == "guat" -> cloudRepo.parseCollectedEduCourses(html)
-                else -> cloudRepo.parseEduHtml(html, schoolId.orEmpty())
+                ai -> cloudRepo.parseEduHtmlWithAi(html, maxWeek, sectionCount)
+                schoolId == "guat" -> cloudRepo.parseCollectedEduCourses(html).map { CloudRepository.EduAiResult(it, emptyList()) }
+                else -> cloudRepo.parseEduHtml(html, schoolId.orEmpty()).map { CloudRepository.EduAiResult(it, emptyList()) }
             })
-                .onSuccess {
-                    onResult(it, if (it.isEmpty()) "未解析到有效课程，请打开有课的学期理论课表后重试" else "解析成功：${it.size} 门课程")
+                .onSuccess { result ->
+                    onResult(
+                        result.courses,
+                        if (result.courses.isEmpty()) "未解析到有效课程，请打开有课的学期理论课表后重试" else "解析成功：${result.courses.size} 门课程",
+                        result.notices
+                    )
                 }
                 .onFailure {
                     val message = if (ai && it is java.net.SocketTimeoutException) {
                         "AI 解析超时，请重试；已适配学校建议使用方式一"
                     } else it.message ?: "解析失败，请重试"
-                    onResult(emptyList(), message)
+                    onResult(emptyList(), message, emptyList())
                 }
         }
     }
