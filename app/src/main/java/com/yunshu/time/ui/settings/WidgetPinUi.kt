@@ -9,9 +9,6 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,6 +34,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.yunshu.time.ui.components.GlassAlertDialog
 import com.yunshu.time.ui.components.LocalAppConfig
 import com.yunshu.time.ui.components.SettingEntry
+import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.LocalGlassDark
 import com.yunshu.time.widget.TimetableWidgetMedium
 import com.yunshu.time.widget.TimetableWidgetSmall
@@ -113,17 +111,17 @@ internal fun WidgetPinEntries() {
         }
     }
 
-    SettingEntry(Icons.Rounded.Visibility, "2x2 · 下一节课组件",
+    SettingEntry(AppIcons.widget, "2x2 · 下一节课组件",
         if (pending?.medium == false) "等待系统确认…" else if (smallPinned) "已添加到桌面 · 点击可再添加" else "点击添加到桌面",
         onClick = if (pending != null) null else ({ requestPin(false) }))
-    SettingEntry(Icons.Rounded.Visibility, "2x4 · 今日课程列表",
+    SettingEntry(AppIcons.widget, "2x4 · 今日课程列表",
         if (pending?.medium == true) "等待系统确认…" else if (mediumPinned) "已添加到桌面 · 点击可再添加" else "点击添加到桌面",
         onClick = if (pending != null) null else ({ requestPin(true) }))
     status?.let {
         Text(it, Modifier.padding(horizontal = 14.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
             color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = normalWeight)
     }
-    SettingEntry(Icons.AutoMirrored.Rounded.HelpOutline, "手动添加小组件",
+    SettingEntry(AppIcons.help, "手动添加小组件",
         if (pinSupported) "未弹出添加窗口？查看桌面添加方法" else "当前桌面不支持快捷添加，查看操作方法",
         onClick = { showHelp = true })
 

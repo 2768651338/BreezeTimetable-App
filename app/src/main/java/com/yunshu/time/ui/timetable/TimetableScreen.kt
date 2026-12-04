@@ -32,23 +32,13 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Redo
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.QrCode2
-import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -58,11 +48,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,8 +64,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.yunshu.time.core.domain.CourseOps
 import com.yunshu.time.core.domain.WeekCalculator
 import com.yunshu.time.data.model.Course
+import com.yunshu.time.ui.components.GlassButton
+import com.yunshu.time.ui.components.GlassOutlinedButton
 import com.yunshu.time.ui.components.GlassSegmented
 import com.yunshu.time.ui.editor.CourseEditorSheet
+import com.yunshu.time.ui.edu.EduLoginRequiredDialog
 import com.yunshu.time.ui.exams.ExamGridPage
 import com.yunshu.time.ui.exams.ExamManagerSheet
 import com.yunshu.time.ui.info.CourseInfoSheet
@@ -81,6 +76,7 @@ import com.yunshu.time.ui.share.ShareCodeDialog
 import com.yunshu.time.ui.share.ShareOptionsSheet
 import com.yunshu.time.ui.share.ShareImportSheet
 import com.yunshu.time.ui.share.ImportConfirmDialog
+import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.GlassAuroraBackground
 import com.yunshu.time.ui.theme.LocalGlassBackdrop
@@ -91,7 +87,13 @@ import androidx.compose.ui.platform.LocalView
 import com.yunshu.time.ui.theme.glassBackdropSource
 import com.yunshu.time.ui.theme.liquidGlass
 import com.yunshu.time.ui.theme.photoReadableSurface
+import com.yunshu.time.ui.theme.LocalReduceMotion
+import com.yunshu.time.ui.theme.flowLightBand
 import com.yunshu.time.ui.theme.rememberAuroraPhase
+import com.yunshu.time.ui.theme.rememberFlowPhase
+import com.yunshu.time.ui.theme.GlassColors
+import com.yunshu.time.ui.theme.fineNoise
+import com.yunshu.time.ui.theme.glassEdgeHighlight
 import com.yunshu.time.ui.theme.rememberGlassBackdrop
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -123,6 +125,7 @@ private val EditorTargetSaver = Saver<EditorTarget?, String>(
 @Composable
 fun TimetableScreen(
     onNavigateClock: () -> Unit,
+    onNavigateLogin: () -> Unit,
     onNavigateEduImport: () -> Unit,
     vm: TimetableViewModel = hiltViewModel()
 ) {
@@ -145,6 +148,9 @@ fun TimetableScreen(
     var shareResult by remember { mutableStateOf<Pair<String, String>?>(null) }
     var importConfirm by remember { mutableStateOf<com.yunshu.time.data.repo.CloudPayload.ParsedSnapshot?>(null) }
     var showPlusMenu by remember { mutableStateOf(false) }
+    // 教务导入需要登录：未登录时在当前点击处拦截，登录成功后自动续接导入。
+    var showEduLoginPrompt by remember { mutableStateOf(false) }
+    var eduImportResumeOnLogin by remember { mutableStateOf(false) }
 
     LaunchedEffect(editorTarget) { vm.clearCourseSaveError() }
 
@@ -159,6 +165,24 @@ fun TimetableScreen(
                 NativePageActivity.ACTION_SHARE_OPTIONS -> showShareOptions = true
                 NativePageActivity.ACTION_SHARE_IMPORT -> showShareImport = true
             }
+        }
+    }
+    fun requestEduImport() {
+        if (state.isLoggedIn) {
+            eduImportResumeOnLogin = false
+            onNavigateEduImport()
+        } else {
+            showPlusMenu = false
+            eduImportResumeOnLogin = true
+            showEduLoginPrompt = true
+        }
+    }
+    // 登录页登录成功后直接 finish 回到这里；登录态一旦就位，就续上被拦下的教务导入。
+    LaunchedEffect(state.isLoggedIn, eduImportResumeOnLogin) {
+        if (state.isLoggedIn && eduImportResumeOnLogin) {
+            eduImportResumeOnLogin = false
+            showEduLoginPrompt = false
+            onNavigateEduImport()
         }
     }
     fun openSettingsPage(requestCloudRestore: Boolean = false) {
@@ -279,6 +303,9 @@ fun TimetableScreen(
 
     // ---- 液体玻璃底衬：内容层记录、悬浮 chrome 折射 ----
     val auroraPhase = rememberAuroraPhase()
+    // 流光相位与「减少动态效果」偏好：整页共用一条光带，避免逐卡动画。
+    val reduceMotion = LocalReduceMotion.current
+    val flowPhase = rememberFlowPhase(reduceMotion)
     val backgroundBackdrop = rememberGlassLayerBackdrop()
     val glassBackdrop = rememberGlassBackdrop(auroraPhase, backgroundBackdrop)
 
@@ -355,21 +382,35 @@ fun TimetableScreen(
                 DayHeaderRow(
                     weekDates = weekDates,
                     todayColumn = if (isTodayInWeek) todayCol else -1,
-                    photoBackground = state.settings.customBgImage.isNotBlank()
+                    photoBackground = state.settings.customBgImage.isNotBlank(),
+                    week = state.displayedWeek,
+                    showOtherWeek = state.settings.cardDisplay.showOtherWeek,
+                    flowPhase = flowPhase
                 )
 
                 // ---- 网格区 ----
+                // 断点（按宽度判定，表格见 TimetableBreakpoint）：轴宽/留白/字号/行高下限都由它派生。
+                val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+                val breakpoint = TimetableBreakpoint.of(screenWidth)
+                val gridPadding = TimetableMetrics.horizontalPadding(breakpoint)
+                val minRowHeight = if (breakpoint == TimetableBreakpoint.COMPACT) 40.dp else 45.dp
                 BoxWithConstraints(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 8.dp)
+                        .padding(horizontal = gridPadding)
                         .padding(vertical = 2.dp)
                 ) {
                 val areaHeight = maxHeight
                 val baseSections = maxOf(8, state.sectionCount)
-                val rowHeight = maxOf(45.dp, (areaHeight - 12.dp) / baseSections)
+                val rowHeight = maxOf(minRowHeight, (areaHeight - 12.dp) / baseSections)
                 val spacing = (state.settings.gridSpacing * 0.8f).dp
                 val gridHeight = rowHeight * state.sectionCount + spacing * (state.sectionCount - 1)
+                // 流光：铺在整块网格之下（背景格与课程卡之上不会覆盖文字，也不参与点击）。
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .flowLightBand({ flowPhase.value }, intensity = if (reduceMotion) 0.75f else 1f)
+                )
 
                 if (state.settings.viewMode == "exam") {
                     Column(
@@ -410,6 +451,7 @@ fun TimetableScreen(
                             Box(modifier = Modifier.height(gridHeight)) {
                                 WeekGridPage(
                                     week = week,
+                                    breakpoint = breakpoint,
                                     weekDates = weekDates,
                                     courses = state.effectiveCourses,
                                     sectionTimes = times,
@@ -470,7 +512,7 @@ fun TimetableScreen(
                     onPlus = { showPlusMenu = true },
                     plusMenuExpanded = showPlusMenu,
                     onPlusDismiss = { showPlusMenu = false },
-                    onEduImport = { onNavigateEduImport() },
+                    onEduImport = { requestEduImport() },
                     onShareImport = { showShareImport = true },
                     onCloudRestore = { openSettingsPage(requestCloudRestore = true) },
                     onManualAdd = {
@@ -497,6 +539,7 @@ fun TimetableScreen(
                     options = listOf("上课", "考试"),
                     selectedIndex = if (state.settings.viewMode == "exam") 1 else 0,
                     showPressFeedback = false,
+                    icons = listOf(AppIcons.tabCourse, AppIcons.tabExam),
                     onSelect = { vm.setViewMode(if (it == 1) "exam" else "class") }
                 )
             }
@@ -635,6 +678,19 @@ fun TimetableScreen(
             onCancel = { vm.resolveConflict(false) }
         )
     }
+
+    if (showEduLoginPrompt) {
+        EduLoginRequiredDialog(
+            onDismiss = {
+                showEduLoginPrompt = false
+                eduImportResumeOnLogin = false
+            },
+            onGoLogin = {
+                showEduLoginPrompt = false
+                onNavigateLogin()
+            }
+        )
+    }
     }
 }
 
@@ -669,7 +725,7 @@ private fun TimetableTopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onMenu) {
-            Icon(Icons.Rounded.Menu, contentDescription = "设置", tint = MaterialTheme.colorScheme.onSurface)
+            Icon(AppIcons.menu, contentDescription = "设置", tint = MaterialTheme.colorScheme.onSurface)
         }
         Column(
             modifier = Modifier
@@ -699,7 +755,7 @@ private fun TimetableTopBar(
                     )
                 }
                 Icon(
-                    Icons.Rounded.CalendarMonth,
+                    AppIcons.calendar,
                     contentDescription = "选择周",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 4.dp).size(15.dp)
@@ -709,7 +765,7 @@ private fun TimetableTopBar(
         if (state.partner != null) {
             IconButton(onClick = onPartner) {
                 Icon(
-                    Icons.Rounded.Favorite,
+                    AppIcons.heart,
                     contentDescription = "伙伴课表",
                     tint = if (state.partnerView) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -717,12 +773,12 @@ private fun TimetableTopBar(
         }
         if (!isCurrentWeek) {
             IconButton(onClick = onBackToCurrent) {
-                Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = "回到本周", tint = MaterialTheme.colorScheme.primary)
+                Icon(AppIcons.redo, contentDescription = "回到本周", tint = MaterialTheme.colorScheme.primary)
             }
         }
         Box {
             IconButton(onClick = onPlus) {
-                Icon(Icons.Rounded.Add, contentDescription = "更多", tint = MaterialTheme.colorScheme.onSurface)
+                Icon(AppIcons.plus, contentDescription = "更多", tint = MaterialTheme.colorScheme.onSurface)
             }
             DropdownMenu(
                 expanded = plusMenuExpanded,
@@ -735,23 +791,23 @@ private fun TimetableTopBar(
             ) {
                 DropdownMenuItem(
                     text = { Text("教务导入", fontSize = 14.sp) },
-                    leadingIcon = { Icon(Icons.Rounded.Upload, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(AppIcons.upload, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { onPlusDismiss(); onEduImport() }
                 )
                 DropdownMenuItem(
                     text = { Text("口令导入", fontSize = 14.sp) },
-                    leadingIcon = { Icon(Icons.Rounded.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(AppIcons.qr, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { onPlusDismiss(); onShareImport() }
                 )
                 DropdownMenuItem(
                     text = { Text("云端恢复", fontSize = 14.sp,
                         fontWeight = FontWeight(if (com.yunshu.time.ui.theme.LocalGlassDark.current) 360 else 400)) },
-                    leadingIcon = { Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(AppIcons.download, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { onPlusDismiss(); onCloudRestore() }
                 )
                 DropdownMenuItem(
                     text = { Text(if (state.editMode) "退出编辑" else "手动添加", fontSize = 14.sp) },
-                    leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(AppIcons.pencil, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { onPlusDismiss(); onManualAdd() }
                 )
             }
@@ -771,7 +827,7 @@ private fun PartnerBanner(label: String, onClose: () -> Unit) {
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Rounded.Person, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
+        Icon(AppIcons.person, contentDescription = null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp))
         Text(
             "他人课表 · $label（点击退出）",
             fontSize = 12.sp,
@@ -782,20 +838,59 @@ private fun PartnerBanner(label: String, onClose: () -> Unit) {
 }
 
 @Composable
-private fun DayHeaderRow(weekDates: List<LocalDate>, todayColumn: Int, photoBackground: Boolean) {
+private fun DayHeaderRow(
+    weekDates: List<LocalDate>,
+    todayColumn: Int,
+    photoBackground: Boolean,
+    week: Int,
+    showOtherWeek: Boolean,
+    flowPhase: androidx.compose.runtime.State<Float>
+) {
     val month = weekDates.firstOrNull()?.monthValue ?: LocalDate.now().monthValue
     val dayNames = listOf("一", "二", "三", "四", "五", "六", "日")
-    val labelColor = if (photoBackground) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    val dark = com.yunshu.time.ui.theme.LocalGlassDark.current
+    // 星期/月份后缀是表头的正文，不能沿用次级灰（浅底实测 3.2:1，够不到 AA）。
+    val labelColor = if (photoBackground) {
+        MaterialTheme.colorScheme.onSurface
+    } else if (dark) {
+        com.yunshu.time.ui.theme.GlassColors.axisTextDark
+    } else {
+        com.yunshu.time.ui.theme.GlassColors.axisTextLight
+    }
+    // 表头用与网格完全相同的左留白与轴宽，列才和下方课程块对齐。
+    val breakpoint = TimetableBreakpoint.of(LocalConfiguration.current.screenWidthDp.dp)
+    val axisWidth = TimetableMetrics.axisWidth(breakpoint)
+    val horizontal = TimetableMetrics.horizontalPadding(breakpoint)
+    val dayNameSize = when (breakpoint) {
+        TimetableBreakpoint.COMPACT -> 11.sp
+        TimetableBreakpoint.REGULAR -> 12.sp
+        TimetableBreakpoint.WIDE -> 13.sp
+        TimetableBreakpoint.EXPANDED -> 14.sp
+    }
+    val dateSize = when (breakpoint) {
+        TimetableBreakpoint.COMPACT -> 11.sp
+        TimetableBreakpoint.REGULAR -> 12.sp
+        else -> 13.sp
+    }
+    val pillSize = if (breakpoint == TimetableBreakpoint.COMPACT) 22.dp else 26.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-            .photoReadableSurface(photoBackground),
+            .padding(horizontal = horizontal, vertical = 4.dp)
+            .photoReadableSurface(photoBackground)
+            // 静态玻璃高光 + 细噪点：不遮挡文字，纯底层绘制。
+            .fineNoise(seed = 41, dark = dark, alpha = 0.035f, count = 70)
+            .glassEdgeHighlight(AppShapes.cardSmall, dark, intensity = 0.7f),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(modifier = Modifier.width(44.dp), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.width(axisWidth), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("$month", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    "$month",
+                    fontSize = if (breakpoint == TimetableBreakpoint.COMPACT) 15.sp else 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Text("月", fontSize = 9.sp, color = labelColor)
             }
         }
@@ -813,23 +908,24 @@ private fun DayHeaderRow(weekDates: List<LocalDate>, todayColumn: Int, photoBack
             ) {
                 Text(
                     dayNames[date.dayOfWeek.value - 1],
-                    fontSize = 12.sp,
+                    fontSize = dayNameSize,
                     color = if (isToday && !photoBackground) MaterialTheme.colorScheme.primary else labelColor,
                     fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal
                 )
                 Box(
                     modifier = Modifier
                         .padding(top = 2.dp)
-                        .size(26.dp)
+                        .size(pillSize)
                         .clip(AppShapes.chip)
                         .background(pillColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         "${date.dayOfMonth}",
-                        fontSize = 12.sp,
-                        fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal,
-                        color = textColor
+                        fontSize = dateSize,
+                        fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium,
+                        // 日期是这一行的主信息，不能沿用次级灰（浅底实测只有 3.06:1）。
+                        color = if (isToday) textColor else MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

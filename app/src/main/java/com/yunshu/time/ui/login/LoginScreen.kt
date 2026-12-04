@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import com.yunshu.time.ui.components.GlassButton as Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -52,6 +50,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yunshu.time.data.remote.AuthStore
 import com.yunshu.time.data.repo.CloudRepository
+import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.PageBackground
 import com.yunshu.time.ui.theme.liquidGlass
@@ -187,7 +186,7 @@ fun LoginScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = MaterialTheme.colorScheme.onSurface)
+                    Icon(AppIcons.arrowBack, contentDescription = "返回", tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
             Column(

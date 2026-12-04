@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     TimetableScreen(
                         onNavigateClock = { NativePageActivity.open(this, NativePage.CLOCK) },
+                        onNavigateLogin = { NativePageActivity.open(this, NativePage.LOGIN) },
                         onNavigateEduImport = { NativePageActivity.open(this, NativePage.EDU) }
                     )
                 }

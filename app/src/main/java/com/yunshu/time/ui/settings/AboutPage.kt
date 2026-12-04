@@ -13,10 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.MailOutline
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +33,7 @@ import com.yunshu.time.BuildConfig
 import com.yunshu.time.ui.components.AppLogo
 import com.yunshu.time.ui.components.LocalAppConfig
 import com.yunshu.time.ui.components.SettingEntry
+import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.LocalGlassDark
 
@@ -76,7 +73,7 @@ internal fun AboutPage() {
         )
     }
 
-    SettingEntry(Icons.Rounded.ContentCopy, "版本信息", "$version · 点按复制") {
+    SettingEntry(AppIcons.copy, "版本信息", "$version · 点按复制") {
         val copied = runCatching {
             val clipboard = checkNotNull(context.getSystemService(ClipboardManager::class.java))
             clipboard.setPrimaryClip(ClipData.newPlainText("版本信息", "$appName $version"))
@@ -111,12 +108,12 @@ internal fun AboutPage() {
     }
 
     Spacer(Modifier.height(16.dp))
-    SettingEntry(Icons.Rounded.Language, "官方网站", config.website) { openLink(config.website) }
+    SettingEntry(AppIcons.globe, "官方网站", config.website) { openLink(config.website) }
     config.links.forEach { link ->
-        SettingEntry(Icons.Rounded.Language, link.name, link.url) { openLink(link.url) }
+        SettingEntry(AppIcons.globe, link.name, link.url) { openLink(link.url) }
     }
     if (config.mail.isNotBlank()) {
-        SettingEntry(Icons.Rounded.MailOutline, "联系邮箱", config.mail) {
+        SettingEntry(AppIcons.mail, "联系邮箱", config.mail) {
             openLink(Uri.fromParts("mailto", config.mail, null).toString())
         }
     }
@@ -125,7 +122,7 @@ internal fun AboutPage() {
         Text("合作伙伴", Modifier.padding(horizontal = 14.dp, vertical = 8.dp).semantics { heading() },
             fontWeight = FontWeight(if (dark) 460 else 500), color = MaterialTheme.colorScheme.onSurface)
         config.partners.forEach { partner ->
-            SettingEntry(Icons.Rounded.Language, partner.name, partner.url.ifBlank { null },
+            SettingEntry(AppIcons.globe, partner.name, partner.url.ifBlank { null },
                 onClick = partner.url.takeIf { it.isNotBlank() }?.let { { openLink(it) } })
         }
     }

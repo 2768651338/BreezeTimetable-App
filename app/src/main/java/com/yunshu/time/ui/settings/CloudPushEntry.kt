@@ -7,8 +7,6 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -23,6 +21,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.yunshu.time.push.GetuiPush
 import com.yunshu.time.ui.components.SettingEntry
 import com.yunshu.time.ui.components.ToggleRow
+import com.yunshu.time.ui.theme.AppIcons
 
 @Composable
 internal fun CloudPushEntry() {
@@ -39,13 +38,13 @@ internal fun CloudPushEntry() {
         if (allowed) GetuiPush.enable(context)
         else Toast.makeText(context, "通知权限未开启，可在系统应用设置中开启后重试", Toast.LENGTH_LONG).show()
     }
-    ToggleRow(Icons.Rounded.Notifications, "云端消息推送", "使用个推接收应用云端消息", state.enabled) { enable ->
+    ToggleRow(AppIcons.bell, "云端消息推送", "使用个推接收应用云端消息", state.enabled) { enable ->
         if (!enable) GetuiPush.disable(context)
         else if (Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(context).areNotificationsEnabled()) {
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else GetuiPush.enable(context)
     }
-    SettingEntry(Icons.Rounded.Notifications, "推送状态",
+    SettingEntry(AppIcons.bell, "推送状态",
         if (state.enabled && !notificationsAllowed) "系统通知已关闭，点按前往设置" else state.message) {
         val opened = runCatching {
             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)

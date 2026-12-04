@@ -48,9 +48,24 @@ object GlassColors {
     val textSecondary = Color(0xFF6B7A94)
     val primary = Color(0xFF3C77BA)
     val accent = Color(0xFF5B8DEF)
+    /**
+     * 图标块的墨色与 [primary] 分开：19dp 的实心图标在 14% 透明底上要求 3:1，
+     * 深色主题沿用 primaryDark 只有 3.3:1，提亮到这组值后可到 5.3:1。
+     */
+    val iconTintLight = Color(0xFF3C77BA)
+    val iconTintDark = Color(0xFF7FA8EA)
     val todayPill = Color(0xFF222222)
     val gridLine = Color(0x0A000000)
     val todayColumn = Color(0x1FC8DCFF)
+
+    // 流光玻璃（浅色）
+    val flowHighlight = Color(0x8CFFFFFF)
+    /** 时间轴节次号与时刻：比次级灰更暗/更亮，保证 8~11sp 小字在玻璃底上仍达 AA。 */
+    val axisTextLight = Color(0xFF3E4C66)
+    val axisTextDark = Color(0xFFC3CBD9)
+    val axisRailLight = Color(0x1A17233B)
+    val tickLineLight = Color(0x14000000)
+    val plateLight = Color(0x14FFFFFF)
 
     // 深色
     val bgDarkTop = Color(0xFF14171D)
@@ -64,6 +79,12 @@ object GlassColors {
     val todayPillDark = Color(0xFF2857A8)
     val gridLineDark = Color(0x14FFFFFF)
     val todayColumnDark = Color(0x232857A8)
+
+    // 流光玻璃（深色）
+    val flowHighlightDark = Color(0x33FFFFFF)
+    val axisRailDark = Color(0x24FFFFFF)
+    val tickLineDark = Color(0x1FFFFFFF)
+    val plateDark = Color(0x0DFFFFFF)
 }
 
 object AppShapes {
@@ -151,7 +172,14 @@ fun YunshuTimeTheme(
             }
         }
     }
-    CompositionLocalProvider(LocalGlassDark provides dark, LocalPerformanceMode provides performanceMode) {
+    // 先读取系统偏好，再与性能模式合并；避免在 `||` 右侧调用可组合函数。
+    val systemReduceMotion = rememberReduceMotion(performanceMode = false)
+    val reduceMotion = performanceMode || systemReduceMotion
+    CompositionLocalProvider(
+        LocalGlassDark provides dark,
+        LocalPerformanceMode provides performanceMode,
+        LocalReduceMotion provides reduceMotion
+    ) {
         AppConfigProvider {
             MaterialTheme(
                 colorScheme = if (dark) DarkScheme else LightScheme,

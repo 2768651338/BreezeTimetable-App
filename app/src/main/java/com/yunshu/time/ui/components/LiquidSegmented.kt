@@ -1,5 +1,15 @@
 package com.yunshu.time.ui.components
 
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorPainter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
@@ -62,12 +72,14 @@ internal fun LiquidSegmentedControl(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    showPressFeedback: Boolean = true
+    showPressFeedback: Boolean = true,
+    icons: List<ImageVector?> = emptyList()
 ) {
     if (options.isEmpty()) return
     val selected = selectedIndex.coerceIn(options.indices)
+    val cellIcons = options.indices.map { icons.getOrNull(it) }
     if (LocalPerformanceMode.current) {
-        SimpleSegmentedControl(options, selected, onSelect, modifier, showPressFeedback)
+        SimpleSegmentedControl(options, selected, onSelect, modifier, showPressFeedback, cellIcons)
         return
     }
     val density = LocalDensity.current
@@ -78,7 +90,17 @@ internal fun LiquidSegmentedControl(
     )
     val textMeasurer = rememberTextMeasurer()
     val labels = options.map { textMeasurer.measure(it, style = textStyle, maxLines = 1) }
-    val cellWidth = maxOf(88.dp, with(density) { labels.maxOf { it.size.width }.toDp() } + 44.dp)
+    // 有图标的项按「图标 + 间隙 + 文字」重算宽度，没图标的保持原来的纯文字尺寸。
+    val iconSide = 16.dp
+    val iconGap = 6.dp
+    val hasIcons = cellIcons.any { it != null }
+    // 有图标时左右内边距收到 16dp，否则 88dp 的最小宽度装不下「图标 + 两个字」。
+    val cellPadding = if (hasIcons) 16.dp else 22.dp
+    val cellWidth = if (hasIcons) {
+        maxOf(96.dp, with(density) { labels.maxOf { it.size.width }.toDp() } + iconSide + iconGap + cellPadding * 2)
+    } else {
+        maxOf(88.dp, with(density) { labels.maxOf { it.size.width }.toDp() } + 44.dp)
+    }
     val gap = 2.dp
     val surfaceBackdrop = rememberGlassLayerBackdrop()
 
@@ -99,19 +121,29 @@ internal fun LiquidSegmentedControl(
                             role = Role.Tab,
                             onClick = { onSelect(index) }
                         )
-                        .padding(horizontal = 22.dp, vertical = 8.dp),
+                        .padding(horizontal = cellPadding, vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(label, style = textStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    SegmentedLabel(
+                        icon = cellIcons[index],
+                        label = label,
+                        style = textStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        iconSide = iconSide,
+                        iconGap = iconGap
+                    )
                 }
             }
         }
         CompositionLocalProvider(LocalGlassBackdrop provides surfaceBackdrop) {
             // 字体、密度或方向改变时按新几何直接定位；首次进入不从另一端飞入。
-            key(cellWidth, density.density, density.fontScale, rtl, options) {
+            key(cellWidth, density.density, density.fontScale, rtl, options, cellIcons) {
                 LiquidSelectionLens(
                     selected = selected,
                     labels = labels,
+                    icons = cellIcons,
+                    iconSide = iconSide,
+                    iconGap = iconGap,
                     cellWidth = cellWidth,
                     gap = gap,
                     rtl = rtl,
@@ -128,8 +160,11 @@ private fun SimpleSegmentedControl(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier,
-    showPressFeedback: Boolean
+    showPressFeedback: Boolean,
+    icons: List<ImageVector?>
 ) {
+    val iconSide = 16.dp
+    val iconGap = 6.dp
     val colors = MaterialTheme.colorScheme
     Row(
         modifier.clip(AppShapes.pill).background(colors.surfaceVariant).selectableGroup().padding(4.dp),
@@ -147,11 +182,17 @@ private fun SimpleSegmentedControl(
                         role = Role.Tab,
                         onClick = { onSelect(index) }
                     )
-                    .padding(horizontal = 22.dp, vertical = 8.dp),
+                    .padding(horizontal = if (icons.any { it != null }) 16.dp else 22.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    color = if (index == selected) colors.onPrimary else colors.onSurfaceVariant, maxLines = 1)
+                SegmentedLabel(
+                    icon = icons.getOrNull(index),
+                    label = label,
+                    style = LocalTextStyle.current.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                    color = if (index == selected) colors.onPrimary else colors.onSurfaceVariant,
+                    iconSide = iconSide,
+                    iconGap = iconGap
+                )
             }
         }
     }
@@ -162,6 +203,9 @@ private fun SimpleSegmentedControl(
 private fun LiquidSelectionLens(
     selected: Int,
     labels: List<TextLayoutResult>,
+    icons: List<ImageVector?>,
+    iconSide: Dp,
+    iconGap: Dp,
     cellWidth: Dp,
     gap: Dp,
     rtl: Boolean,
@@ -169,6 +213,10 @@ private fun LiquidSelectionLens(
 ) {
     val visualIndex = if (rtl) labels.lastIndex - selected else selected
     val targetStart = (cellWidth + gap).value * visualIndex
+    // 透镜里的图标是白色实心剪影，用 VectorPainter 才能直接画进 DrawScope 并着色。
+    val painters = icons.map { icon ->
+        if (icon == null) null else rememberVectorPainter(icon)
+    }
     val transition = updateTransition(targetState = targetStart, label = "liquidSelection")
     val left by transition.animateFloat(
         transitionSpec = {
@@ -217,17 +265,60 @@ private fun LiquidSelectionLens(
                         startX = glint - size.width * 0.3f,
                         endX = glint + size.width * 0.3f
                     ))
-                    // 白字只随透镜显露，底下的正常文字与点击语义各保留一份。
+                    // 白色前景只随透镜显露，底下的正常文字与点击语义各保留一份。
+                    // 图标和文字当成一个整体居中，所以横向从 groupLeft 往右排。
+                    val iconSidePx = iconSide.toPx()
+                    val iconGapPx = iconGap.toPx()
                     labels.forEachIndexed { index, label ->
                         val position = if (rtl) labels.lastIndex - index else index
-                        val centerX = ((cellWidth + gap) * position + cellWidth / 2).toPx()
+                        val cellCenter = ((cellWidth + gap) * position + cellWidth / 2).toPx()
+                        val iconPainter = painters.getOrNull(index)
+                        val groupWidth = label.size.width + if (iconPainter != null) iconSidePx + iconGapPx else 0f
+                        val groupLeft = cellCenter - start.dp.toPx() - groupWidth / 2f
+                        if (iconPainter != null) {
+                            translate(
+                                left = groupLeft,
+                                top = (size.height - iconSidePx) / 2f
+                            ) {
+                                with(iconPainter) {
+                                    draw(
+                                        size = Size(iconSidePx, iconSidePx),
+                                        colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn)
+                                    )
+                                }
+                            }
+                        }
                         drawText(
                             label,
                             color = Color.White,
-                            topLeft = Offset(centerX - start.dp.toPx() - label.size.width / 2f, (size.height - label.size.height) / 2f)
+                            topLeft = Offset(
+                                groupLeft + if (iconPainter != null) iconSidePx + iconGapPx else 0f,
+                                (size.height - label.size.height) / 2f
+                            )
                         )
                     }
                 }
         )
+    }
+}
+
+/** 分段控件的单元格内容：图标（可选）+ 文字，整体居中。 */
+@Composable
+private fun SegmentedLabel(
+    icon: ImageVector?,
+    label: String,
+    style: TextStyle,
+    color: Color,
+    iconSide: Dp,
+    iconGap: Dp
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(iconGap)
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(iconSide))
+        }
+        Text(label, style = style, color = color, maxLines = 1)
     }
 }

@@ -15,10 +15,15 @@ object MacaronPalette {
         0xFFDCBEDC.toInt(), 0xFFC8D2F0.toInt()
     )
 
+    /**
+     * 浅色文字色。相对原版压暗了蓝/青/绿/黄几支：45% 透明底上原本最低只有 3.7:1，
+     * 明细行再叠 85% 不透明度后更差；现在四档透明度（1.0/0.85/0.72/0.62）里
+     * 最深的一档在全 10 色上仍 ≥ 4.5:1。
+     */
     private val LIGHT_TEXT = intArrayOf(
-        0xFF5A3D7A.toInt(), 0xFF2D5A8A.toInt(), 0xFF2A6B63.toInt(), 0xFF7A6320.toInt(),
-        0xFF8A3050.toInt(), 0xFF8A5020.toInt(), 0xFF3A6A35.toInt(), 0xFF2A5A57.toInt(),
-        0xFF6A4A6A.toInt(), 0xFF3A4A7A.toInt()
+        0xFF5A3D7A.toInt(), 0xFF214264.toInt(), 0xFF1C4742.toInt(), 0xFF69551C.toInt(),
+        0xFF8A3050.toInt(), 0xFF824B1E.toInt(), 0xFF2C5128.toInt(), 0xFF244C4A.toInt(),
+        0xFF674867.toInt(), 0xFF3A4A7A.toInt()
     )
 
     private val DARK_TEXT = intArrayOf(

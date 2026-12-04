@@ -21,30 +21,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.ColorLens
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.BrightnessAuto
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Event
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Logout
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material.icons.rounded.Visibility
 import com.yunshu.time.ui.components.GlassAlertDialog as AlertDialog
 import com.yunshu.time.ui.components.GlassButton as Button
 import androidx.compose.material3.Checkbox
@@ -63,6 +44,8 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -90,6 +73,8 @@ import com.yunshu.time.data.model.Course
 import com.yunshu.time.data.datastore.TimetableSettings
 import com.yunshu.time.navigation.BackAnimationMode
 import com.yunshu.time.navigation.BackAnimationPreferences
+import com.yunshu.time.ui.theme.AppIcons
+import com.yunshu.time.ui.theme.GlassColors
 import com.yunshu.time.ui.theme.PageBackground
 import com.yunshu.time.core.domain.WeekCalculator
 import com.yunshu.time.data.model.SectionTime
@@ -144,6 +129,25 @@ fun SettingsPageScreen(
     var saving by remember { mutableStateOf(false) }
     // 仅正在落库时暂缓关闭窗口，完成后再返回，避免清除 ViewModel 时取消保存。
     androidx.activity.compose.BackHandler(enabled = saving) { }
+    // 教务导入需要登录：未登录时在点击处拦截，登录态就位后回到设置页再继续。
+    var showEduLoginPrompt by remember { mutableStateOf(false) }
+    var eduImportResumeOnLogin by remember { mutableStateOf(false) }
+    LaunchedEffect(state.isLoggedIn, eduImportResumeOnLogin) {
+        if (state.isLoggedIn && eduImportResumeOnLogin) {
+            eduImportResumeOnLogin = false
+            showEduLoginPrompt = false
+            onNavigateEduImport()
+        }
+    }
+    fun requestEduImport() {
+        if (state.isLoggedIn) {
+            eduImportResumeOnLogin = false
+            onNavigateEduImport()
+        } else {
+            eduImportResumeOnLogin = true
+            showEduLoginPrompt = true
+        }
+    }
     PageBackground(Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding()
@@ -155,28 +159,28 @@ fun SettingsPageScreen(
                 SettingsPage.MENU -> MenuPage(state.auth, onNavigateLogin, onOpenPage)
                 SettingsPage.TIMETABLE -> {
                     SheetTitle("课表设置")
-                    SettingEntry(Icons.Rounded.CalendarMonth, "学期设置", "开学日期 · 总周数 · 学年学期") { onOpenPage(SettingsPage.SEMESTER) }
-                    SettingEntry(Icons.Rounded.Schedule, "上课时间", "多套节次时间模板管理") { onOpenPage(SettingsPage.SCHEDULE) }
-                    SettingEntry(Icons.Rounded.Tune, "显示设置", "课程卡内容 · 时间轴 · 格子间距") { onOpenPage(SettingsPage.DISPLAY) }
+                    SettingEntry(AppIcons.calendar, "学期设置", "开学日期 · 总周数 · 学年学期") { onOpenPage(SettingsPage.SEMESTER) }
+                    SettingEntry(AppIcons.clock, "上课时间", "多套节次时间模板管理") { onOpenPage(SettingsPage.SCHEDULE) }
+                    SettingEntry(AppIcons.tune, "显示设置", "课程卡内容 · 时间轴 · 格子间距") { onOpenPage(SettingsPage.DISPLAY) }
                 }
                 SettingsPage.APPEARANCE -> AppearancePage(state, vm, onOpenPage)
                 SettingsPage.IMPORT_SHARE -> {
                     SheetTitle("导入与分享")
-                    SettingEntry(Icons.Rounded.Upload, "教务导入", "适配导入或 AI 智能解析", onClick = onNavigateEduImport)
-                    SettingEntry(Icons.Rounded.Share, "口令导入", "输入 6 位口令导入他人课表", onClick = onShareImport)
-                    SettingEntry(Icons.Rounded.Edit, "分享课表", "口令导出 · 分享设置", onClick = onShareOptions)
+                    SettingEntry(AppIcons.upload, "教务导入", "适配导入或 AI 智能解析", onClick = { requestEduImport() })
+                    SettingEntry(AppIcons.qr, "口令导入", "输入 6 位口令导入他人课表", onClick = onShareImport)
+                    SettingEntry(AppIcons.share, "分享课表", "口令导出 · 分享设置", onClick = onShareOptions)
                 }
                 SettingsPage.TOOLS -> {
                     SheetTitle("提醒与工具")
                     CloudPushEntry()
-                    SettingEntry(Icons.Rounded.Notifications, "课前提醒", "提前分钟 · 次日汇总") { onOpenPage(SettingsPage.REMINDER) }
-                    SettingEntry(Icons.Rounded.Visibility, "桌面小组件", "添加 2x2 / 2x4 课表组件") { onOpenPage(SettingsPage.WIDGET) }
-                    SettingEntry(Icons.Rounded.Info, "课程时钟", "全屏时钟 · 当前/下节课程", onClick = onNavigateClock)
+                    SettingEntry(AppIcons.bell, "课前提醒", "提前分钟 · 次日汇总") { onOpenPage(SettingsPage.REMINDER) }
+                    SettingEntry(AppIcons.widget, "桌面小组件", "添加 2x2 / 2x4 课表组件") { onOpenPage(SettingsPage.WIDGET) }
+                    SettingEntry(AppIcons.clock, "课程时钟", "全屏时钟 · 当前/下节课程", onClick = onNavigateClock)
                 }
                 SettingsPage.DATA -> {
                     SheetTitle("数据与备份")
-                    SettingEntry(Icons.Rounded.Event, "导出", "导出图片 · 导出系统日历") { onOpenPage(SettingsPage.EXPORT) }
-                    SettingEntry(Icons.Rounded.Settings, "云同步与备份", "自动同步 · 备份与恢复") { onOpenPage(SettingsPage.SYNC) }
+                    SettingEntry(AppIcons.image, "导出", "导出图片 · 导出系统日历") { onOpenPage(SettingsPage.EXPORT) }
+                    SettingEntry(AppIcons.cloud, "云同步与备份", "自动同步 · 备份与恢复") { onOpenPage(SettingsPage.SYNC) }
                 }
                 SettingsPage.BACK_ANIMATION -> BackAnimationPage()
                 SettingsPage.THEME -> ThemePage(state, vm)
@@ -221,6 +225,18 @@ fun SettingsPageScreen(
         }
     }
     }
+    if (showEduLoginPrompt) {
+        com.yunshu.time.ui.edu.EduLoginRequiredDialog(
+            onDismiss = {
+                showEduLoginPrompt = false
+                eduImportResumeOnLogin = false
+            },
+            onGoLogin = {
+                showEduLoginPrompt = false
+                onNavigateLogin()
+            }
+        )
+    }
 }
 
 @Composable
@@ -244,7 +260,7 @@ private fun SheetTitle(text: String) {
 private fun MenuPage(auth: AuthState, onNavigateLogin: () -> Unit, onNav: (SettingsPage) -> Unit) {
     SheetTitle("设置")
     SettingsCategory(
-        Icons.Rounded.Person,
+        AppIcons.person,
         when {
             auth.isLoggedIn -> auth.userName.ifBlank { "已登录晚风课表账号" }
             auth.sessionExpired -> "重新登录晚风课表账号"
@@ -258,12 +274,12 @@ private fun MenuPage(auth: AuthState, onNavigateLogin: () -> Unit, onNav: (Setti
     ) {
         if (auth.isLoggedIn) onNav(SettingsPage.SYNC) else onNavigateLogin()
     }
-    SettingsCategory(Icons.Rounded.CalendarMonth, "课表设置", "学期设置 · 上课时间 · 课程卡显示") { onNav(SettingsPage.TIMETABLE) }
-    SettingsCategory(Icons.Rounded.ColorLens, "外观与体验", "主题换肤 · 返回动画 · 运行性能") { onNav(SettingsPage.APPEARANCE) }
-    SettingsCategory(Icons.Rounded.Share, "导入与分享", "教务导入 · 口令导入 · 分享课表") { onNav(SettingsPage.IMPORT_SHARE) }
-    SettingsCategory(Icons.Rounded.Notifications, "提醒与工具", "课前提醒 · 桌面小组件 · 课程时钟") { onNav(SettingsPage.TOOLS) }
-    SettingsCategory(Icons.Rounded.Settings, "数据与备份", "图片与日历导出 · 云同步与备份") { onNav(SettingsPage.DATA) }
-    SettingsCategory(Icons.Rounded.Info, "关于", "应用介绍 · 版本信息") { onNav(SettingsPage.ABOUT) }
+    SettingsCategory(AppIcons.calendar, "课表设置", "学期设置 · 上课时间 · 课程卡显示") { onNav(SettingsPage.TIMETABLE) }
+    SettingsCategory(AppIcons.palette, "外观与体验", "主题换肤 · 返回动画 · 运行性能") { onNav(SettingsPage.APPEARANCE) }
+    SettingsCategory(AppIcons.share, "导入与分享", "教务导入 · 口令导入 · 分享课表") { onNav(SettingsPage.IMPORT_SHARE) }
+    SettingsCategory(AppIcons.bell, "提醒与工具", "课前提醒 · 桌面小组件 · 课程时钟") { onNav(SettingsPage.TOOLS) }
+    SettingsCategory(AppIcons.database, "数据与备份", "图片与日历导出 · 云同步与备份") { onNav(SettingsPage.DATA) }
+    SettingsCategory(AppIcons.info, "关于", "应用介绍 · 版本信息") { onNav(SettingsPage.ABOUT) }
 }
 
 @Composable
@@ -278,13 +294,23 @@ private fun SettingsCategory(icon: ImageVector, title: String, description: Stri
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+        // 一级分类和二级条目共用同一个图标容器：34dp 圆角块 + 19dp 图标。
+        // 之前一级是 22dp 裸图标、二级是带底色块，层级看起来反倒是一级更轻。
+        val iconTint = if (dark) GlassColors.iconTintDark else GlassColors.iconTintLight
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .background(iconTint.copy(alpha = 0.14f), AppShapes.chip),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, null, tint = iconTint, modifier = Modifier.size(19.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 15.sp, fontWeight = FontWeight(if (dark) 460 else 500), color = MaterialTheme.colorScheme.onSurface)
             Text(description, fontSize = 11.sp, fontWeight = FontWeight(if (dark) 360 else 400),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         }
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Icon(AppIcons.chevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -292,16 +318,16 @@ private fun SettingsCategory(icon: ImageVector, title: String, description: Stri
 private fun AppearancePage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm: TimetableViewModel, onNav: (SettingsPage) -> Unit) {
     val backMode = BackAnimationPreferences.rememberMode()
     SheetTitle("外观与体验")
-    SettingEntry(Icons.Rounded.DarkMode, "深色模式", state.settings.themeMode.title) { onNav(SettingsPage.THEME) }
-    SettingEntry(Icons.Rounded.ColorLens, "个性换肤", "自定义课表背景图") { onNav(SettingsPage.SKIN) }
-    SettingEntry(Icons.Rounded.Settings, "返回动画", backMode.title) { onNav(SettingsPage.BACK_ANIMATION) }
+    SettingEntry(AppIcons.moon, "深色模式", state.settings.themeMode.title) { onNav(SettingsPage.THEME) }
+    SettingEntry(AppIcons.palette, "个性换肤", "自定义课表背景图") { onNav(SettingsPage.SKIN) }
+    SettingEntry(AppIcons.redo, "返回动画", backMode.title) { onNav(SettingsPage.BACK_ANIMATION) }
     SectionTitle("运行体验")
     ToggleRow(
-        Icons.Rounded.Tune, "性能模式", "简洁界面，关闭玻璃特效",
+        AppIcons.tune, "性能模式", "简洁界面，关闭玻璃特效",
         state.settings.performanceMode
     ) { vm.updateSettings { it.copy(performanceMode = !it.performanceMode) } }
     ToggleRow(
-        Icons.Rounded.Visibility, "启动卡顿提醒", "卡顿时建议开启性能模式",
+        AppIcons.widget, "启动卡顿提醒", "卡顿时建议开启性能模式",
         state.settings.startupPerformanceCheckEnabled
     ) { enabled -> vm.updateSettings { it.copy(startupPerformanceCheckEnabled = enabled) } }
 }
@@ -316,9 +342,9 @@ private fun ThemePage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm: 
             AppThemeMode.DARK -> "始终使用深色界面"
         }
         val icon = when (mode) {
-            AppThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
-            AppThemeMode.LIGHT -> Icons.Rounded.LightMode
-            AppThemeMode.DARK -> Icons.Rounded.DarkMode
+            AppThemeMode.SYSTEM -> AppIcons.auto
+            AppThemeMode.LIGHT -> AppIcons.sun
+            AppThemeMode.DARK -> AppIcons.moon
         }
         SettingEntry(
             icon, mode.title, description,
@@ -344,7 +370,7 @@ private fun BackAnimationPage() {
     }
     BackAnimationMode.entries.filter { Build.VERSION.SDK_INT >= 34 || it != BackAnimationMode.COMPATIBLE }.forEach { mode ->
         SettingEntry(
-            Icons.Rounded.Settings,
+            AppIcons.gear,
             mode.title,
             mode.description,
             trailing = {
@@ -370,7 +396,7 @@ private fun SemesterPage(state: com.yunshu.time.ui.timetable.TimetableUiState, v
     }
     val yearValid = TimetableSettings.isValidSemesterYear(yearDraft)
     SettingEntry(
-        Icons.Rounded.Event, "开学日期",
+        AppIcons.calendarPlus, "开学日期",
         state.settings.startDate.ifBlank { "未设置（设置后自动计算周次）" }
     ) { showDatePicker = true }
     StepperRow("总周数", "${state.settings.maxWeek}", { vm.updateSettings { it.copy(maxWeek = (it.maxWeek - 1).coerceIn(1, 52)) } }, { vm.updateSettings { it.copy(maxWeek = (it.maxWeek + 1).coerceIn(1, 52)) } })
@@ -408,7 +434,7 @@ private fun SemesterPage(state: com.yunshu.time.ui.timetable.TimetableUiState, v
         }
     ) { Text(if (yearSaving) "保存中…" else "保存学年") }
     ToggleRow(
-        Icons.Rounded.CalendarMonth, "周日起始",
+        AppIcons.calendar, "周日起始",
         "切换后课表列序变为 日一二三四五六",
         state.settings.weekStartsOnSunday
     ) { enabled -> vm.setWeekStartsOnSunday(enabled) }
@@ -460,7 +486,7 @@ private fun SchedulePage(
     state.templates.forEach { template ->
         val active = template.id == (state.activeTemplate?.id ?: -1L)
         SettingEntry(
-            Icons.Rounded.Schedule,
+            AppIcons.clock,
             template.name + if (active) " · 使用中" else "",
             "${template.sectionCount} 节 · ${template.times.firstOrNull()?.start ?: ""} 起",
             trailing = {
@@ -480,7 +506,7 @@ private fun SchedulePage(
         modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(44.dp),
         shape = AppShapes.pill
     ) {
-        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.height(18.dp))
+        Icon(AppIcons.plus, contentDescription = null, modifier = Modifier.height(18.dp))
         Text("新建模板", fontSize = 14.sp)
     }
 }
@@ -530,7 +556,7 @@ private fun ScheduleEditPage(
     }
     if (template.id != 0L) {
         TextButton(onClick = { onDelete(template.id) }, enabled = !saving, modifier = Modifier.padding(top = 6.dp)) {
-            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.height(16.dp))
+            Icon(AppIcons.trash, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.height(16.dp))
             Text("删除模板", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
         }
     }
@@ -582,11 +608,11 @@ private fun ScheduleEditPage(
 private fun DisplayPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm: TimetableViewModel) {
     SheetTitle("显示设置")
     val cd = state.settings.cardDisplay
-    ToggleRow(Icons.Rounded.Visibility, "显示地点", null, cd.showLocation) { v -> vm.updateSettings { it.copy(cardDisplay = it.cardDisplay.copy(showLocation = v)) } }
-    ToggleRow(Icons.Rounded.Info, "显示教师", null, cd.showTeacher) { v -> vm.updateSettings { it.copy(cardDisplay = it.cardDisplay.copy(showTeacher = v)) } }
-    ToggleRow(Icons.Rounded.Edit, "显示备注", null, cd.showRemark) { v -> vm.updateSettings { it.copy(cardDisplay = it.cardDisplay.copy(showRemark = v)) } }
-    ToggleRow(Icons.Rounded.CalendarMonth, "显示非本周课程", "灰虚线卡片提示其他周的课程", cd.showOtherWeek) { v -> vm.updateSettings { it.copy(cardDisplay = it.cardDisplay.copy(showOtherWeek = v)) } }
-    ToggleRow(Icons.Rounded.Schedule, "节次轴显示时间", null, state.settings.showTimeInfo) { v -> vm.updateSettings { it.copy(showTimeInfo = v) } }
+    ToggleRow(AppIcons.eye, "显示地点", null, cd.showLocation) { v -> vm.updateSettings { it.copy(cardDisplay = it.cardDisplay.copy(showLocation = v)) } }
+    ToggleRow(AppIcons.info, "显示教师", null, cd.showTeacher) { v -> vm.updateSettings { it.copy(cardDisplay = it.cardDisplay.copy(showTeacher = v)) } }
+    ToggleRow(AppIcons.pencil, "显示备注", null, cd.showRemark) { v -> vm.updateSettings { it.copy(cardDisplay = it.cardDisplay.copy(showRemark = v)) } }
+    ToggleRow(AppIcons.calendar, "显示非本周课程", "灰虚线卡片提示其他周的课程", cd.showOtherWeek) { v -> vm.updateSettings { it.copy(cardDisplay = it.cardDisplay.copy(showOtherWeek = v)) } }
+    ToggleRow(AppIcons.clock, "节次轴显示时间", null, state.settings.showTimeInfo) { v -> vm.updateSettings { it.copy(showTimeInfo = v) } }
     Text("格子间距：${state.settings.gridSpacing}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
     Slider(
         value = state.settings.gridSpacing.toFloat(),
@@ -625,7 +651,7 @@ private fun ReminderPage(state: com.yunshu.time.ui.timetable.TimetableUiState, v
         }
     }
     ToggleRow(
-        Icons.Rounded.Notifications, "启用课前提醒",
+        AppIcons.bell, "启用课前提醒",
         if (state.settings.reminder.enabled) "提前 ${state.settings.reminder.minutes} 分钟通知" else "未开启",
         state.settings.reminder.enabled
     ) { v ->
@@ -650,8 +676,8 @@ private fun ReminderPage(state: com.yunshu.time.ui.timetable.TimetableUiState, v
             }
         }
     }
-    ToggleRow(Icons.Rounded.Notifications, "提醒至下一次上课", "通知在所提醒的课程开始时自动消失", state.settings.reminder.tomorrowEnabled) { v -> vm.updateSettings { it.copy(reminder = it.reminder.copy(tomorrowEnabled = v)) } }
-    ToggleRow(Icons.Rounded.Event, "次日课程汇总", "每晚 21:00 推送明天课程概览", state.settings.reminder.nextDaySummaryEnabled) { v ->
+    ToggleRow(AppIcons.bell, "提醒至下一次上课", "通知在所提醒的课程开始时自动消失", state.settings.reminder.tomorrowEnabled) { v -> vm.updateSettings { it.copy(reminder = it.reminder.copy(tomorrowEnabled = v)) } }
+    ToggleRow(AppIcons.bellSummary, "次日课程汇总", "每晚 21:00 推送明天课程概览", state.settings.reminder.nextDaySummaryEnabled) { v ->
         if (v && ReminderScheduler.hasPermission(context).not()) {
             requestNotifications("summary")
         } else {
@@ -691,19 +717,19 @@ private fun SkinPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm: T
         }
     }
     SettingEntry(
-        Icons.Rounded.Image, "选择背景图",
+        AppIcons.image, "选择背景图",
         "从相册选择图片作为课表背景",
         onClick = if (saving) null else ({ pickLauncher.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
     )
     if (saving) Text("正在设置背景…", color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (state.settings.customBgImage.isNotBlank()) {
-        SettingEntry(Icons.Rounded.DeleteOutline, "恢复默认背景", "当前已使用自定义背景", onClick = if (saving) null else ({ vm.clearCustomBackground() }))
+        SettingEntry(AppIcons.trash, "恢复默认背景", "当前已使用自定义背景", onClick = if (saving) null else ({ vm.clearCustomBackground() }))
     }
     if (state.settings.backgroundHistory.isNotEmpty()) {
         SectionTitle("历史背景（最多 10 条）")
         state.settings.backgroundHistory.forEachIndexed { i, path ->
             SettingEntry(
-                Icons.Rounded.Image, "背景 ${i + 1}",
+                AppIcons.image, "背景 ${i + 1}",
                 path.substringAfterLast("/"),
                 onClick = if (saving) null else ({ vm.useCustomBackground(path) })
             )
@@ -733,23 +759,23 @@ private fun SyncPage(
     }
     if (auth.isLoggedIn) {
         SettingEntry(
-            Icons.Rounded.Info, "已登录：${auth.userName}",
+            AppIcons.info, "已登录：${auth.userName}",
             "uid ${auth.uid}",
             trailing = {
                 TextButton(onClick = { vm.logout(); }, enabled = !busy) {
-                    Icon(Icons.Rounded.Logout, contentDescription = "退出", modifier = Modifier.height(16.dp))
+                    Icon(AppIcons.logout, contentDescription = "退出", modifier = Modifier.height(16.dp))
                     Text("退出", fontSize = 12.sp)
                 }
             }
         )
         CampusBindingEntry(auth)
         ToggleRow(
-            Icons.Rounded.Upload, "自动同步",
+            AppIcons.upload, "自动同步",
             "修改后 3 秒自动备份到云端（冲突时提醒）",
             state.settings.autoSyncEnabled
         ) { vm.updateSettings { it.copy(autoSyncEnabled = !it.autoSyncEnabled) } }
-        SettingEntry(Icons.Rounded.Upload, "立即备份", "手动上传当前课表到云端", onClick = if (busy) null else ({ vm.syncNow() }))
-        SettingEntry(Icons.Rounded.Info, "从云端恢复", "用云端备份覆盖本地课表", onClick = if (busy) null else ({ confirmRestore = true }))
+        SettingEntry(AppIcons.upload, "立即备份", "手动上传当前课表到云端", onClick = if (busy) null else ({ vm.syncNow() }))
+        SettingEntry(AppIcons.download, "从云端恢复", "用云端备份覆盖本地课表", onClick = if (busy) null else ({ confirmRestore = true }))
         if (busy) Text("正在处理，请稍候…", modifier = Modifier.padding(top = 12.dp))
         when (val result = status) {
             is CloudRepository.SyncEvent.Synced -> Text("最近备份成功", modifier = Modifier.padding(top = 12.dp))
@@ -764,7 +790,7 @@ private fun SyncPage(
         }
     } else {
         SettingEntry(
-            Icons.Rounded.Info,
+            AppIcons.info,
             if (auth.sessionExpired) "登录已失效" else "未登录",
             if (auth.sessionExpired) "请重新登录后使用云同步与备份" else "登录后可使用云同步、口令分享、教务导入等云端功能"
         ) { onNavigateLogin() }
@@ -838,7 +864,7 @@ private fun ExportPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm:
             else android.widget.Toast.makeText(context, "未获得存储权限，未保存图片", android.widget.Toast.LENGTH_LONG).show()
         }
     }
-    SettingEntry(Icons.Rounded.Image, "导出当前周课表图片", "保存到相册「${albumName}」目录", onClick = if (busy) null else ({
+    SettingEntry(AppIcons.image, "导出当前周课表图片", "保存到相册「${albumName}」目录", onClick = if (busy) null else ({
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P && !hasPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
             pendingImagePermission = true
             try {
@@ -851,7 +877,7 @@ private fun ExportPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm:
     }))
 
     var calendarScopeDialog by remember { mutableStateOf(false) }
-    SettingEntry(Icons.Rounded.Event, "导出系统日历", "写入本地日历「${appName}」，失败时生成 .ics 文件", onClick = if (busy) null else ({ calendarScopeDialog = true }))
+    SettingEntry(AppIcons.event, "导出系统日历", "写入本地日历「${appName}」，失败时生成 .ics 文件", onClick = if (busy) null else ({ calendarScopeDialog = true }))
     if (exporting) Text("正在导出，请稍候…", modifier = Modifier.padding(top = 12.dp))
 
     if (calendarScopeDialog) {

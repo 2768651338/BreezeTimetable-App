@@ -15,10 +15,21 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,19 +39,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yunshu.time.data.model.Course
 import com.yunshu.time.navigation.BackAnimationPreferences
 import com.yunshu.time.performance.StartupPerformanceViewModel
 import com.yunshu.time.ui.clock.CourseClockScreen
 import com.yunshu.time.ui.edu.EduImportScreen
+import com.yunshu.time.ui.components.GlassButton
 import com.yunshu.time.ui.login.LoginScreen
 import com.yunshu.time.ui.settings.SettingsPage
 import com.yunshu.time.ui.settings.SettingsPageScreen
+import com.yunshu.time.ui.theme.AppIcons
+import com.yunshu.time.ui.theme.PageBackground
 import com.yunshu.time.ui.theme.YunshuTimeTheme
 import com.yunshu.time.ui.timetable.TimetableUiState
 import com.yunshu.time.ui.timetable.TimetableViewModel
@@ -101,11 +121,72 @@ open class NativePageActivity : ComponentActivity() {
                                 coursesOverride = courses
                             )
                         }
-                        NativePage.EDU -> {
-                            ObserveMessages()
-                            EduImportScreen(onExit = ::finish, onImported = { finish() }, vm = timetable)
-                        }
+                        NativePage.EDU -> EduImportGate()
                         NativePage.SETTINGS -> CourseSnapshot { courses -> SettingsContent(checkNotNull(settingsPage), courses) }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun EduImportGate() {
+        ObserveMessages()
+        val auth by timetable.uiState.collectAsStateWithLifecycle()
+        if (!auth.isLoggedIn) {
+            // 登录页登录成功后自动 finish 回到本页，auth 变为已登录时这里会直接换成导入界面。
+            EduLoginRequiredScreen(
+                onExit = ::finish,
+                onGoLogin = { startActivity(Intent(this, pageClass(this)).putExtra(EXTRA_PAGE, NativePage.LOGIN.name)) }
+            )
+        } else {
+            EduImportScreen(onExit = ::finish, onImported = { finish() }, vm = timetable)
+        }
+    }
+
+    @Composable
+    private fun EduLoginRequiredScreen(onExit: () -> Unit, onGoLogin: () -> Unit) {
+        PageBackground(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onExit) {
+                        Icon(AppIcons.arrowBack, contentDescription = "返回", tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                    Text(
+                        "教务导入",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight(600),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            AppIcons.lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(44.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "需要登录",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight(600),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            "教务导入需要登录云枢账号，登录后才能解析并保存课表。登录成功后会自动继续进入教务导入。",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        GlassButton(onClick = onGoLogin, modifier = Modifier.padding(top = 6.dp)) { Text("去登录") }
                     }
                 }
             }

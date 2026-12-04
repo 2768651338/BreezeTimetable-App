@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DeleteOutline
 import com.yunshu.time.ui.components.GlassButton as Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,6 +41,7 @@ import com.yunshu.time.core.domain.CourseOps
 import com.yunshu.time.data.model.Course
 import com.yunshu.time.data.model.SectionTime
 import com.yunshu.time.ui.timetable.EditorTarget
+import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.liquidGlass
 import com.yunshu.time.ui.theme.glassSelectionTint
@@ -122,7 +121,7 @@ fun CourseEditorSheet(
                 )
                 if (existing != null && existing.id != 0L) {
                     TextButton(onClick = { showDeleteConfirm = true }, enabled = !saving) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.height(18.dp))
+                        Icon(AppIcons.trash, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.height(18.dp))
                         Text("删除", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
                     }
                 }

@@ -1,6 +1,7 @@
 package com.yunshu.time.ui.exams
 
 import androidx.compose.foundation.background
+import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.photoReadableSurface
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,10 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Refresh
 import com.yunshu.time.ui.components.GlassAlertDialog as AlertDialog
 import com.yunshu.time.ui.components.GlassButton as Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -172,7 +169,7 @@ fun ExamManagerSheet(
             androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("考试安排", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                 TextButton(onClick = onFetchEdu, enabled = !syncingEdu) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.height(16.dp))
+                    Icon(AppIcons.refresh, contentDescription = null, modifier = Modifier.height(16.dp))
                     Text(if (syncingEdu) "同步中…" else "同步教务", fontSize = 12.sp)
                 }
             }
@@ -213,7 +210,7 @@ fun ExamManagerSheet(
                         )
                     }
                     if (exam.source == Exam.SOURCE_LOCAL) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "删除", tint = MaterialTheme.colorScheme.error, modifier = Modifier.clickable { deleteTarget = exam })
+                        Icon(AppIcons.trash, contentDescription = "删除", tint = MaterialTheme.colorScheme.error, modifier = Modifier.clickable { deleteTarget = exam })
                     }
                 }
             }
@@ -222,7 +219,7 @@ fun ExamManagerSheet(
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(46.dp),
                 shape = AppShapes.pill
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = null)
+                Icon(AppIcons.plus, contentDescription = null)
                 Text("添加本地考试", fontSize = 14.sp)
             }
         }

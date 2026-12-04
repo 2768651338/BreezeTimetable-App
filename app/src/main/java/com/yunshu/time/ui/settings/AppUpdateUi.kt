@@ -4,8 +4,6 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +26,7 @@ import com.yunshu.time.data.repo.appConfigRepository
 import com.yunshu.time.ui.components.GlassAlertDialog
 import com.yunshu.time.ui.components.LocalAppConfig
 import com.yunshu.time.ui.components.SettingEntry
+import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.LocalGlassDark
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -42,7 +41,7 @@ internal fun AppUpdateEntry() {
     var offered by remember { mutableStateOf<AppRelease?>(null) }
 
     SettingEntry(
-        Icons.Rounded.SystemUpdate,
+        AppIcons.download,
         if (checking) "正在检查更新…" else "检查更新",
         feedback ?: "当前版本 ${BuildConfig.VERSION_NAME}",
         onClick = if (checking) null else (checkUpdate@{

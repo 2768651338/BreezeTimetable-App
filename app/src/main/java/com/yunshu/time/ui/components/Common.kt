@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,12 +25,15 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.AppShapes
+import com.yunshu.time.ui.theme.GlassColors
 import com.yunshu.time.ui.theme.liquidGlass
 import com.yunshu.time.ui.theme.LocalGlassDark
 
@@ -49,17 +49,31 @@ private fun Modifier.settingsSurface(): Modifier =
 private fun settingsWeight(weight: FontWeight): FontWeight =
     if (LocalPlainSettings.current && LocalGlassDark.current) FontWeight(weight.weight - 40) else weight
 
-/** 胶囊分段控件：共享玻璃透镜在选项间连续流动。 */
+/**
+ * 胶囊分段控件：共享玻璃透镜在选项间连续流动。
+ *
+ * [icons] 与 [options] 一一对应；元素为空的项只显示文字。图标默认 16dp，
+ * 由控件内部跟随选中态换成白色，调用方不需要关心反色。
+ */
 @Composable
 fun GlassSegmented(
     options: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    showPressFeedback: Boolean = true
+    showPressFeedback: Boolean = true,
+    icons: List<ImageVector?> = emptyList()
 ) {
-    LiquidSegmentedControl(options, selectedIndex, onSelect, modifier, showPressFeedback)
+    LiquidSegmentedControl(options, selectedIndex, onSelect, modifier, showPressFeedback, icons)
 }
+
+/**
+ * 设置行图标块的墨色。浅色用 primary；深色单独提亮到 #7FA8EA，
+ * 因为 primaryDark 在 14% 透明底上只有 3.3:1，19dp 的图标看着发闷。
+ */
+@Composable
+private fun settingsIconTint(): Color =
+    if (LocalGlassDark.current) GlassColors.iconTintDark else GlassColors.iconTintLight
 
 /** 设置行：图标 + 标题 + 副标题 + 右侧内容。 */
 @Composable
@@ -95,10 +109,10 @@ private fun SettingEntryContent(
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), AppShapes.chip),
+                .background(settingsIconTint().copy(alpha = 0.14f), AppShapes.chip),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = title, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+            Icon(icon, contentDescription = title, tint = settingsIconTint(), modifier = Modifier.size(19.dp))
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(title, fontSize = 14.sp, fontWeight = settingsWeight(FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface)
@@ -166,11 +180,11 @@ fun StepperRow(
     ) {
         Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
         IconButton(onClick = onMinus) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "减少", tint = MaterialTheme.colorScheme.primary)
+            Icon(AppIcons.chevronLeft, contentDescription = "减少", tint = MaterialTheme.colorScheme.primary)
         }
         Text(value, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
         IconButton(onClick = onPlus) {
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "增加", tint = MaterialTheme.colorScheme.primary)
+            Icon(AppIcons.chevronRight, contentDescription = "增加", tint = MaterialTheme.colorScheme.primary)
         }
     }
 }

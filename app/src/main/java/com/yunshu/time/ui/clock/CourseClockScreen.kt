@@ -25,10 +25,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +75,7 @@ import com.yunshu.time.core.domain.WeekCalculator
 import com.yunshu.time.data.model.Course
 import com.yunshu.time.data.model.SectionTime
 import com.yunshu.time.ui.timetable.TimetableViewModel
+import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.PageBackground
 import com.yunshu.time.ui.theme.glassSelectionTint
@@ -220,7 +217,7 @@ fun CourseClockScreen(
                     modifier = Modifier.size(48.dp).clockSurface(AppShapes.pill)
                 ) {
                 Icon(
-                    Icons.Rounded.Close,
+                    AppIcons.close,
                     contentDescription = "退出时钟",
                     tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (locked) 0.38f else 1f),
                     modifier = Modifier.size(24.dp)
@@ -277,7 +274,7 @@ fun CourseClockScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(if (locked) Icons.Rounded.LockOpen else Icons.Rounded.Lock, null, tint = lockColor, modifier = Modifier.size(18.dp))
+                Icon(if (locked) AppIcons.lockOpen else AppIcons.lock, null, tint = lockColor, modifier = Modifier.size(18.dp))
                 Text(if (locked) "解锁" else "锁定", color = lockColor, fontSize = 13.sp, fontWeight = clockWeight())
             }
             }

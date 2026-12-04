@@ -2,8 +2,6 @@ package com.yunshu.time.ui.settings
 
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
@@ -23,6 +21,7 @@ import com.yunshu.time.ui.login.CampusLoginActivity
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import com.yunshu.time.ui.theme.AppIcons
 
 @HiltViewModel
 class CampusBindingViewModel @Inject constructor(val repository: CloudRepository) : ViewModel()
@@ -45,7 +44,7 @@ internal fun CampusBindingEntry(auth: AuthState, vm: CampusBindingViewModel = hi
             }
         }
     }
-    SettingEntry(Icons.Rounded.Person, "云枢校园账号", message, onClick = if (busy || bound == true) null else ({
+    SettingEntry(AppIcons.person, "云枢校园账号", message, onClick = if (busy || bound == true) null else ({
         if (bound == null) {
             scope.launch {
                 busy = true

@@ -28,8 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import com.yunshu.time.ui.components.GlassButton as Button
 import com.yunshu.time.ui.components.GlassAlertDialog as AlertDialog
 import com.yunshu.time.ui.components.GlassOutlinedButton as OutlinedButton
@@ -57,6 +55,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.yunshu.time.data.model.Course
 import com.yunshu.time.data.repo.CloudRepository
+import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.PageBackground
 import com.yunshu.time.ui.theme.liquidGlass
 import com.yunshu.time.ui.timetable.TimetableViewModel
@@ -561,7 +560,7 @@ internal fun EduBrowserScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = ::exitScreen) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = MaterialTheme.colorScheme.onSurface)
+                    Icon(AppIcons.arrowBack, contentDescription = "返回", tint = MaterialTheme.colorScheme.onSurface)
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(if (ai) "AI 智能解析" else "适配导入 · ${school?.name.orEmpty()}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
