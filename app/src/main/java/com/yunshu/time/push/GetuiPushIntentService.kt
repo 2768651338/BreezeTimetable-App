@@ -1,11 +1,16 @@
 package com.yunshu.time.push
 
 import android.content.Context
+import android.util.Log
 import com.igexin.sdk.GTIntentService
 import com.igexin.sdk.message.GTTransmitMessage
 
 /** 个推 CID、在线状态和透传消息回调入口。 */
 class GetuiPushIntentService : GTIntentService() {
+    override fun onReceiveServicePid(context: Context, pid: Int) {
+        Log.d("GetuiPush", "onReceiveServicePid pid=$pid")
+    }
+
     override fun onReceiveClientId(context: Context, clientId: String) {
         GetuiPush.onClientId(context, clientId)
     }

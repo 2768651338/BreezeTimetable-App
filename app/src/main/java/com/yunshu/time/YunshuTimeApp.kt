@@ -30,7 +30,14 @@ class YunshuTimeApp : Application() {
         val processName = if (android.os.Build.VERSION.SDK_INT >= 28) Application.getProcessName() else
             getSystemService(android.app.ActivityManager::class.java)?.runningAppProcesses
                 ?.firstOrNull { it.pid == android.os.Process.myPid() }?.processName
-        if (processName != null && processName != packageName) return
+        if (processName != null && processName != packageName) {
+            // 个推的 :pushservice 进程必须同样完成 SDK 初始化，否则主进程向 SDK 查询服务
+            // pid 时永远等不到应答，CID 无法下发（与官方 Demo 保持一致的用法）。
+            if (processName.endsWith(PUSH_PROCESS_SUFFIX)) {
+                com.yunshu.time.push.GetuiPush.initPushProcess(this)
+            }
+            return
+        }
         // Hilt 在 super.onCreate() 注入；进程判断前只注入 Lazy，避免推送进程构造业务依赖。
         ReminderScheduler.ensureChannels(this)
         coordinator.get().start()
@@ -41,5 +48,9 @@ class YunshuTimeApp : Application() {
         appScope.launch { appConfigRepository.refresh() }
         com.yunshu.time.push.GetuiPush.restore(this)
         cloudRepo.get().startPushBinding(appScope)
+    }
+
+    private companion object {
+        const val PUSH_PROCESS_SUFFIX = ":pushservice"
     }
 }

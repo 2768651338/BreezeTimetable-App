@@ -132,6 +132,33 @@ object GetuiPush {
         startSdk(context)
     }
 
+    /**
+     * 在 `:pushservice` 进程里初始化 SDK。
+     *
+     * 个推的主进程与推送进程通过 [com.igexin.sdk.PushService] 互相探活：主进程会查询推送
+     * 进程的 pid，而该进程必须同样执行过 `preInit` / `initialize` 才会应答。只做主进程初始化时
+     * SDK 日志会停在 `onHandleIntent() = get sdk service pid`，永远不会回调 CID。
+     */
+    fun initPushProcess(context: Context) {
+        if (!BuildConfig.GETUI_PUSH_CONFIGURED) return
+        val app = context.applicationContext
+        try {
+            installDiagnostics(app)
+            val sdk = PushManager.getInstance()
+            sdk.setImeiEnable(app, false)
+            sdk.setImsiEnable(app, false)
+            sdk.setMacEnable(app, false)
+            sdk.setIccIdEnable(app, false)
+            sdk.setSerialNumberEnable(app, false)
+            sdk.preInit(app)
+            sdk.initialize(app)
+        } catch (error: Exception) {
+            Log.w(TAG, "推送进程初始化失败 type=${error.javaClass.simpleName}")
+        } catch (error: LinkageError) {
+            Log.w(TAG, "推送进程组件加载失败 type=${error.javaClass.simpleName}")
+        }
+    }
+
     fun enable(context: Context) {
         initialize(context)
         if (!BuildConfig.GETUI_PUSH_CONFIGURED) {
