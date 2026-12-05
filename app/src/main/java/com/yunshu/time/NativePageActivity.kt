@@ -376,6 +376,10 @@ open class NativePageActivity : ComponentActivity() {
         suspend fun createSettingsMenuIntent(context: Context, state: TimetableUiState): Intent =
             prepareSettingsIntent(context, SettingsPage.MENU, state)
 
+        /** 直达设置子页，供首页等入口一键跳到具体设置项。 */
+        suspend fun createSettingsIntent(context: Context, page: SettingsPage, state: TimetableUiState): Intent =
+            prepareSettingsIntent(context, page, state)
+
         fun createCloudRestoreIntent(context: Context, week: Int): Intent =
             settingsIntent(context, SettingsPage.SYNC, week).putExtra(EXTRA_REQUEST_CLOUD_RESTORE, true)
 

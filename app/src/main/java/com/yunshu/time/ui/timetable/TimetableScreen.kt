@@ -57,6 +57,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,6 +73,7 @@ import com.yunshu.time.ui.edu.EduLoginRequiredDialog
 import com.yunshu.time.ui.exams.ExamGridPage
 import com.yunshu.time.ui.exams.ExamManagerSheet
 import com.yunshu.time.ui.info.CourseInfoSheet
+import com.yunshu.time.ui.settings.SettingsPage
 import com.yunshu.time.ui.share.ShareCodeDialog
 import com.yunshu.time.ui.share.ShareOptionsSheet
 import com.yunshu.time.ui.share.ShareImportSheet
@@ -185,15 +187,21 @@ fun TimetableScreen(
             onNavigateEduImport()
         }
     }
-    fun openSettingsPage(requestCloudRestore: Boolean = false) {
+    fun openSettingsPage(
+        requestCloudRestore: Boolean = false,
+        page: SettingsPage? = null
+    ) {
         if (!openingSettings) {
             openingSettings = true
             scope.launch {
                 var pageIntent: android.content.Intent? = null
                 var launched = false
                 try {
-                    pageIntent = if (requestCloudRestore) NativePageActivity.createCloudRestoreIntent(context, state.displayedWeek)
-                        else NativePageActivity.createSettingsMenuIntent(context, state)
+                    pageIntent = when {
+                        requestCloudRestore -> NativePageActivity.createCloudRestoreIntent(context, state.displayedWeek)
+                        page != null -> NativePageActivity.createSettingsIntent(context, page, state)
+                        else -> NativePageActivity.createSettingsMenuIntent(context, state)
+                    }
                     if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                         settingsLauncher.launch(pageIntent)
                         launched = true
@@ -308,6 +316,8 @@ fun TimetableScreen(
     val flowPhase = rememberFlowPhase(reduceMotion)
     val backgroundBackdrop = rememberGlassLayerBackdrop()
     val glassBackdrop = rememberGlassBackdrop(auroraPhase, backgroundBackdrop)
+    // 底部「上课 / 考试」切换栏：自动收起状态与槽位高度共用一份实例。
+    val homeTabBarState = rememberHomeTabBarState()
 
     CompositionLocalProvider(
         LocalGlassBackdrop provides glassBackdrop,
@@ -337,6 +347,8 @@ fun TimetableScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
+                    // 页面滚动信号：向下滚（看更靠后的内容）收起切换栏，向上滑回恢复。
+                    .nestedScroll(homeTabBarState.nestedScrollConnection)
             ) {
                 // 顶栏占位：悬浮玻璃顶栏覆盖于此
                 Spacer(modifier = Modifier.height(58.dp))
@@ -527,13 +539,13 @@ fun TimetableScreen(
             }
 
             // ---- 悬浮底部分段（玻璃折射滚过的课程卡）----
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.Center
+            // 自动收起（随页面滚动，临时）与手动收起（下拖落库，持久）共用同一套动效。
+            HomeTabBarSlot(
+                state = homeTabBarState,
+                visible = state.settings.homeTabBarVisible,
+                onRequestHide = { vm.setHomeTabBarVisible(false) },
+                onOpenSettings = { openSettingsPage(page = SettingsPage.DISPLAY) },
+                modifier = Modifier.align(Alignment.BottomCenter)
             ) {
                 GlassSegmented(
                     options = listOf("上课", "考试"),

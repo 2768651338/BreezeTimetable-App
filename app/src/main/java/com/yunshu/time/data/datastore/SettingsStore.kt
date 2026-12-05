@@ -55,7 +55,9 @@ data class TimetableSettings(
     val widgetDisplay: WidgetDisplay = WidgetDisplay(),
     // 时钟
     val clockStyle: String = "digital",  // digital | flip | analog
-    val clockShowSeconds: Boolean = true
+    val clockShowSeconds: Boolean = true,
+    // 首页底部「上课 / 考试」切换栏是否显示：仅手动收起会写入，用户可在设置中恢复。
+    val homeTabBarVisible: Boolean = true
 ) {
     companion object {
         fun isValidSemesterYear(value: String): Boolean {
@@ -129,6 +131,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
         val clockStyle = stringPreferencesKey("clockStyle")
         val clockShowSeconds = booleanPreferencesKey("clockShowSeconds")
         val themeMode = stringPreferencesKey("themeMode")
+        val homeTabBarVisible = booleanPreferencesKey("homeTabBarVisible")
     }
 
     val performanceMode: Flow<Boolean> = context.dataStore.data
@@ -184,7 +187,8 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
                 maxCourses = p[K.widgetMaxCourses] ?: 3
             ),
             clockStyle = p[K.clockStyle] ?: "digital",
-            clockShowSeconds = p[K.clockShowSeconds] ?: true
+            clockShowSeconds = p[K.clockShowSeconds] ?: true,
+            homeTabBarVisible = p[K.homeTabBarVisible] ?: true
         )
     }
 
@@ -229,7 +233,8 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
                     maxCourses = p[K.widgetMaxCourses] ?: 3
                 ),
                 clockStyle = p[K.clockStyle] ?: "digital",
-                clockShowSeconds = p[K.clockShowSeconds] ?: true
+                clockShowSeconds = p[K.clockShowSeconds] ?: true,
+                homeTabBarVisible = p[K.homeTabBarVisible] ?: true
             )
             val next = transform(cur)
             p[K.currentWeek] = next.currentWeek
@@ -263,6 +268,7 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
             p[K.clockStyle] = next.clockStyle
             p[K.clockShowSeconds] = next.clockShowSeconds
             p[K.themeMode] = next.themeMode.name
+            p[K.homeTabBarVisible] = next.homeTabBarVisible
         }
     }
 }

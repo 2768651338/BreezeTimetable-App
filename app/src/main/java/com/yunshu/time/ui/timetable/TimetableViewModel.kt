@@ -266,6 +266,17 @@ class TimetableViewModel @Inject constructor(
         viewModelScope.launch { settingsStore.update { it.copy(viewMode = mode) } }
     }
 
+    /**
+     * 首页底部「上课 / 考试」切换栏的显示开关。
+     *
+     * 只由用户显式操作写入：页面滚动触发的收起是临时的视图状态，不经过这里，
+     * 因此不会污染设置，也不会被云端快照带走。
+     */
+    fun setHomeTabBarVisible(visible: Boolean) {
+        android.util.Log.i("TimetableViewModel", "底部切换栏显示切换：$visible")
+        viewModelScope.launch { settingsStore.update { it.copy(homeTabBarVisible = visible) } }
+    }
+
     fun markGuideSeen() {
         viewModelScope.launch { settingsStore.update { it.copy(guideSeen = true) } }
     }

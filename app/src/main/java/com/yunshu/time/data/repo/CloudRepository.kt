@@ -322,6 +322,7 @@ class CloudRepository @Inject constructor(
                 it.copy(cloudUpdatedAt = 0, performanceMode = false, startupPerformanceCheckEnabled = true,
                     themeMode = com.yunshu.time.data.datastore.AppThemeMode.SYSTEM,
                     viewMode = "class", clockStyle = "digital", clockShowSeconds = true,
+                    homeTabBarVisible = true,
                     reminder = com.yunshu.time.data.datastore.TimetableSettings.Reminder(),
                     widgetDisplay = com.yunshu.time.data.datastore.TimetableSettings.WidgetDisplay())
             }.distinctUntilChanged()

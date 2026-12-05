@@ -72,7 +72,6 @@ import com.yunshu.time.ui.components.GlassTextField
 import com.yunshu.time.ui.components.LocalAppConfig
 import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.AppShapes
-import com.yunshu.time.ui.theme.GlassColors
 import com.yunshu.time.ui.theme.LocalGlassDark
 import com.yunshu.time.ui.theme.PageBackground
 import com.yunshu.time.ui.theme.glassSelectionTint
@@ -82,8 +81,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-// 底部圆形入口配色：青（短信）、蓝（更多）。云枢校园入口直接使用该 App 的图标，不再上色。
-private val EntrySms = Color(0xFF54CCE4)
+// 底部圆形入口的三个徽章统一按「整圆成品图」呈现，与云枢校园入口（真 App 图标整圆裁切）同级：
+// 不再是「纯色圆底 + 白色线框图标」那种两层拼贴，而是自带渐变底、内沿光圈、顶部高光与实心主体
+// 图形的圆徽。短信、更多两枚由 4 倍超采样绘制后下采样为 288px，放在 drawable-nodpi 免二次缩放。
 
 /** 品牌主图的亮蓝，作为登录页品牌块强调色（玻璃质感不变，仅换色相）。 */
 private val BrandBlue = Color(0xFF0A72F0)
@@ -307,23 +307,20 @@ fun LoginScreen(
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     RoundEntry(
-                        color = EntrySms,
                         onClick = { vm.error.value = ""; smsMode = true },
-                        icon = AppIcons.mail,
+                        iconRes = R.drawable.login_entry_sms,
                         label = "短信",
                         enabled = !busy
                     )
                     RoundEntry(
-                        color = GlassColors.primary,
                         onClick = openCampusLogin,
                         iconRes = R.drawable.yunshu_campus_logo,
                         label = "云枢校园",
                         enabled = !busy && AppEnvironment.CAMPUS_AUTH_SUPPORTED
                     )
                     RoundEntry(
-                        color = GlassColors.primary,
                         onClick = { moreOpen = true },
-                        icon = AppIcons.tune,
+                        iconRes = R.drawable.login_entry_more,
                         label = "更多",
                         enabled = true
                     )
@@ -370,10 +367,9 @@ fun LoginScreen(
                         }
                     )
                 }
-                Text(
-                    "登录即表示同意《用户协议》与《隐私政策》。",
+                LegalConsentHint(
                     fontSize = 11.sp,
-                    fontWeight = weight,
+                    weight = weight,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp)
                 )
@@ -478,10 +474,9 @@ private fun AccountCard(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = agree, onCheckedChange = { vm.agree.value = it }, enabled = !busy)
-            Text(
-                "我已阅读并同意用户协议与隐私政策",
+            LegalConsentLabel(
                 fontSize = 12.sp,
-                fontWeight = weight,
+                weight = weight,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -509,17 +504,19 @@ private fun AccountCard(
     }
 }
 
-/** 底部圆形入口，对应参考图的三个圆形图标。 */
+/**
+ * 底部圆形入口，对应参考图的三个圆形图标。
+ *
+ * 三个入口现在都是「整圆成品图」（真图标或自绘徽章），所以统一走同一条渲染路径：
+ * 圆形裁切 + 铺满，不再有纯色圆底叠线框图标的拼贴分支。
+ */
 @Composable
 private fun RoundEntry(
     label: String,
     onClick: () -> Unit,
     enabled: Boolean,
-    color: Color? = null,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    iconRes: Int? = null
+    iconRes: Int
 ) {
-    val alpha = if (enabled) 1f else 0.45f
     Column(
         modifier = Modifier.width(76.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -527,37 +524,16 @@ private fun RoundEntry(
         Box(
             modifier = Modifier
                 .size(54.dp)
-                .then(
-                    if (iconRes != null) {
-                        // 整圆直接铺该 App 的图标（圆形裁切）。
-                        Modifier.clip(CircleShape)
-                    } else {
-                        Modifier.liquidGlass(
-                            shape = CircleShape,
-                            tint = (color ?: GlassColors.primary).copy(alpha = if (enabled) 0.72f else 0.24f),
-                            blurRadius = 14.dp,
-                            refractionHeight = 9.dp
-                        )
-                    }
-                )
+                .clip(CircleShape)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
-            if (iconRes != null) {
-                Image(
-                    painter = painterResource(iconRes),
-                    contentDescription = label,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().alpha(alpha)
-                )
-            } else if (icon != null) {
-                Icon(
-                    icon,
-                    contentDescription = label,
-                    tint = Color.White.copy(alpha = alpha),
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            Image(
+                painter = painterResource(iconRes),
+                contentDescription = label,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().alpha(if (enabled) 1f else 0.45f)
+            )
         }
         Text(
             label,

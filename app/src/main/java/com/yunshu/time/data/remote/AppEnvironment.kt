@@ -15,4 +15,8 @@ object AppEnvironment {
     // 分享链接与课表 API 同源；接收方在晚风课表内粘贴链接或口令导入。
     val SHARE_BASE: String = API_BASE
     const val WEBSITE = "https://www.yuncampus.cn/"
+
+    /** 登录页协议入口；两页托管在官网同源的静态目录下，由官网构建一起发布。 */
+    const val USER_AGREEMENT_URL = "https://timetable.yuncampus.cn/link/yhxy.html"
+    const val PRIVACY_POLICY_URL = "https://timetable.yuncampus.cn/link/yszc.html"
 }

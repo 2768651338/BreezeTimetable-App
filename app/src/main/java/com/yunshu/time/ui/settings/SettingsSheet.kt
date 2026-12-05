@@ -163,6 +163,19 @@ fun SettingsPageScreen(
                     SettingEntry(AppIcons.calendar, "学期设置", "开学日期 · 总周数 · 学年学期") { onOpenPage(SettingsPage.SEMESTER) }
                     SettingEntry(AppIcons.clock, "上课时间", "多套节次时间模板管理") { onOpenPage(SettingsPage.SCHEDULE) }
                     SettingEntry(AppIcons.tune, "显示设置", "课程卡内容 · 时间轴 · 格子间距") { onOpenPage(SettingsPage.DISPLAY) }
+                    // 切换栏被手动收起后，这里是进入 / 离开考试视图的唯一入口。
+                    // 已在考试视图时给出「返回上课」，避免收起切换栏后被困在考试页。
+                    if (state.settings.viewMode == "exam") {
+                        SettingEntry(AppIcons.tabCourse, "上课视图", "返回上课视图（切换栏隐藏时也从这里返回）") {
+                            vm.setViewMode("class")
+                            onBack()
+                        }
+                    } else {
+                        SettingEntry(AppIcons.tabExam, "考试安排", "切换到考试视图（切换栏隐藏时也从这里进入）") {
+                            vm.setViewMode("exam")
+                            onBack()
+                        }
+                    }
                 }
                 SettingsPage.APPEARANCE -> AppearancePage(state, vm, onOpenPage)
                 SettingsPage.IMPORT_SHARE -> {
@@ -616,6 +629,12 @@ private fun DisplayPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm
     ToggleRow(AppIcons.pencil, "显示备注", null, cd.showRemark) { v -> vm.updateSettings { it.copy(cardDisplay = it.cardDisplay.copy(showRemark = v)) } }
     ToggleRow(AppIcons.calendar, "显示非本周课程", "灰虚线卡片提示其他周的课程", cd.showOtherWeek) { v -> vm.updateSettings { it.copy(cardDisplay = it.cardDisplay.copy(showOtherWeek = v)) } }
     ToggleRow(AppIcons.clock, "节次轴显示时间", null, state.settings.showTimeInfo) { v -> vm.updateSettings { it.copy(showTimeInfo = v) } }
+    ToggleRow(
+        AppIcons.tabCourse,
+        "显示底部「上课 / 考试」切换栏",
+        "手动收起切换栏后，可在这里重新显示",
+        state.settings.homeTabBarVisible
+    ) { v -> vm.setHomeTabBarVisible(v) }
     Text("格子间距：${state.settings.gridSpacing}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
     Slider(
         value = state.settings.gridSpacing.toFloat(),
