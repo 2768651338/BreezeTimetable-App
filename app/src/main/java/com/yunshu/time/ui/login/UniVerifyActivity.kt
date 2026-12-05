@@ -10,6 +10,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.method.LinkMovementMethod
 import android.text.style.URLSpan
+import android.util.Log
 import android.view.Gravity
 import android.widget.Button
 import android.widget.CheckBox
@@ -53,8 +54,16 @@ class UniVerifyActivity : ComponentActivity() {
     private var watchdog: Job? = null
     private val exchanging = AtomicBoolean(false)
 
+    /** SDK 判定「当前 Activity 已 resumed」依赖 Application 级生命周期回调，必须早于界面创建注册。 */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 一键登录 SDK 用 ActivityLifecycleCallbacks 记录「哪个 Activity 在台上」，
+        // 回调注册晚于本页 onResume 时永远收不到 resume 事件，点登录必被判「不得遮挡 activity」。
+        // 因此必须在任何挂起操作之前同步预初始化，不依赖 DataStore 读取完成。
+        if (BuildConfig.UNI_VERIFY_CONFIGURED) {
+            runCatching { GYManager.getInstance().preInit(applicationContext) }
+                .onFailure { Log.e(TAG, "preInit failed", it) }
+        }
         lifecycleScope.launch {
             val mode = settingsStore.snapshot().themeMode
             val dark = mode == AppThemeMode.DARK || (mode == AppThemeMode.SYSTEM &&
@@ -112,7 +121,7 @@ class UniVerifyActivity : ComponentActivity() {
             fontFeatureSettings = "tnum"
         }
         slogan = text("")
-        login = button("本机号码一键登录").apply { isEnabled = false }
+        // 先让用户看到并勾选协议，再出现登录按钮：勾选与登录之间不能隔着按钮，否则容易误点。
         consent = CheckBox(this).apply {
             text = "我已阅读并同意下方运营商协议"
             setTextColor(foreground)
@@ -123,6 +132,7 @@ class UniVerifyActivity : ComponentActivity() {
             root.addView(this, LinearLayout.LayoutParams(-1, -2))
         }
         privacy = text("").apply { movementMethod = LinkMovementMethod.getInstance(); setLinkTextColor(primary) }
+        login = button("本机号码一键登录").apply { isEnabled = false }
         text("授权后将使用本机号码登录云枢账号；未注册的号码将自动注册。", 13f)
         status = text("正在连接认证服务…", 13f)
         retry = button("重新准备认证").apply { setOnClickListener { startAuthorization() } }
@@ -168,12 +178,13 @@ class UniVerifyActivity : ComponentActivity() {
             manager.setSerialNumberEnable(applicationContext, false)
             manager.preInit(applicationContext)
             manager.init(GyConfig.with(applicationContext).debug(false).eLoginDebug(false)
-                .callBack(callback(id) {
-                    manager.ePreLogin(8_000, callback(id) { bindAuthorizationPage(id) })
-                }).build())
-        } catch (_: Exception) {
+                .callBack(callback(id) { manager.ePreLogin(8_000, callback(id) { bindAuthorizationPage(id) }) })
+                .build())
+        } catch (error: Exception) {
+            Log.e(TAG, "startAuthorization failed", error)
             fail("一键登录初始化失败，请返回使用其他登录方式")
-        } catch (_: LinkageError) {
+        } catch (error: LinkageError) {
+            Log.e(TAG, "startAuthorization failed", error)
             fail("当前设备无法加载认证组件，请使用其他登录方式")
         }
     }
@@ -200,7 +211,8 @@ class UniVerifyActivity : ComponentActivity() {
         val param = EloginActivityParam().setActivity(this).setNumberTextview(number)
             .setSloganTextview(slogan).setLoginButton(login).setPrivacyCheckbox(consent)
             .setPrivacyTextview(privacy).setUiErrorListener { message ->
-                runOnUiThread { status.text = message.take(200); login.isEnabled = true }
+                Log.e(TAG, "ui error: $message")
+                runOnUiThread { status.text = uiErrorText(message); login.isEnabled = true }
             }.setLoginOnClickListener {
                 check(consent.isChecked) { "请先阅读并同意运营商协议" }
                 check(!exchanging.get()) { "正在登录，请稍候" }
@@ -227,9 +239,23 @@ class UniVerifyActivity : ComponentActivity() {
         }
     }
 
+    /** 运营商 SDK 的合规报错对用户没有可操作性，转换成能照做的提示；原文仍写进日志便于回溯。 */
+    private fun uiErrorText(message: String): String = when {
+        message.contains("不得遮挡 activity") -> "认证组件尚未就绪，请返回上一页重新进入一键登录"
+        message.contains("隐私协议未打勾") -> "请先勾选协议再登录"
+        message.contains("不得修改必要元素内容") -> "认证界面内容异常，请点「重新准备认证」重试"
+        message.contains("不得遮挡必要元素") || message.contains("不得隐藏必要元素") ->
+            "认证界面被遮挡，请关闭悬浮窗、录屏或分屏后重试"
+        message.contains("必要元素尺寸太小") || message.contains("颜色可见度太低") ->
+            "认证界面显示异常，请调整字体或显示大小后重试"
+        message.contains("正在登录中") -> "正在进行运营商认证，请稍候"
+        else -> message.take(200)
+    }
+
     private fun fail(message: String) {
         generation++
         watchdog?.cancel()
+        Log.e(TAG, "unverify failed: $message")
         if (::status.isInitialized) status.text = message
         if (::login.isInitialized) login.isEnabled = false
         if (::retry.isInitialized) retry.isEnabled = BuildConfig.UNI_VERIFY_CONFIGURED
@@ -240,5 +266,9 @@ class UniVerifyActivity : ComponentActivity() {
         watchdog?.cancel()
         runCatching { GYManager.getInstance().releaseNetwork() }
         super.onDestroy()
+    }
+
+    private companion object {
+        const val TAG = "UniVerify"
     }
 }

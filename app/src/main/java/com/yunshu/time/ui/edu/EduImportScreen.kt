@@ -734,7 +734,6 @@ internal fun EduBrowserScreen(
                         "请安装、启用或更新系统 WebView 组件，再点击「重试初始化」。",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    androidx.compose.material3.TextButton(onClick = ::exitScreen) { Text("返回") }
                 }
             } else if (rendererGone) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

@@ -20,3 +20,6 @@ app/build
 /.mimosa/
 /hs_err_pid*.log
 /replay_pid*.log
+
+# docs 只跟踪文字：实测截图体积大且可重新采集，正文保留文字与像素采样证据
+docs/shots-*/

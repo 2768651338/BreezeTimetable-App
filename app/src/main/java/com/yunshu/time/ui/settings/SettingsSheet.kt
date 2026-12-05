@@ -32,6 +32,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import com.yunshu.time.ui.components.GlassOutlinedButton as OutlinedButton
@@ -244,7 +245,9 @@ private fun SheetTitle(text: String) {
     val onBack = LocalSettingsBack.current
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
         if (onBack != null) {
-            TextButton(onClick = onBack) { Text("返回", fontSize = 13.sp) }
+            IconButton(onClick = onBack) {
+                Icon(AppIcons.arrowBack, contentDescription = "返回", tint = MaterialTheme.colorScheme.onSurface)
+            }
         }
         Text(
             text,

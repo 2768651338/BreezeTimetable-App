@@ -167,9 +167,10 @@ fun GlassButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = AppShapes.pill,
+    tint: Color? = null,
     content: @Composable RowScope.() -> Unit
 ) {
-    GlassAction(onClick, modifier, enabled, shape, filled = true, content = content)
+    GlassAction(onClick, modifier, enabled, shape, filled = true, tint = tint, content = content)
 }
 
 @Composable
@@ -178,9 +179,10 @@ fun GlassOutlinedButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = AppShapes.pill,
+    tint: Color? = null,
     content: @Composable RowScope.() -> Unit
 ) {
-    GlassAction(onClick, modifier, enabled, shape, filled = false, content = content)
+    GlassAction(onClick, modifier, enabled, shape, filled = false, tint = tint, content = content)
 }
 
 @Composable
@@ -190,6 +192,7 @@ private fun GlassAction(
     enabled: Boolean,
     shape: Shape,
     filled: Boolean,
+    tint: Color? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     if (LocalPerformanceMode.current) {
@@ -212,11 +215,13 @@ private fun GlassAction(
     }
     val source = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
-    val tint = if (!enabled) colors.onSurface.copy(alpha = 0.06f)
-        else if (filled) glassSelectionTint() else colors.surface.copy(alpha = 0.25f)
+    // tint 允许调用方覆盖玻璃底色（默认沿用主题选中色），用于个别页面的品牌强调。
+    val surfaceTint = if (!enabled) colors.onSurface.copy(alpha = 0.06f)
+        else if (filled) (tint ?: glassSelectionTint())
+        else colors.surface.copy(alpha = 0.25f)
     androidx.compose.material3.Button(
         onClick = onClick,
-        modifier = modifier.glassPress(source).liquidGlass(shape, tint, blurRadius = 12.dp),
+        modifier = modifier.glassPress(source).liquidGlass(shape, surfaceTint, blurRadius = 12.dp),
         enabled = enabled,
         shape = shape,
         colors = ButtonDefaults.buttonColors(
