@@ -22,11 +22,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.sp
 import com.yunshu.time.ui.components.GlassTextField
+import com.yunshu.time.ui.components.LocalAppConfig
 import com.yunshu.time.ui.theme.LocalGlassDark
 import kotlinx.coroutines.delay
 
 @Composable
 internal fun SmsLoginInputs(vm: LoginViewModel, busy: Boolean) {
+    // 验证码位数与重发间隔由后台下发，默认值与服务端一致，改后台不用发版。
+    val integrations = LocalAppConfig.current.integrations
+    val codeLength = integrations.smsCodeLength
     val phone by vm.phone.collectAsState()
     val code by vm.smsCode.collectAsState()
     val sending by vm.sendingSms.collectAsState()
@@ -47,12 +51,15 @@ internal fun SmsLoginInputs(vm: LoginViewModel, busy: Boolean) {
             label = { Text("中国大陆手机号") }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
             enabled = !busy && !sending, modifier = Modifier.fillMaxWidth())
-        GlassTextField(code, { vm.smsCode.value = it.take(6) },
-            label = { Text("六位短信验证码") }, singleLine = true,
+        GlassTextField(code, { vm.smsCode.value = it.take(codeLength) },
+            label = { Text("${codeLength}位短信验证码") }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { vm.loginWithSms() }),
             enabled = !busy && !sending, modifier = Modifier.fillMaxWidth())
-        TextButton(onClick = vm::sendSms, enabled = !busy && !sending && secondsLeft == 0L) {
+        TextButton(
+            onClick = { vm.sendSms(integrations.smsResendSeconds * 1_000L) },
+            enabled = !busy && !sending && secondsLeft == 0L
+        ) {
             Text(when {
                 sending -> "正在发送验证码…"
                 secondsLeft > 0L -> "${secondsLeft}秒后可重新获取"
@@ -61,7 +68,7 @@ internal fun SmsLoginInputs(vm: LoginViewModel, busy: Boolean) {
         }
         if (notice.isNotBlank()) Text(notice, fontSize = 12.sp, fontWeight = weight,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("未注册的手机号验证后将自动注册云枢账号。", fontSize = 12.sp,
+        Text("未注册的手机号验证后将自动注册账号。", fontSize = 12.sp,
             fontWeight = weight, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

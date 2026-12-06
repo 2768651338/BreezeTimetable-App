@@ -791,6 +791,7 @@ private fun SyncPage(
             }
         )
         CampusBindingEntry(auth)
+        EmailBindingEntry(auth)
         ToggleRow(
             AppIcons.upload, "自动同步",
             "修改后 3 秒自动备份到云端（冲突时提醒）",

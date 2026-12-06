@@ -18,6 +18,20 @@ private const val APP_NAME = "晚风课表"
 private const val LEGACY_APP_NAME = "云枢课表"
 private fun canonicalBrand(value: String): String = value.replace(LEGACY_APP_NAME, APP_NAME)
 
+/** 第三方能力的运行时开关：由后台「集成配置」下发，缺省一律视为关闭，避免暴露未配置的入口。 */
+data class AppIntegrations(
+    /** 服务端是否下发了 integrations：false 表示老服务端，客户端沿用编译期能力位。 */
+    val managed: Boolean = false,
+    val sms: Boolean = false,
+    val smsResendSeconds: Int = 60,
+    val smsCodeLength: Int = 6,
+    val uniVerify: Boolean = false,
+    val campus: Boolean = false,
+    val mail: Boolean = false,
+    val mailResendSeconds: Int = 60,
+    val mailCodeLength: Int = 6
+)
+
 /** 应用展示信息与发布版本；安装版本仍以当前包的 BuildConfig 为准。 */
 data class AppConfig(
     val name: String = APP_NAME,
@@ -28,7 +42,8 @@ data class AppConfig(
     val links: List<AppLink> = emptyList(),
     val partners: List<AppLink> = emptyList(),
     val notices: List<String> = emptyList(),
-    val release: AppRelease? = null
+    val release: AppRelease? = null,
+    val integrations: AppIntegrations = AppIntegrations()
 ) {
     // 服务端名称可展示，但不能作为未经约束的文件路径。
     val albumName: String get() = name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
@@ -81,6 +96,29 @@ data class AppConfig(
                 notes = text("versionIntro").orEmpty().take(20_000),
                 downloadUrl = httpUrl(text("androidUrl"))?.takeIf { it.startsWith("https://") }
             ) else null
+            // integrations 是后台「集成配置」的能力位；老服务端不返回该字段时全部按关闭处理。
+            val integrations = (nested("integrations") as? JsonObject)?.let { raw ->
+                fun section(key: String): JsonObject? = raw[key] as? JsonObject
+                fun on(key: String): Boolean {
+                    val value = raw[key] as? JsonObject ?: return false
+                    return (value["enabled"] as? JsonPrimitive)?.contentOrNull in listOf("1", "true")
+                }
+                fun int(key: String, field: String, fallback: Int, min: Int, max: Int): Int {
+                    val value = (section(key)?.get(field) as? JsonPrimitive)?.intOrNull ?: return fallback
+                    return value.coerceIn(min, max)
+                }
+                AppIntegrations(
+                    managed = true,
+                    sms = on("sms"),
+                    smsResendSeconds = int("sms", "resendSeconds", 60, 10, 600),
+                    smsCodeLength = int("sms", "codeLength", 6, 4, 8),
+                    uniVerify = on("uniVerify"),
+                    campus = on("campus"),
+                    mail = on("mail"),
+                    mailResendSeconds = int("mail", "resendSeconds", 60, 10, 600),
+                    mailCodeLength = int("mail", "codeLength", 6, 4, 8)
+                )
+            } ?: AppIntegrations()
             return AppConfig(
                 name = name,
                 description = canonicalBrand(text("description")?.takeIf { it.length <= 20_000 } ?: defaults.description),
@@ -88,7 +126,7 @@ data class AppConfig(
                 logo = httpUrl(text("logo")).orEmpty(),
                 mail = text("mail")?.takeIf { android.util.Patterns.EMAIL_ADDRESS.matcher(it).matches() }.orEmpty(),
                 links = links.distinctBy { it.url }.filterNot { it.url == website },
-                partners = partners, notices = notices, release = release
+                partners = partners, notices = notices, release = release, integrations = integrations
             )
         }
     }

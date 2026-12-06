@@ -106,6 +106,21 @@ interface YunshuApi {
         @Tag session: AuthState
     ): JsonObject
 
+    // ---- 邮箱绑定 ----
+    @GET("account/email")
+    suspend fun accountEmail(@Tag session: AuthState): JsonObject
+
+    @FormUrlEncoded
+    @POST("account/email/code")
+    suspend fun accountEmailCode(@Field("email") email: String, @Tag session: AuthState): JsonObject
+
+    @FormUrlEncoded
+    @POST("account/email/bind")
+    suspend fun accountEmailBind(@Field("email") email: String, @Field("code") code: String, @Tag session: AuthState): JsonObject
+
+    @POST("account/email/unbind")
+    suspend fun accountEmailUnbind(@Tag session: AuthState): JsonObject
+
     @FormUrlEncoded
     @POST("typechoUsers/userStatus")
     suspend fun userStatus(@Field("token") token: String): JsonObject

@@ -141,7 +141,8 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    fun sendSms() {
+    // 重发间隔由后台下发（默认 60 秒），调用方把当前配置传进来，改配置不用发版。
+    fun sendSms(resendMillis: Long = 60_000L) {
         if (!prepareCampusLogin() || sendingSms.value) return
         if (smsRetryAt.value > android.os.SystemClock.elapsedRealtime()) return
         val submittedPhone = phone.value
@@ -151,7 +152,7 @@ class LoginViewModel @Inject constructor(
             try {
                 cloudRepo.sendSmsCode(submittedPhone)
                     .onSuccess {
-                        smsRetryAt.value = android.os.SystemClock.elapsedRealtime() + 60_000L
+                        smsRetryAt.value = android.os.SystemClock.elapsedRealtime() + resendMillis.coerceIn(10_000L, 600_000L)
                         smsNotice.value = "验证码已发送，请留意短信"
                     }
                     .onFailure { error.value = it.message ?: "验证码发送失败，请稍后重试" }
@@ -189,7 +190,10 @@ fun LoginScreen(
     val error by vm.error.collectAsState()
     val sendingSms by vm.sendingSms.collectAsState()
     // 默认使用短信验证码登录：未注册的手机号验证通过后由服务端自动注册。
-    var smsMode by rememberSaveable { mutableStateOf(true) }
+    // 后台关掉短信通道时默认落到账号密码登录，避免一进来就是不可用的表单。
+    val integrations = LocalAppConfig.current.integrations
+    val smsConfigured = integrations.sms || !integrations.managed
+    var smsMode by rememberSaveable { mutableStateOf(smsConfigured) }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val auth by vm.auth.collectAsStateWithLifecycle(initialValue = null)
@@ -213,8 +217,10 @@ fun LoginScreen(
         }
     }
 
-    // 一键登录：配置缺失时入口自动回落到短信登录，不会留下点不动的按钮。
-    val oneTapConfigured = com.yunshu.time.BuildConfig.UNI_VERIFY_CONFIGURED
+    // 一键登录：后台「集成配置」下发的能力位优先；老服务端不返回 integrations 时沿用编译期配置。
+    // 两种情况都不会留下点不动的按钮，配置缺失时入口直接不显示。
+    val oneTapConfigured = integrations.uniVerify || (!integrations.managed && com.yunshu.time.BuildConfig.UNI_VERIFY_CONFIGURED)
+    val campusConfigured = integrations.campus || (!integrations.managed && AppEnvironment.CAMPUS_AUTH_SUPPORTED)
     val openOneTap: () -> Unit = {
         if (!busy && vm.prepareCampusLogin()) {
             openingCampus = true
@@ -271,6 +277,7 @@ fun LoginScreen(
                 AccountCard(
                     vm = vm,
                     smsMode = smsMode,
+                    smsEnabled = smsConfigured,
                     onSmsModeChange = { smsMode = it },
                     name = name,
                     password = password,
@@ -310,13 +317,13 @@ fun LoginScreen(
                         onClick = { vm.error.value = ""; smsMode = true },
                         iconRes = R.drawable.login_entry_sms,
                         label = "短信",
-                        enabled = !busy
+                        enabled = !busy && smsConfigured
                     )
                     RoundEntry(
                         onClick = openCampusLogin,
                         iconRes = R.drawable.yunshu_campus_logo,
                         label = "云枢校园",
-                        enabled = !busy && AppEnvironment.CAMPUS_AUTH_SUPPORTED
+                        enabled = !busy && campusConfigured
                     )
                     RoundEntry(
                         onClick = { moreOpen = true },
@@ -342,7 +349,7 @@ fun LoginScreen(
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                SheetRow(
+                if (smsConfigured) SheetRow(
                     title = if (smsMode) "账号密码登录" else "短信验证码登录",
                     subtitle = "切换当前账号登录方式",
                     onClick = {
@@ -357,7 +364,7 @@ fun LoginScreen(
                         openOneTap()
                     })
                 }
-                if (AppEnvironment.CAMPUS_AUTH_SUPPORTED) {
+                if (campusConfigured) {
                     SheetRow(
                         title = "云枢校园 App 授权登录",
                         subtitle = "首次授权将创建晚风课表账号；已绑定则登录原账号。已有晚风账号请先登录，再到云同步与备份中绑定。",
@@ -409,6 +416,7 @@ private fun BrandTile() {
 private fun AccountCard(
     vm: LoginViewModel,
     smsMode: Boolean,
+    smsEnabled: Boolean,
     onSmsModeChange: (Boolean) -> Unit,
     name: String,
     password: String,
@@ -434,7 +442,8 @@ private fun AccountCard(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(
+            // 短信通道被后台关掉时，这里没有可切换的目标，直接隐藏切换入口。
+            if (smsEnabled) TextButton(
                 onClick = {
                     onSmsModeChange(!inspectorMode)
                     vm.error.value = ""

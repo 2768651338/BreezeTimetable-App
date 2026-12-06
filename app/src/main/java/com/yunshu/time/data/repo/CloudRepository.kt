@@ -182,6 +182,57 @@ class CloudRepository @Inject constructor(
         bound?.content == "true"
     }
 
+    // ---- 邮箱绑定 ----
+    // 服务端只回 verified/email 这类非密钥字段，客户端不需要缓存密码，绑完即用。
+
+    /** 邮箱绑定状态：未绑定时 email 为空串。 */
+    data class EmailBinding(val bound: Boolean, val email: String, val verified: Boolean)
+
+    suspend fun emailBindingStatus(): Result<EmailBinding> = networkResult {
+        val session = requireSession()
+        val body = api.accountEmail(session)
+        checkSession(session)
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+        val data = ApiEnvelope.data(body)
+        val bound = (data?.get("bound") as? JsonPrimitive)?.contentOrNull == "true"
+        val verified = (data?.get("verified") as? JsonPrimitive)?.contentOrNull == "true"
+        EmailBinding(bound = bound, email = (data?.get("email") as? JsonPrimitive)?.contentOrNull.orEmpty(), verified = verified)
+    }
+
+    suspend fun sendEmailCode(email: String): Result<Int> = networkResult {
+        val session = requireSession()
+        val body = api.accountEmailCode(normalizedEmail(email), session)
+        checkSession(session)
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body).ifBlank { "验证码发送失败，请稍后重试" } }
+        // 服务端下发重发间隔，客户端据此倒计时，改后台不用发版。
+        (ApiEnvelope.data(body)?.get("resendSeconds") as? JsonPrimitive)?.intOrNull ?: 60
+    }
+
+    suspend fun bindEmail(email: String, code: String): Result<Unit> = networkResult {
+        val session = requireSession()
+        require(code.matches(Regex("[0-9]{4,8}"))) { "请输入邮件中的验证码" }
+        val body = api.accountEmailBind(normalizedEmail(email), code, session)
+        checkSession(session)
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+    }
+
+    suspend fun unbindEmail(): Result<Unit> = networkResult {
+        val session = requireSession()
+        val body = api.accountEmailUnbind(session)
+        checkSession(session)
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+    }
+
+    /**
+     * 邮箱只做保守校验：真正的合法性由服务端确认，这里挡掉明显写错的输入，
+     * 避免用户对着一个必失败的表单等验证码。
+     */
+    internal fun normalizedEmail(email: String): String {
+        val value = email.trim().lowercase()
+        require(value.length in 6..320 && value.matches(Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"))) { "请输入有效邮箱地址" }
+        return value
+    }
+
     suspend fun bindCampusAuthorization(code: String, verifier: String, requestId: String): Result<Unit> = networkResult {
         val session = requireSession()
         val body = api.campusBindingConfirm(CAMPUS_CLIENT, CAMPUS_REDIRECT, code, verifier, requestId, session)

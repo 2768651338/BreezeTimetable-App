@@ -133,7 +133,7 @@ class UniVerifyActivity : ComponentActivity() {
         }
         privacy = text("").apply { movementMethod = LinkMovementMethod.getInstance(); setLinkTextColor(primary) }
         login = button("本机号码一键登录").apply { isEnabled = false }
-        text("授权后将使用本机号码登录云枢账号；未注册的号码将自动注册。", 13f)
+        text("授权后将使用本机号码登录账号；未注册的号码将自动注册。", 13f)
         status = text("正在连接认证服务…", 13f)
         retry = button("重新准备认证").apply { setOnClickListener { startAuthorization() } }
         button("返回使用其他登录方式").setOnClickListener { finish() }
@@ -224,7 +224,7 @@ class UniVerifyActivity : ComponentActivity() {
                 if (exchanging.compareAndSet(false, true)) lifecycleScope.launch {
                     try {
                         val token = JSONObject(response.msg).getJSONObject("data").getString("token")
-                        status.text = "正在确认云枢账号…"
+                        status.text = "正在确认账号…"
                         cloudRepository.loginWithUniVerify(token, response.gyuid).fold(
                             onSuccess = { finish() },
                             onFailure = { fail(it.message ?: "账号登录失败，请使用其他方式重试") }
