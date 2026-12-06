@@ -551,7 +551,6 @@ fun TimetableScreen(
                     options = listOf("上课", "考试"),
                     selectedIndex = if (state.settings.viewMode == "exam") 1 else 0,
                     showPressFeedback = false,
-                    icons = listOf(AppIcons.tabCourse, AppIcons.tabExam),
                     onSelect = { vm.setViewMode(if (it == 1) "exam" else "class") }
                 )
             }
