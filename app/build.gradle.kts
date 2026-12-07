@@ -42,6 +42,10 @@ android {
         manifestPlaceholders["GY_APP_ID"] = gyAppId
         manifestPlaceholders["GT_INSTALL_CHANNEL"] = "yunshu_time"
         buildConfigField("boolean", "UNI_VERIFY_CONFIGURED", gyAppId.isNotBlank().toString())
+        // 邮箱验证码登录依赖服务端新接口与其下发的 integrations.mail，两者同批上线。
+        // 老服务端既没有该接口也不会返回 integrations，这里必须留 false，
+        // 否则会在老服务端上暴露一个点了就失败的入口（鸿蒙端 AppEnvironment.MAIL_CONFIGURED 同为 false）。
+        buildConfigField("boolean", "MAIL_CONFIGURED", "false")
         buildConfigField("boolean", "GETUI_PUSH_CONFIGURED", getuiPushAppId.isNotBlank().toString())
         buildConfigField("String", "API_BASE_URL", JsonOutput.toJson("https://apitimetable.yuncampus.cn/"))
         testInstrumentationRunner = "com.yunshu.time.GetuiBindingInstrumentation"

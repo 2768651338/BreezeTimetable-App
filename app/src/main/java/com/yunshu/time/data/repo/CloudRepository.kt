@@ -167,6 +167,23 @@ class CloudRepository @Inject constructor(
         saveLoginResponse(api.univerifyLogin(accessToken, openId), "云枢账号")
     }
 
+    /**
+     * 邮箱验证码登录/注册（兜底入口：手机号收不到短信、或短信通道尚未配置时使用）。
+     *
+     * 与 [sendEmailCode]（登录后绑定邮箱）是两条链路：这里不需要会话，邮箱没注册过时
+     * 后端在同一个事务里建号并直接返回 token，所以一次调用就能进主界面。
+     */
+    suspend fun sendLoginEmailCode(email: String): Result<Int> = networkResult {
+        val body = api.sendEmailLoginCode(normalizedEmail(email))
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body).ifBlank { "验证码发送失败，请稍后重试" } }
+        (ApiEnvelope.data(body)?.get("resendSeconds") as? JsonPrimitive)?.intOrNull ?: 60
+    }
+
+    suspend fun loginWithEmailCode(email: String, code: String): Result<Unit> = networkResult {
+        require(code.matches(Regex("[0-9]{4,8}"))) { "请输入邮箱验证码" }
+        saveLoginResponse(api.emailLogin(normalizedEmail(email), code), "云枢账号")
+    }
+
     suspend fun loginWithCampusAuthorization(code: String, verifier: String, requestId: String): Result<Unit> = networkResult {
         val session = authStore.snapshot()
         saveLoginResponse(api.campusAuthorizationToken(CAMPUS_CLIENT, CAMPUS_REDIRECT, code, verifier, requestId), expectedSession = session)

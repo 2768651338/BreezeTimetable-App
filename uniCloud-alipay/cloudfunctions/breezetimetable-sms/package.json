@@ -1,0 +1,10 @@
+{
+  "name": "breezetimetable-sms",
+  "version": "1.0.0",
+  "description": "个推短信:uniCloud 短信服务发送(供自建 Java 后端经 URL 化调用)",
+  "main": "index.js",
+  "dependencies": {},
+  "extensions": {
+    "uni-cloud-sms": {}
+  }
+}

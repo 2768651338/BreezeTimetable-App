@@ -89,6 +89,9 @@ import javax.inject.Inject
 private val BrandBlue = Color(0xFF0A72F0)
 private val BrandBlueDeep = Color(0xFF0559C8)
 
+/** 协议未勾选时的提示文案；勾选后要能原样清掉，所以抽成常量。 */
+private const val CONSENT_ERROR = "请先阅读并同意用户协议和隐私政策"
+
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val cloudRepo: CloudRepository,
@@ -105,12 +108,18 @@ class LoginViewModel @Inject constructor(
     val sendingSms = MutableStateFlow(false)
     val smsRetryAt = MutableStateFlow(0L)
     val smsNotice = MutableStateFlow("")
+    // 邮箱验证码登录：与短信分开一套状态，两条链路的重发间隔与提示互不干扰。
+    val email = MutableStateFlow("")
+    val emailCode = MutableStateFlow("")
+    val sendingEmail = MutableStateFlow(false)
+    val emailRetryAt = MutableStateFlow(0L)
+    val emailNotice = MutableStateFlow("")
     val auth = authStore.authState
 
     fun prepareCampusLogin(): Boolean {
-        if (loading.value || sendingSms.value) return false
+        if (loading.value || sendingSms.value || sendingEmail.value) return false
         if (!agree.value) {
-            error.value = "请先阅读并同意用户协议和隐私政策"
+            error.value = CONSENT_ERROR
             return false
         }
         error.value = ""
@@ -118,7 +127,7 @@ class LoginViewModel @Inject constructor(
     }
 
     fun login() {
-        if (loading.value || sendingSms.value) return
+        if (loading.value || sendingSms.value || sendingEmail.value) return
         val submittedName = name.value.trim()
         val submittedPassword = password.value
         if (submittedName.isBlank() || submittedPassword.isEmpty()) {
@@ -126,7 +135,7 @@ class LoginViewModel @Inject constructor(
             return
         }
         if (!agree.value) {
-            error.value = "请先阅读并同意用户协议和隐私政策"
+            error.value = CONSENT_ERROR
             return
         }
         if (!loading.compareAndSet(false, true)) return
@@ -176,6 +185,48 @@ class LoginViewModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * 发送邮箱登录验证码。
+     *
+     * 邮箱未注册时服务端会在验证通过后直接建号，所以这里不区分「注册」与「登录」，
+     * 文案统一说「登录或注册」，避免用户以为必须先注册。
+     */
+    fun sendEmailLogin(resendMillis: Long = 60_000L) {
+        if (!prepareCampusLogin() || sendingEmail.value) return
+        if (emailRetryAt.value > android.os.SystemClock.elapsedRealtime()) return
+        val submittedEmail = email.value
+        if (!sendingEmail.compareAndSet(false, true)) return
+        emailNotice.value = ""
+        viewModelScope.launch {
+            try {
+                cloudRepo.sendLoginEmailCode(submittedEmail)
+                    .onSuccess { serverSeconds ->
+                        emailRetryAt.value = android.os.SystemClock.elapsedRealtime() +
+                            (serverSeconds * 1_000L).coerceIn(10_000L, 600_000L)
+                        emailNotice.value = "验证码已发送，请查收邮件"
+                    }
+                    .onFailure { error.value = it.message ?: "验证码发送失败，请稍后重试" }
+            } finally {
+                sendingEmail.value = false
+            }
+        }
+    }
+
+    fun loginWithEmail() {
+        if (!prepareCampusLogin()) return
+        val submittedEmail = email.value
+        val submittedCode = emailCode.value.trim()
+        if (!loading.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                cloudRepo.loginWithEmailCode(submittedEmail, submittedCode)
+                    .onFailure { error.value = it.message ?: "登录失败，请稍后重试" }
+            } finally {
+                loading.value = false
+            }
+        }
+    }
 }
 
 @Composable
@@ -189,19 +240,44 @@ fun LoginScreen(
     val loading by vm.loading.collectAsState()
     val error by vm.error.collectAsState()
     val sendingSms by vm.sendingSms.collectAsState()
+    val sendingEmail by vm.sendingEmail.collectAsState()
     // 默认使用短信验证码登录：未注册的手机号验证通过后由服务端自动注册。
     // 后台关掉短信通道时默认落到账号密码登录，避免一进来就是不可用的表单。
+    // 短信和邮箱都不可用时，「更多」里也不会留下点不动的入口。
     val integrations = LocalAppConfig.current.integrations
     val smsConfigured = integrations.sms || !integrations.managed
-    var smsMode by rememberSaveable { mutableStateOf(smsConfigured) }
+    // 邮箱兜底：邮件通道配好就开放，没配就走编译期能力位，两者都没有则整条链路隐藏。
+    val emailConfigured = integrations.mail || (!integrations.managed && com.yunshu.time.BuildConfig.MAIL_CONFIGURED)
+    // 默认优先短信（未注册手机号验证后自动建号，路径最短）；
+    // 短信不可用时落到邮箱，两者都没配才退回账号密码。
+    var mode by rememberSaveable {
+        mutableStateOf(
+            when {
+                smsConfigured -> LoginMode.SMS
+                emailConfigured -> LoginMode.EMAIL
+                else -> LoginMode.ACCOUNT
+            }
+        )
+    }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val auth by vm.auth.collectAsStateWithLifecycle(initialValue = null)
     val lifecycleOwner = LocalLifecycleOwner.current
     var openingCampus by rememberSaveable { mutableStateOf(false) }
     val dark = LocalGlassDark.current
-    val busy = loading || openingCampus || sendingSms
+    val busy = loading || openingCampus || sendingSms || sendingEmail
     val weight = FontWeight(if (dark) 440 else 500)
+
+    // 短信通道被后台关掉、但用户之前停在短信页时，退回到下一个可用方式，
+    // 否则会停在发送按钮永远灰着的表单上。
+    LaunchedEffect(smsConfigured, emailConfigured) {
+        if (mode == LoginMode.SMS && !smsConfigured) {
+            mode = if (emailConfigured) LoginMode.EMAIL else LoginMode.ACCOUNT
+        }
+        if (mode == LoginMode.EMAIL && !emailConfigured) {
+            mode = if (smsConfigured) LoginMode.SMS else LoginMode.ACCOUNT
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -276,9 +352,10 @@ fun LoginScreen(
                 Spacer(Modifier.height(24.dp))
                 AccountCard(
                     vm = vm,
-                    smsMode = smsMode,
+                    mode = mode,
+                    onModeChange = { mode = it },
                     smsEnabled = smsConfigured,
-                    onSmsModeChange = { smsMode = it },
+                    emailEnabled = emailConfigured,
                     name = name,
                     password = password,
                     agree = agree,
@@ -314,7 +391,7 @@ fun LoginScreen(
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     RoundEntry(
-                        onClick = { vm.error.value = ""; smsMode = true },
+                        onClick = { vm.error.value = ""; mode = LoginMode.SMS },
                         iconRes = R.drawable.login_entry_sms,
                         label = "短信",
                         enabled = !busy && smsConfigured
@@ -350,10 +427,23 @@ fun LoginScreen(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 if (smsConfigured) SheetRow(
-                    title = if (smsMode) "账号密码登录" else "短信验证码登录",
+                    title = if (mode == LoginMode.SMS) "账号密码登录" else "短信验证码登录",
                     subtitle = "切换当前账号登录方式",
                     onClick = {
-                        smsMode = !smsMode
+                        mode = if (mode == LoginMode.SMS) LoginMode.ACCOUNT else LoginMode.SMS
+                        vm.error.value = ""
+                        moreOpen = false
+                    }
+                )
+                if (emailConfigured) SheetRow(
+                    title = if (mode == LoginMode.EMAIL) "账号密码登录" else "邮箱验证码登录",
+                    subtitle = if (mode == LoginMode.EMAIL) {
+                        "切换当前账号登录方式"
+                    } else {
+                        "手机号收不到短信时用它兜底；邮箱未注册会在验证后自动建号"
+                    },
+                    onClick = {
+                        mode = if (mode == LoginMode.EMAIL) LoginMode.ACCOUNT else LoginMode.EMAIL
                         vm.error.value = ""
                         moreOpen = false
                     }
@@ -411,13 +501,20 @@ private fun BrandTile() {
     }
 }
 
-/** 账号密码 / 短信验证码表单卡片。 */
+/**
+ * 登录方式。用枚举而不是布尔：短信、邮箱、账号密码是三条并列链路，
+ * 布尔只能表达「是不是短信」，加第三种方式时会退化成互相覆盖的 if 嵌套。
+ */
+private enum class LoginMode { ACCOUNT, SMS, EMAIL }
+
+/** 账号密码 / 短信验证码 / 邮箱验证码表单卡片。 */
 @Composable
 private fun AccountCard(
     vm: LoginViewModel,
-    smsMode: Boolean,
+    mode: LoginMode,
+    onModeChange: (LoginMode) -> Unit,
     smsEnabled: Boolean,
-    onSmsModeChange: (Boolean) -> Unit,
+    emailEnabled: Boolean,
     name: String,
     password: String,
     agree: Boolean,
@@ -426,7 +523,6 @@ private fun AccountCard(
     busy: Boolean,
     weight: FontWeight
 ) {
-    val inspectorMode = smsMode
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -436,7 +532,11 @@ private fun AccountCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (inspectorMode) "短信验证码登录" else "账号密码登录",
+                when (mode) {
+                    LoginMode.SMS -> "短信验证码登录"
+                    LoginMode.EMAIL -> "邮箱验证码登录"
+                    LoginMode.ACCOUNT -> "账号密码登录"
+                },
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -445,44 +545,54 @@ private fun AccountCard(
             // 短信通道被后台关掉时，这里没有可切换的目标，直接隐藏切换入口。
             if (smsEnabled) TextButton(
                 onClick = {
-                    onSmsModeChange(!inspectorMode)
+                    onModeChange(if (mode == LoginMode.SMS) LoginMode.ACCOUNT else LoginMode.SMS)
                     vm.error.value = ""
                 },
                 enabled = !busy
             ) {
                 Text(
-                    if (inspectorMode) "密码登录" else "短信登录",
+                    if (mode == LoginMode.SMS) "密码登录" else "短信登录",
                     fontSize = 12.sp,
                     fontWeight = weight
                 )
             }
         }
-        if (inspectorMode) {
-            SmsLoginInputs(vm, busy = busy)
-        } else {
-            GlassTextField(
-                value = name,
-                onValueChange = { vm.name.value = it },
-                label = { Text("晚风课表用户名") },
-                singleLine = true,
-                enabled = !busy,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth()
-            )
-            GlassTextField(
-                value = password,
-                onValueChange = { vm.password.value = it },
-                label = { Text("密码") },
-                singleLine = true,
-                enabled = !busy,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { vm.login() }),
-                modifier = Modifier.fillMaxWidth()
-            )
+        when (mode) {
+            LoginMode.SMS -> SmsLoginInputs(vm, busy = busy)
+            LoginMode.EMAIL -> EmailLoginInputs(vm, busy = busy)
+            LoginMode.ACCOUNT -> {
+                GlassTextField(
+                    value = name,
+                    onValueChange = { vm.name.value = it },
+                    label = { Text("晚风课表用户名") },
+                    singleLine = true,
+                    enabled = !busy,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                GlassTextField(
+                    value = password,
+                    onValueChange = { vm.password.value = it },
+                    label = { Text("密码") },
+                    singleLine = true,
+                    enabled = !busy,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { vm.login() }),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = agree, onCheckedChange = { vm.agree.value = it }, enabled = !busy)
+            Checkbox(
+                checked = agree,
+                // 勾上即视为已回应那条红字提示，否则提示会一直挂着，像没生效。
+                onCheckedChange = {
+                    vm.agree.value = it
+                    if (it && vm.error.value == CONSENT_ERROR) vm.error.value = ""
+                },
+                enabled = !busy
+            )
             LegalConsentLabel(
                 fontSize = 12.sp,
                 weight = weight,
@@ -493,7 +603,13 @@ private fun AccountCard(
             Text(error, fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
         }
         GlassButton(
-            onClick = { if (inspectorMode) vm.loginWithSms() else vm.login() },
+            onClick = {
+                when (mode) {
+                    LoginMode.SMS -> vm.loginWithSms()
+                    LoginMode.EMAIL -> vm.loginWithEmail()
+                    LoginMode.ACCOUNT -> vm.login()
+                }
+            },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = AppShapes.pill,
@@ -508,6 +624,16 @@ private fun AccountCard(
                 )
             } else {
                 Text("登 录", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        // 邮箱是兜底通道：短信打开时在卡片底部留一句直达入口，省得进「更多」里找。
+        if (emailEnabled && mode != LoginMode.EMAIL) {
+            TextButton(
+                onClick = { onModeChange(LoginMode.EMAIL); vm.error.value = "" },
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("收不到短信？用邮箱验证码登录", fontSize = 12.sp, fontWeight = weight)
             }
         }
     }

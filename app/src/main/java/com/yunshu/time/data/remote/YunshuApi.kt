@@ -41,6 +41,16 @@ interface YunshuApi {
         @Field("client_id") client: String = "yunshu_time_android",
         @Field("app") app: String = "timetable"): JsonObject
 
+    // 邮箱验证码登录/注册：手机号拿不到或短信通道没配时的兜底入口。
+    // 邮箱未注册时后端直接建号，因此这两条是公开接口，不带会话。
+    @FormUrlEncoded
+    @POST("typechoUsers/email/code")
+    suspend fun sendEmailLoginCode(@Field("email") email: String): JsonObject
+
+    @FormUrlEncoded
+    @POST("typechoUsers/emailLogin")
+    suspend fun emailLogin(@Field("email") email: String, @Field("code") code: String): JsonObject
+
     @FormUrlEncoded
     @POST("typechoUsers/signOut")
     suspend fun signOut(

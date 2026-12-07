@@ -1,0 +1,10 @@
+{
+  "name": "univerify-login",
+  "version": "1.0.0",
+  "description": "一键登录:access_token 换取手机号(供自建后端经 URL 化调用)",
+  "main": "index.js",
+  "dependencies": {},
+  "extensions": {
+    "uni-cloud-verify": {}
+  }
+}
