@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -645,15 +646,38 @@ class CloudRepository @Inject constructor(
         check(content.isNotBlank()) { "课表内容为空，请打开当前学期课表后重试" }
         // 与服务端同一口径：按 UTF-8 字节判断，而不是字符数。
         check(content.toByteArray(Charsets.UTF_8).size <= 1024 * 1024) { "课表内容超过上限，请仅打开当前学期课表后重试" }
-        val token = authStore.snapshot().token
-        check(token.isNotBlank()) { "请先登录" }
-        val body = api.parseEduAi(token, content, maxWeek.toString(), sectionCount.toString())
+        val session = authStore.snapshot()
+        check(session.token.isNotBlank()) { "请先登录" }
+        val body = api.parseEduAi(session, content, maxWeek.toString(), sectionCount.toString(), "1")
+        checkSession(session)
         check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
-        val data = ApiEnvelope.data(body)
-        val coursesJson = (data?.get("courses") as? JsonArray)
+        val initial = ApiEnvelope.data(body) ?: error("AI 解析响应异常，请稍后重试")
+        val data = if (initial["status"]?.jsonPrimitive?.contentOrNull == "processing") {
+            val jobId = initial["jobId"]?.jsonPrimitive?.contentOrNull
+            check(jobId != null && jobId.matches(Regex("[0-9a-f-]{36}"))) { "AI 解析任务编号无效，请稍后重试" }
+            withTimeoutOrNull(135_000L) { awaitEduAiResult(session, jobId) }
+                ?: error("等待 AI 解析结果超时，未导入课程，请稍后重试")
+        } else initial
+        val coursesJson = (data["courses"] as? JsonArray)
             ?: throw IllegalStateException("AI 解析结果缺少课程数组，本批未导入")
         val notices = (data["notices"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
         EduAiResult(cloudPayload.parseEduCourses(coursesJson.toString()), notices)
+    }
+
+    private suspend fun awaitEduAiResult(session: AuthState, jobId: String): JsonObject {
+        while (true) {
+            delay(2_000L)
+            checkSession(session)
+            val body = api.eduAiResult(session, jobId)
+            checkSession(session)
+            check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+            val data = ApiEnvelope.data(body) ?: error("AI 解析响应异常，请稍后重试")
+            when (data["status"]?.jsonPrimitive?.contentOrNull) {
+                "completed" -> return data
+                "processing" -> continue
+                else -> error("AI 解析任务状态异常，请稍后重试")
+            }
+        }
     }
 
     suspend fun aiSuggest(scene: String, context: String): Result<String> = networkResult {

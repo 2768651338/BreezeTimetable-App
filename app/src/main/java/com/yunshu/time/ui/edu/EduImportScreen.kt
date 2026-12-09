@@ -3,6 +3,7 @@ package com.yunshu.time.ui.edu
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.http.SslError
+import android.util.Log
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.Toast
@@ -23,6 +24,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -74,7 +77,10 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import java.net.URI
 import java.util.Base64
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -101,10 +107,11 @@ private const val EDU_NAVIGATION_CANCELLED = "页面已跳转，导入等待已�
 
 private enum class EduImportPhase { IDLE, COLLECTING, PARSING, IMPORTING }
 
-private fun collectEduJs(attempt: Long, ai: Boolean, guatCollector: String?): String = """
+private fun collectEduJs(attempt: Long, ai: Boolean, guatCollector: String?, linkCollector: String): String = """
     (function() {
         try {
-            delete window.__yunshuChunks;            var documents = [];
+            delete window.__yunshuChunks;
+            var documents = [];
             var inaccessibleFrame = false;
             function isElementVisible(element) {
                 if (!element || !element.isConnected || element.getClientRects().length === 0) return false;
@@ -157,6 +164,7 @@ private fun collectEduJs(attempt: Long, ai: Boolean, guatCollector: String?): St
             documents.sort(function(a, b) { return documentPriority(b) - documentPriority(a); });
 
             ${guatCollector.orEmpty()}
+            $linkCollector
             var html;
             if (${guatCollector != null}) {
                 var guat = collectGuatTimetable(documents, isTableVisible);
@@ -237,6 +245,10 @@ private fun collectEduJs(attempt: Long, ai: Boolean, guatCollector: String?): St
                     }
                 }
             } else if ($ai) {
+                if (typeof findTimetableLinks === 'function') {
+                    var links = findTimetableLinks(documents, isElementVisible);
+                    if (links.length) return 'LINKS:' + JSON.stringify(links);
+                }
                 var readable = documents.filter(function(doc) { return doc.body && doc.body.innerText.trim(); });
                 readable.sort(function(a, b) { return b.body.innerText.length - a.body.innerText.length; });
                 if (!readable.length) return 'NONE';
@@ -299,7 +311,27 @@ private suspend fun WebView.evaluateEduString(script: String): String = withTime
     }
 }
 
-private data class CollectedEduPage(val content: String, val notices: List<String> = emptyList())
+private data class EduPageLink(val url: String, val label: String, val host: String)
+
+private sealed interface EduCapture {
+    data class Page(val content: String, val notices: List<String>) : EduCapture
+    data class Links(val items: List<EduPageLink>) : EduCapture
+}
+
+private fun readTimetableLinks(payload: String): List<EduPageLink> {
+    val entries = Json.parseToJsonElement(payload) as? JsonArray ?: return emptyList()
+    return entries.take(8).mapNotNull { entry ->
+        val fields = entry as? JsonObject ?: return@mapNotNull null
+        val target = (fields["url"] as? JsonPrimitive)?.contentOrNull
+            ?.takeIf { it.length <= 2048 } ?: return@mapNotNull null
+        val uri = runCatching { URI(target) }.getOrNull() ?: return@mapNotNull null
+        val host = uri.host ?: return@mapNotNull null
+        if (uri.scheme != "https" || uri.rawUserInfo != null) return@mapNotNull null
+        val label = (fields["label"] as? JsonPrimitive)?.contentOrNull
+            ?.take(80)?.ifBlank { "课表页面" } ?: "课表页面"
+        EduPageLink(target, label, host)
+    }.distinctBy { it.url }
+}
 
 /** 一次解析的完整结果：课程 + 状态文案 + 需要用户注意的提示。 */
 private data class EduParseOutcome(val courses: List<Course>, val message: String, val notices: List<String>)
@@ -309,9 +341,15 @@ private suspend fun collectEduHtml(
     attempt: Long,
     ai: Boolean,
     guatCollector: String?,
+    linkCollector: String,
     onProgress: (received: Int, total: Int) -> Unit
-): CollectedEduPage {
-    val ready = view.evaluateEduString(collectEduJs(attempt, ai, guatCollector))
+): EduCapture {
+    val ready = view.evaluateEduString(collectEduJs(attempt, ai, guatCollector, linkCollector))
+    if (ai && ready.startsWith("LINKS:")) {
+        val links = readTimetableLinks(ready.removePrefix("LINKS:")).filter { it.url != view.url }
+        check(links.isNotEmpty()) { "未找到可打开的课表链接，请进入当前学期课表后重试" }
+        return EduCapture.Links(links)
+    }
     when (ready) {
         "LOGIN_PAGE" -> error("请先登录教务系统，进入当前学期课表后再解析")
         "AI_TOO_LARGE" -> error("课表内容超过 AI 解析上限，请仅打开当前学期课表后重试")
@@ -358,7 +396,7 @@ private suspend fun collectEduHtml(
             val payload = Json.parseToJsonElement(html) as? JsonObject ?: error("课表采集结果格式异常")
             (payload["notices"] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
         } else emptyList()
-        CollectedEduPage(html, notices)
+        EduCapture.Page(html, notices)
     }
 }
 
@@ -396,6 +434,9 @@ internal fun EduBrowserScreen(
     var pendingCourses by remember { mutableStateOf<List<Course>?>(null) }
     var pendingNotices by remember { mutableStateOf<List<String>>(emptyList()) }
     var pendingImportError by remember { mutableStateOf<String?>(null) }
+    var pendingLinks by remember { mutableStateOf<List<EduPageLink>>(emptyList()) }
+    var linkSourceUrl by remember { mutableStateOf<String?>(null) }
+    var skipLinkSearch by remember { mutableStateOf(false) }
     // 等待超时不会取消 VM 中已经提交的保存；真实结果返回前禁止再次提交。
     var importRequestId by remember { mutableStateOf<Long?>(null) }
 
@@ -416,7 +457,31 @@ internal fun EduBrowserScreen(
         if (!importing) cancelOperation()
         loading = false
         pageFailed = true
+        pendingLinks = emptyList()
+        linkSourceUrl = null
         if (!importing) status = message
+    }
+
+    fun openTimetableLink(link: EduPageLink) {
+        val view = webView ?: return
+        if (!screenActive || loading || phase != EduImportPhase.IDLE || linkSourceUrl != view.url) return
+        pendingLinks = emptyList()
+        linkSourceUrl = null
+        loading = true
+        status = "正在打开课表页面…"
+        try {
+            view.loadUrl(link.url)
+            Log.i("EduImportWeb", "Opened selected timetable link")
+        } catch (_: Exception) {
+            Log.w("EduImportWeb", "Unable to open selected timetable link")
+            failPage("无法打开课表页面，请返回教务入口后重试")
+        }
+    }
+
+    fun dismissTimetableLinks() {
+        pendingLinks = emptyList()
+        linkSourceUrl = null
+        status = readyStatus
     }
 
     fun releaseBrowser(view: WebView) {
@@ -554,7 +619,7 @@ internal fun EduBrowserScreen(
     }
 
     PageBackground(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).liquidGlass().height(52.dp).padding(horizontal = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -601,6 +666,9 @@ internal fun EduBrowserScreen(
                             return@Button
                         }
                         val view = webView ?: return@Button
+                        val searchLinks = ai && !skipLinkSearch
+                        skipLinkSearch = false
+                        val sourceUrl = view.url
                         operationId++
                         val attempt = operationId
                         phase = EduImportPhase.COLLECTING
@@ -615,7 +683,12 @@ internal fun EduBrowserScreen(
                                             context.assets.open("edu/guat.js").bufferedReader().use { it.readText() }
                                         }
                                     } else null
-                                    collectEduHtml(view, attempt, ai, guatCollector) { countReceived, countTotal ->
+                                    val linkCollector = if (searchLinks) {
+                                        withContext(Dispatchers.IO) {
+                                            context.assets.open("edu/timetable-links.js").bufferedReader().use { it.readText() }
+                                        }
+                                    } else ""
+                                    collectEduHtml(view, attempt, ai, guatCollector, linkCollector) { countReceived, countTotal ->
                                         if (screenActive && operationId == attempt) {
                                             received = countReceived
                                             total = countTotal
@@ -623,6 +696,15 @@ internal fun EduBrowserScreen(
                                     }
                                 }
                                 currentCoroutineContext().ensureActive()
+                                check(view.url == sourceUrl) { "页面已跳转，请在课表查询页重新解析" }
+                                if (collected is EduCapture.Links) {
+                                    linkSourceUrl = sourceUrl
+                                    pendingLinks = collected.items
+                                    status = "请选择要打开的课表页面"
+                                    Log.i("EduImportWeb", "Found ${collected.items.size} timetable links")
+                                    return@launch
+                                }
+                                check(collected is EduCapture.Page)
                                 phase = EduImportPhase.PARSING
                                 status = if (ai) "AI 正在解析课表…" else "正在解析课表…"
                                 val parsed = withTimeout(if (ai) EDU_AI_PARSE_TIMEOUT_MS else EDU_PARSE_TIMEOUT_MS) {
@@ -634,6 +716,7 @@ internal fun EduBrowserScreen(
                                         }
                                     }
                                 }
+                                check(view.url == sourceUrl) { "页面已跳转，请在课表查询页重新解析" }
                                 val courses = parsed.courses
                                 val message = parsed.message
                                 status = message.ifBlank { "未解析到课程，请确认当前页面包含课表" }
@@ -745,6 +828,7 @@ internal fun EduBrowserScreen(
                     val container = FrameLayout(ctx)
                     var candidate: WebView? = null
                     try {
+                        val loginLayout = ctx.assets.open("edu/qz-login-layout.js").bufferedReader().use { it.readText() }
                         val view = WebView(ctx)
                         candidate = view
                         view.apply {
@@ -752,16 +836,27 @@ internal fun EduBrowserScreen(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT
                             )
-                            settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = true
-                            settings.userAgentString = EduSchools.DESKTOP_UA
-                            settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                            settings.apply {
+                                javaScriptEnabled = true
+                                domStorageEnabled = true
+                                userAgentString = EduSchools.DESKTOP_UA
+                                // Keep wide desktop layouts and fit them on first load, without disabling pinch zoom.
+                                useWideViewPort = true
+                                loadWithOverviewMode = true
+                                setSupportZoom(true)
+                                builtInZoomControls = true
+                                displayZoomControls = false
+                                mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                            }
                             webViewClient = object : WebViewClient() {
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                     if (!screenActive || view !== webView) return
                                     val importing = phase == EduImportPhase.IMPORTING
                                     val interrupted = phase == EduImportPhase.COLLECTING || phase == EduImportPhase.PARSING
                                     if (!importing) cancelOperation()
+                                    pendingLinks = emptyList()
+                                    linkSourceUrl = null
+                                    skipLinkSearch = false
                                     loading = true
                                     pageFailed = false
                                     if (!importing && pendingCourses == null) {
@@ -770,7 +865,8 @@ internal fun EduBrowserScreen(
                                 }
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
-                                    if (!screenActive || view !== webView || url != view?.url) return
+                                    if (!screenActive || view == null || view !== webView || url != view.url) return
+                                    if (!pageFailed) view.evaluateJavascript(loginLayout, null)
                                     loading = false
                                     if (!pageFailed && pendingCourses == null && phase == EduImportPhase.IDLE && status != EDU_NAVIGATION_CANCELLED) status = readyStatus
                                 }
@@ -805,6 +901,7 @@ internal fun EduBrowserScreen(
                         }
                         container.addView(view)
                         webView = view
+                        Log.i("EduImportWeb", "Desktop viewport and pinch zoom configured")
                         view.loadUrl(entryUrl)
                     } catch (_: Exception) {
                         failInitialization(candidate)
@@ -821,6 +918,39 @@ internal fun EduBrowserScreen(
                 }
             )
         }
+    }
+
+    if (pendingLinks.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = ::dismissTimetableLinks,
+            title = { Text("打开课表页面") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("选择当前学期的课表页面，打开后再点击「AI 解析课表」。")
+                    pendingLinks.forEach { link ->
+                        androidx.compose.material3.TextButton(
+                            onClick = { openTimetableLink(link) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Text(link.label, maxLines = 2)
+                                Text(link.host, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    dismissTimetableLinks()
+                    skipLinkSearch = true
+                    status = "可再次点击「AI 解析课表」识别当前页"
+                }) { Text("识别当前页") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = ::dismissTimetableLinks) { Text("取消") }
+            }
+        )
     }
 
     pendingCourses?.let { courses ->

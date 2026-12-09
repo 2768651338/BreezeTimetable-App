@@ -176,10 +176,17 @@ interface YunshuApi {
     @FormUrlEncoded
     @POST("timetable/parseEduAi")
     suspend fun parseEduAi(
-        @Field("token") token: String,
+        @Tag session: AuthState,
         @Field("content") content: String,
         @Field("maxWeek") maxWeek: String,
-        @Field("sectionCount") sectionCount: String
+        @Field("sectionCount") sectionCount: String,
+        @Field("async") async: String
+    ): JsonObject
+
+    @GET("timetable/eduAiResult")
+    suspend fun eduAiResult(
+        @Tag session: AuthState,
+        @Query("jobId") jobId: String
     ): JsonObject
 
     /** 探测 AI 解析能力与上限；未配置时 enabled=false。 */
