@@ -51,6 +51,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -260,7 +263,7 @@ private fun collectEduJs(attempt: Long, ai: Boolean, guatCollector: String?, lin
             if ($ai) {
                 Array.from(clone.querySelectorAll('*')).concat([clone]).forEach(function(element) {
                     Array.from(element.attributes).forEach(function(attribute) {
-                        if (['rowspan', 'colspan', 'class', 'id', 'title'].indexOf(attribute.name) < 0) element.removeAttribute(attribute.name);
+                        if (['rowspan', 'colspan', 'class'].indexOf(attribute.name) < 0) element.removeAttribute(attribute.name);
                     });
                 });
             }
@@ -413,7 +416,9 @@ internal fun EduBrowserScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val ai = method == EduImportMethod.AI
-    val readyStatus = if (ai) "登录后进入当前学期课表，再点击「AI 解析课表」"
+    val timetableUrl = if (ai) null else school?.timetableUrl
+    val readyStatus = if (ai) "用学校账号登录教务系统，打开当前学期课表后再点击「AI 解析课表」"
+        else if (timetableUrl != null) "手动进入学期课表，再点「直达课表页」"
         else if (school?.id == "guat") "登录后进入「教学安排 → 个人课表 → 二维表」，再解析"
         else EDU_READY_STATUS
     val timetableState by vm.uiState.collectAsState()
@@ -478,6 +483,22 @@ internal fun EduBrowserScreen(
         }
     }
 
+    fun openSchoolTimetable() {
+        val target = timetableUrl ?: return
+        val view = webView ?: return
+        if (!screenActive || loading || pageFailed || resettingSession || pendingCourses != null ||
+            phase != EduImportPhase.IDLE || importRequestId != null) return
+        loading = true
+        status = "正在打开课表页面…"
+        try {
+            view.loadUrl(target)
+            Log.i("EduImportWeb", "Requested direct timetable page for ${school?.id}")
+        } catch (_: Exception) {
+            Log.w("EduImportWeb", "Unable to open direct timetable page for ${school?.id}")
+            failPage("无法打开课表页面，请重新加载后重试")
+        }
+    }
+
     fun dismissTimetableLinks() {
         pendingLinks = emptyList()
         linkSourceUrl = null
@@ -521,9 +542,12 @@ internal fun EduBrowserScreen(
         status = if (importRequestId != null) "已停止等待，请检查课表导入结果" else "已取消导入确认"
     }
 
+    var previewSessionToken by remember { mutableStateOf<String?>(null) }
+
     fun confirmImport(replace: Boolean) {
         if (phase != EduImportPhase.IDLE || importRequestId != null || timetableState.loading) return
         val courses = pendingCourses?.takeIf { it.isNotEmpty() } ?: return
+        val expectedToken = previewSessionToken
         operationId++
         val attempt = operationId
         phase = EduImportPhase.IMPORTING
@@ -531,11 +555,16 @@ internal fun EduBrowserScreen(
         status = if (replace) "正在覆盖课程…" else "正在合并课程…"
         operationJob = scope.launch {
             try {
+                if (expectedToken != null && expectedToken != vm.eduImportSessionToken()) {
+                    pendingCourses = null
+                    status = "登录状态已变化，请重新解析后确认"
+                    return@launch
+                }
                 val result = withTimeout(EDU_IMPORT_TIMEOUT_MS) {
                     suspendCancellableCoroutine<Result<Int>> { continuation ->
                         importRequestId = attempt
                         try {
-                            vm.importEduCourses(courses, replace = replace, onResult = { result ->
+                            vm.importEduCourses(courses, replace = replace, expectedToken = expectedToken, onResult = { result ->
                                 if (screenActive && importRequestId == attempt) importRequestId = null
                                 if (continuation.isActive) continuation.resume(result)
                             })
@@ -630,11 +659,14 @@ internal fun EduBrowserScreen(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(if (ai) "AI 智能解析" else "适配导入 · ${school?.name.orEmpty()}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                     Text(
-                        if (phase == EduImportPhase.COLLECTING && total > 0) "采集中 $received/$total…" else status,
-                        fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
+                        status,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (phase == EduImportPhase.COLLECTING && total > 0) {
+                        Text("采集中 $received/$total…", style = MaterialTheme.typography.bodySmall)
+                    }
                 }
                 Button(
                     onClick = {
@@ -707,6 +739,7 @@ internal fun EduBrowserScreen(
                                 check(collected is EduCapture.Page)
                                 phase = EduImportPhase.PARSING
                                 status = if (ai) "AI 正在解析课表…" else "正在解析课表…"
+                                val sessionToken = if (ai || school?.id != "guat") vm.eduImportSessionToken() else null
                                 val parsed = withTimeout(if (ai) EDU_AI_PARSE_TIMEOUT_MS else EDU_PARSE_TIMEOUT_MS) {
                                     suspendCancellableCoroutine<EduParseOutcome> { continuation ->
                                         vm.parseEduHtmlCompat(collected.content, ai, school?.id) { courses, message, notices ->
@@ -717,6 +750,7 @@ internal fun EduBrowserScreen(
                                     }
                                 }
                                 check(view.url == sourceUrl) { "页面已跳转，请在课表查询页重新解析" }
+                                check(sessionToken == null || sessionToken == vm.eduImportSessionToken()) { "登录状态已变化，请重新解析" }
                                 val courses = parsed.courses
                                 val message = parsed.message
                                 status = message.ifBlank { "未解析到课程，请确认当前页面包含课表" }
@@ -728,6 +762,7 @@ internal fun EduBrowserScreen(
                                 }
                                 currentCoroutineContext().ensureActive()
                                 pendingCourses = courses.toList()
+                                previewSessionToken = sessionToken
                                 // 采集阶段与解析阶段的提示合并展示，任一都不能静默丢弃。
                                 pendingNotices = (collected.notices + parsed.notices).distinct()
                                 pendingImportError = null
@@ -773,6 +808,52 @@ internal fun EduBrowserScreen(
                 }
             }
 
+            if (ai && pendingCourses == null) {
+                OutlinedButton(
+                    onClick = {
+                        phase = EduImportPhase.PARSING
+                        status = "正在查看上次 AI 解析…"
+                        val attempt = ++operationId
+                        operationJob = scope.launch {
+                            try {
+                                val sessionToken = vm.eduImportSessionToken()
+                                val result = vm.resumeEduAi()
+                                if (screenActive && operationId == attempt) {
+                                    if (sessionToken != vm.eduImportSessionToken()) {
+                                        status = "登录状态已变化，请重新解析"
+                                        return@launch
+                                    }
+                                    result.onSuccess {
+                                        if (it.courses.isNotEmpty()) {
+                                            pendingCourses = it.courses
+                                            previewSessionToken = sessionToken
+                                            pendingNotices = it.notices
+                                            pendingImportError = null
+                                        }
+                                        status = if (it.courses.isEmpty()) "上次解析没有有效课程" else "请确认导入方式"
+                                    }.onFailure { status = it.message ?: "无法查看上次解析，请重试" }
+                                }
+                            } finally {
+                                if (screenActive && operationId == attempt) {
+                                    phase = EduImportPhase.IDLE
+                                    operationJob = null
+                                }
+                            }
+                        }
+                    },
+                    enabled = phase == EduImportPhase.IDLE && !resettingSession && importRequestId == null,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) { Text("查看上次 AI 解析", fontSize = 13.sp) }
+            }
+
+            if (timetableUrl != null && !initializationFailed && !rendererGone && pendingCourses == null) {
+                OutlinedButton(
+                    onClick = ::openSchoolTimetable,
+                    enabled = webView != null && !loading && !pageFailed && !resettingSession &&
+                        phase == EduImportPhase.IDLE && importRequestId == null,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                ) { Text("直达课表页", fontSize = 13.sp) }
+            }
             if (pageFailed && !initializationFailed && !rendererGone && webView != null) {
                 androidx.compose.material3.TextButton(
                     enabled = !loading && !resettingSession,
@@ -868,12 +949,14 @@ internal fun EduBrowserScreen(
                                     if (!screenActive || view == null || view !== webView || url != view.url) return
                                     if (!pageFailed) view.evaluateJavascript(loginLayout, null)
                                     loading = false
-                                    if (!pageFailed && pendingCourses == null && phase == EduImportPhase.IDLE && status != EDU_NAVIGATION_CANCELLED) status = readyStatus
+                                    if (!pageFailed && pendingCourses == null && phase == EduImportPhase.IDLE && status != EDU_NAVIGATION_CANCELLED) {
+                                        status = if (timetableUrl != null && url == timetableUrl) "课表显示后，点击「解析课表」" else readyStatus
+                                    }
                                 }
 
                                 override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                                     if (view === webView && request?.isForMainFrame == true) {
-                                        failPage("教务网页加载失败，请检查网络后重新加载")
+                                        failPage("教务网页加载失败。若学校限制校外访问，请按学校指引连接校园网或 WebVPN，然后重试。")
                                     }
                                 }
 
@@ -954,13 +1037,34 @@ internal fun EduBrowserScreen(
     }
 
     pendingCourses?.let { courses ->
+        val localCourses = timetableState.courses
+        val (removed, overlapping) = remember(localCourses, courses) {
+            fun arrangement(course: Course) = course.copy(id = 0, name = course.name.trim(),
+                location = course.location.trim(), teacher = course.teacher.trim(), remark = course.remark.trim(),
+                weeks = course.weeks.distinct().sorted(), colorIndex = 0, updatedAt = 0)
+            val incomingCounts = courses.groupingBy(::arrangement).eachCount().toMutableMap()
+            val removedCourses = localCourses.filter { course ->
+                val key = arrangement(course)
+                val count = incomingCounts[key] ?: 0
+                if (count > 0) incomingCounts[key] = count - 1
+                count == 0
+            }
+            val overlaps = courses.count { incoming ->
+                localCourses.any { local ->
+                    arrangement(local) != arrangement(incoming) && local.dayIndex == incoming.dayIndex &&
+                        local.startSection <= incoming.endSection && incoming.startSection <= local.endSection &&
+                        local.weeks.any { it in incoming.weeks }
+                }
+            }
+            removedCourses to overlaps
+        }
         val saving = phase == EduImportPhase.IMPORTING
         val canImport = phase == EduImportPhase.IDLE && importRequestId == null && !timetableState.loading
         AlertDialog(
             onDismissRequest = ::dismissPendingImport,
             text = {
                 // 操作与说明共用弹窗滚动区，小屏和大字号下仍能到达所有确认按钮。
-                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("确认导入教务课程", style = MaterialTheme.typography.titleLarge)
                     Text("已解析 ${courses.size} 门有效课程，当前本地有 ${timetableState.courses.size} 门课程。")
                     if (pendingNotices.isNotEmpty()) {
@@ -978,6 +1082,13 @@ internal fun EduBrowserScreen(
                     Text("活动模板：${timetableState.activeTemplate?.name ?: "未设置"}（${timetableState.sectionCount}节）")
                     Text("本地学期设置和活动模板将保留，请确认它们适用于本次导入的课程。")
                     Text("覆盖课程：替换全部本地课程。\n合并课程：保留已有课程，合并重复课程的周次，跳过完全重复的课程。")
+                    if (overlapping > 0) Text("有 $overlapping 项导入安排与本机课程时间重叠，请核对周次与节次。")
+                    if (removed.isNotEmpty()) {
+                        Text("选择覆盖后，以下 ${removed.size} 项本机安排将移除或改动。", color = MaterialTheme.colorScheme.error)
+                        removed.forEach { course ->
+                            Text("${course.name} · 第${course.startSection}–${course.endSection}节 · ${course.weeks.joinToString("、")}周")
+                        }
+                    }
                     pendingImportError?.let { message -> Text(message, color = MaterialTheme.colorScheme.error) }
                     if (saving) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -989,11 +1100,11 @@ internal fun EduBrowserScreen(
                     } else if (timetableState.loading) {
                         Text("正在读取本地学期和模板…")
                     }
-                    Button(onClick = { confirmImport(replace = true) }, enabled = canImport, modifier = Modifier.fillMaxWidth()) {
-                        Text("覆盖课程")
-                    }
-                    OutlinedButton(onClick = { confirmImport(replace = false) }, enabled = canImport, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { confirmImport(replace = false) }, enabled = canImport, modifier = Modifier.fillMaxWidth()) {
                         Text("合并课程")
+                    }
+                    OutlinedButton(onClick = { confirmImport(replace = true) }, enabled = canImport, modifier = Modifier.fillMaxWidth()) {
+                        Text("覆盖课程")
                     }
                     androidx.compose.material3.TextButton(
                         onClick = ::dismissPendingImport,

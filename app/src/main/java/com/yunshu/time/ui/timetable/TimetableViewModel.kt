@@ -78,7 +78,8 @@ class TimetableViewModel @Inject constructor(
     private val timetableRepo: TimetableRepository,
     private val cloudRepo: CloudRepository,
     private val settingsStore: SettingsStore,
-    private val authStore: AuthStore
+    private val authStore: AuthStore,
+    private val cloudPayload: com.yunshu.time.data.repo.CloudPayload
 ) : ViewModel() {
 
     sealed class Event {
@@ -564,12 +565,12 @@ class TimetableViewModel @Inject constructor(
     // ---------- 云同步 / 口令 ----------
 
     private var loggingOut = false
-    fun logout() {
+    fun logout(allDevices: Boolean = false, expectedToken: String? = null) {
         if (loggingOut) return
         loggingOut = true
         viewModelScope.launch {
             try {
-                cloudRepo.logout().onFailure {
+                cloudRepo.logout(allDevices, expectedToken).onFailure {
                     events.emit(Event.Toast(it.message ?: "退出未完成，请检查网络后重试"))
                 }
             } finally { loggingOut = false }
@@ -594,17 +595,59 @@ class TimetableViewModel @Inject constructor(
         }
     }
 
-    fun restoreFromCloud() {
+    suspend fun listCloudHistory() = cloudRepo.listCloudHistory()
+
+    fun exportAccount(uri: android.net.Uri, expectedToken: String) {
         if (cloudBusy.value) return
         cloudBusy.value = true
         viewModelScope.launch {
             try {
-                cloudRepo.restoreFromCloud()
+                val data = cloudRepo.exportAccount(expectedToken).getOrThrow()
+                withContext(Dispatchers.IO) {
+                    val output = requireNotNull(appContext.contentResolver.openOutputStream(uri, "wt")) { "无法写入导出文件" }
+                    output.bufferedWriter(Charsets.UTF_8).use { it.write(data.toString()) }
+                }
+                events.emit(Event.Toast("账号数据已保存"))
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                events.emit(Event.Toast(error.message ?: "账号数据导出失败"))
+            } finally {
+                cloudBusy.value = false
+            }
+        }
+    }
+
+    fun restoreLocalRecovery() {
+        if (cloudBusy.value) return
+        cloudBusy.value = true
+        viewModelScope.launch {
+            try {
+                val count = timetableRepo.restoreLocalRecovery()
+                events.emit(Event.Toast("已恢复替换前的 $count 门课程"))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                events.emit(Event.Toast(error.message ?: "恢复本机备份失败"))
+            } finally { cloudBusy.value = false }
+        }
+    }
+
+    fun restoreFromCloud(version: Long? = null, expectedAccount: AuthState? = null) {
+        if (cloudBusy.value) return
+        cloudBusy.value = true
+        viewModelScope.launch {
+            try {
+                cloudRepo.restoreFromCloud(version, expectedAccount)
                     .onSuccess { events.emit(Event.Toast("已从云端恢复 $it 门课程")) }
                     .onFailure { events.emit(Event.Toast(it.message ?: "恢复失败")) }
             } finally { cloudBusy.value = false }
         }
     }
+
+    suspend fun listShares() = cloudRepo.listShares()
+
+    suspend fun revokeShare(code: String) = cloudRepo.revokeShare(code)
 
     fun exportShareCode(onlyCurrentWeek: Boolean, hideRemarks: Boolean) {
         viewModelScope.launch {
@@ -633,6 +676,55 @@ class TimetableViewModel @Inject constructor(
         if (requestId != shareImportRequestId) return false
         cancelShareImport()
         return true
+    }
+
+    private val mutableFileImportBusy = MutableStateFlow(false)
+    val fileImportBusy: kotlinx.coroutines.flow.StateFlow<Boolean> = mutableFileImportBusy
+
+    fun previewBackupFile(uri: android.net.Uri) {
+        if (importBusy.value || !mutableFileImportBusy.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            val snapshot = try {
+                withContext(Dispatchers.IO) {
+                    val limit = 5 * 1024 * 1024
+                    val bytes = appContext.contentResolver.openInputStream(uri)?.use { stream ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = stream.read(buffer)
+                            if (count == -1) break
+                            if (output.size() + count > limit) {
+                                throw IllegalArgumentException("备份文件超过 5 MiB")
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    } ?: throw java.io.IOException("无法打开文件")
+                    cloudPayload.parseSnapshot(bytes.decodeToString(throwOnInvalidSequence = true).removePrefix("\uFEFF"))
+                }
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (_: java.nio.charset.CharacterCodingException) {
+                events.emit(Event.Toast("备份文件编码无效，请选择 UTF-8 JSON 文件"))
+                return@launch
+            } catch (_: java.io.IOException) {
+                events.emit(Event.Toast("无法读取备份文件，请重新选择"))
+                return@launch
+            } catch (_: SecurityException) {
+                events.emit(Event.Toast("无法访问备份文件，请重新选择"))
+                return@launch
+            } catch (_: IllegalArgumentException) {
+                events.emit(Event.Toast("请选择 5 MiB 以内的晚风课表 JSON 备份"))
+                return@launch
+            } catch (_: java.time.DateTimeException) {
+                events.emit(Event.Toast("备份文件中的日期无效"))
+                return@launch
+            } finally {
+                mutableFileImportBusy.value = false
+            }
+            importError.value = null
+            events.emit(Event.ImportConfirm(snapshot, source = "file"))
+        }
     }
 
     fun importShareCode(code: String) {
@@ -668,7 +760,7 @@ class TimetableViewModel @Inject constructor(
     }
 
     fun applyImportedSnapshot(snapshot: ParsedSnapshot, replace: Boolean) {
-        if (importBusy.value) return
+        if (importBusy.value || fileImportBusy.value) return
         importBusy.value = true
         importError.value = null
         viewModelScope.launch {
@@ -699,7 +791,7 @@ class TimetableViewModel @Inject constructor(
             val maxWeek = state.settings.maxWeek
             val sectionCount = state.sectionCount
             (when {
-                ai -> cloudRepo.parseEduHtmlWithAi(html, maxWeek, sectionCount)
+                ai -> cloudRepo.parseEduHtmlWithAi(html, maxWeek, sectionCount, schoolId)
                 schoolId == "guat" -> cloudRepo.parseCollectedEduCourses(html).map { CloudRepository.EduAiResult(it, emptyList()) }
                 else -> cloudRepo.parseEduHtml(html, schoolId.orEmpty()).map { CloudRepository.EduAiResult(it, emptyList()) }
             })
@@ -719,9 +811,16 @@ class TimetableViewModel @Inject constructor(
         }
     }
 
-    fun importEduCourses(courses: List<Course>, replace: Boolean, onResult: (Result<Int>) -> Unit) {
+    suspend fun resumeEduAi() = cloudRepo.resumeEduAi()
+
+    suspend fun eduImportSessionToken(): String = authStore.snapshot().token
+
+    fun importEduCourses(courses: List<Course>, replace: Boolean, expectedToken: String?, onResult: (Result<Int>) -> Unit) {
         viewModelScope.launch {
             val result = try {
+                check(expectedToken == null || expectedToken == eduImportSessionToken()) {
+                    "登录状态已变化，请重新解析后确认"
+                }
                 Result.success(timetableRepo.importCourses(courses, replace))
             } catch (cancelled: CancellationException) {
                 throw cancelled

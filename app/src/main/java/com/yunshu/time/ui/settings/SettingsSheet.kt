@@ -181,7 +181,7 @@ fun SettingsPageScreen(
                 SettingsPage.IMPORT_SHARE -> {
                     SheetTitle("导入与分享")
                     SettingEntry(AppIcons.upload, "教务导入", "适配导入或 AI 智能解析", onClick = { requestEduImport() })
-                    SettingEntry(AppIcons.qr, "口令导入", "输入 6 位口令导入他人课表", onClick = onShareImport)
+                    SettingEntry(AppIcons.qr, "口令导入", "粘贴口令或链接导入他人课表", onClick = onShareImport)
                     SettingEntry(AppIcons.share, "分享课表", "口令导出 · 分享设置", onClick = onShareOptions)
                 }
                 SettingsPage.TOOLS -> {
@@ -772,7 +772,24 @@ private fun SyncPage(
     val status by vm.syncStatus.collectAsState()
     val busy by vm.cloudBusy.collectAsState()
     var confirmRestore by rememberSaveable { mutableStateOf(false) }
+    var confirmLocalRecovery by rememberSaveable { mutableStateOf(false) }
+    var showHistory by remember(auth) { mutableStateOf(false) }
+    var history by remember(auth) { mutableStateOf<Result<List<Long>>?>(null) }
+    var selectedHistory by remember(auth) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(showHistory, auth) {
+        if (showHistory) {
+            history = null
+            history = vm.listCloudHistory()
+        }
+    }
     var confirmOverwrite by remember { mutableStateOf<Long?>(null) }
+    var confirmLogoutAll by remember(auth.token) { mutableStateOf(false) }
+    var exportToken by remember { mutableStateOf<String?>(null) }
+    val exportAccount = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val token = exportToken
+        exportToken = null
+        if (uri != null && token != null) vm.exportAccount(uri, token)
+    }
     LaunchedEffect(requestCloudRestore, auth.isLoggedIn, busy) {
         if (requestCloudRestore && auth.isLoggedIn && !busy) {
             onCloudRestoreRequestHandled()
@@ -792,6 +809,27 @@ private fun SyncPage(
         )
         CampusBindingEntry(auth)
         EmailBindingEntry(auth)
+        SettingEntry(AppIcons.download, "导出账号数据", "保存个人资料、绑定邮箱和当前云备份",
+            onClick = if (busy || exportToken != null) null else ({
+                exportToken = auth.token
+                exportAccount.launch("breeze-account.json")
+            }))
+        SettingEntry(AppIcons.logout, "退出全部设备", "其他设备也需要重新登录",
+            onClick = if (busy) null else ({ confirmLogoutAll = true }))
+        if (confirmLogoutAll) {
+            AlertDialog(
+                onDismissRequest = { confirmLogoutAll = false },
+                title = { Text("退出全部设备？") },
+                text = { Text("所有设备（包括本机）都需要重新登录。本机课表仍可离线使用。") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmLogoutAll = false
+                        vm.logout(allDevices = true, expectedToken = auth.token)
+                    }) { Text("退出全部设备") }
+                },
+                dismissButton = { TextButton(onClick = { confirmLogoutAll = false }) { Text("取消") } }
+            )
+        }
         ToggleRow(
             AppIcons.upload, "自动同步",
             "修改后 3 秒自动备份到云端（冲突时提醒）",
@@ -799,6 +837,7 @@ private fun SyncPage(
         ) { vm.updateSettings { it.copy(autoSyncEnabled = !it.autoSyncEnabled) } }
         SettingEntry(AppIcons.upload, "立即备份", "手动上传当前课表到云端", onClick = if (busy) null else ({ vm.syncNow() }))
         SettingEntry(AppIcons.download, "从云端恢复", "用云端备份覆盖本地课表", onClick = if (busy) null else ({ confirmRestore = true }))
+        SettingEntry(AppIcons.download, "历史备份", "查看并恢复之前的云端版本", onClick = if (busy) null else ({ showHistory = true }))
         if (busy) Text("正在处理，请稍候…", modifier = Modifier.padding(top = 12.dp))
         when (val result = status) {
             is CloudRepository.SyncEvent.Synced -> Text("最近备份成功", modifier = Modifier.padding(top = 12.dp))
@@ -818,6 +857,19 @@ private fun SyncPage(
             if (auth.sessionExpired) "请重新登录后使用云同步与备份" else "登录后可使用云同步、口令分享、教务导入等云端功能"
         ) { onNavigateLogin() }
     }
+    SettingEntry(AppIcons.download, "替换前的本机课表", "恢复上次覆盖前的课程和学期设置", onClick = if (busy) null else ({ confirmLocalRecovery = true }))
+    if (confirmLocalRecovery) {
+        AlertDialog(
+            onDismissRequest = { confirmLocalRecovery = false },
+            title = { Text("恢复替换前的本机课表") },
+            text = { Text("将替换当前课程、作息和学期设置，并关闭自动云备份。") },
+            confirmButton = { TextButton(enabled = !busy, onClick = {
+                confirmLocalRecovery = false
+                vm.restoreLocalRecovery()
+            }) { Text("确认恢复") } },
+            dismissButton = { TextButton(onClick = { confirmLocalRecovery = false }) { Text("取消") } }
+        )
+    }
     if (confirmRestore) {
         AlertDialog(
             onDismissRequest = { confirmRestore = false },
@@ -825,6 +877,40 @@ private fun SyncPage(
             text = { Text("将用云端课程、时间模板和学期设置覆盖本地课表。未备份的本地修改会丢失。") },
             confirmButton = { TextButton(onClick = { confirmRestore = false; vm.restoreFromCloud() }) { Text("确认恢复") } },
             dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("取消") } }
+        )
+    }
+    if (showHistory && auth.isLoggedIn) {
+        AlertDialog(
+            onDismissRequest = { showHistory = false },
+            title = { Text("历史备份") },
+            text = {
+                val result = history
+                Column {
+                    if (result == null) Text("正在读取历史备份…")
+                    else result.fold(onSuccess = { versions ->
+                        if (versions.isEmpty()) Text("暂无历史备份")
+                        for (version in versions) {
+                            TextButton(enabled = !busy, onClick = {
+                                selectedHistory = version
+                                showHistory = false
+                            }) { Text(cloudBackupTime(version)) }
+                        }
+                    }, onFailure = { Text(it.message ?: "读取历史备份失败") })
+                }
+            },
+            confirmButton = { TextButton(onClick = { showHistory = false }) { Text("关闭") } }
+        )
+    }
+    selectedHistory?.let { version ->
+        AlertDialog(
+            onDismissRequest = { selectedHistory = null },
+            title = { Text("恢复历史备份") },
+            text = { Text("将用 ${cloudBackupTime(version)} 的课程、时间模板和学期设置覆盖本地课表。未备份的本地修改会丢失。") },
+            confirmButton = { TextButton(enabled = !busy, onClick = {
+                selectedHistory = null
+                vm.restoreFromCloud(version, auth)
+            }) { Text("确认恢复") } },
+            dismissButton = { TextButton(onClick = { selectedHistory = null }) { Text("取消") } }
         )
     }
     confirmOverwrite?.let { version ->
@@ -837,6 +923,9 @@ private fun SyncPage(
         )
     }
 }
+
+private fun cloudBackupTime(version: Long): String = java.text.DateFormat.getDateTimeInstance()
+    .format(java.util.Date(version * 1_000L))
 
 @Composable
 private fun ExportPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm: TimetableViewModel, exportCourses: List<Course>?, onExportIcs: (Boolean) -> Unit) {

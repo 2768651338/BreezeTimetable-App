@@ -25,6 +25,7 @@ import com.yunshu.time.ui.components.GlassSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,9 +38,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yunshu.time.ui.theme.AppShapes
+import com.yunshu.time.data.repo.CloudRepository.OwnedShare
 
-private val validShareCode = Regex("[A-Z0-9]{6}")
-private val codeInShareText = Regex("口令\\s*[:：]\\s*([A-Za-z0-9]{6})(?![A-Za-z0-9])")
+private val validShareCode = Regex("(?:[A-Z0-9]{6}|[A-F0-9]{32})")
+private val codeInShareText = Regex("口令\\s*[:：]\\s*([A-Fa-f0-9]{32}|[A-Za-z0-9]{6})(?![A-Za-z0-9])")
 
 private fun normalizeShareInput(value: String): String {
     val text = value.trim()
@@ -55,17 +57,75 @@ private fun normalizeShareInput(value: String): String {
     return text.filterNot(Char::isWhitespace).uppercase().take(80)
 }
 
+@Composable
+fun OwnedSharesSheet(
+    load: suspend () -> Result<List<OwnedShare>>,
+    revoke: suspend (String) -> Result<Unit>,
+    onDismiss: () -> Unit
+) {
+    var rows by remember { mutableStateOf<List<OwnedShare>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    var confirmation by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(reload) {
+        loading = true
+        error = null
+        load().onSuccess { rows = it }.onFailure { error = it.message ?: "无法读取分享列表" }
+        loading = false
+    }
+    LaunchedEffect(pending) {
+        val code = pending ?: return@LaunchedEffect
+        error = null
+        revoke(code).onSuccess { rows = rows.filterNot { it.code == code } }
+            .onFailure { error = it.message ?: "撤销失败，请重试" }
+        pending = null
+    }
+
+    ModalBottomSheet(onDismissRequest = { if (pending == null) onDismiss() }) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("我的分享", style = MaterialTheme.typography.titleLarge)
+            Text("撤销后口令无法继续导入，已经另存的课表仍在对方设备上。")
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            if (loading) Text("正在读取分享…")
+            else if (rows.isEmpty() && error == null) Text("暂无有效分享")
+            TextButton(onClick = { loading = true; reload++ }, enabled = !loading && pending == null) { Text("刷新") }
+            for (share in rows) {
+                Text(share.code)
+                Text("有效期至 ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(share.expiresAt))}")
+                OutlinedButton(onClick = { confirmation = share.code }, enabled = !loading && pending == null) {
+                    Text(if (pending == share.code) "正在撤销…" else "撤销口令")
+                }
+            }
+        }
+    }
+    confirmation?.let { code ->
+        AlertDialog(
+            onDismissRequest = { confirmation = null },
+            title = { Text("撤销分享口令") },
+            text = { Text("撤销后，收到此口令的人将无法继续导入课表。") },
+            confirmButton = { TextButton(onClick = { confirmation = null; pending = code }) { Text("确认撤销") } },
+            dismissButton = { TextButton(onClick = { confirmation = null }) { Text("取消") } }
+        )
+    }
+}
+
 /** 口令导出设置：披露粒度（仅当前周 / 隐藏备注）。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShareOptionsSheet(
     onExport: (onlyCurrentWeek: Boolean, hideRemarks: Boolean) -> Unit,
+    onManage: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     var onlyCurrentWeek by remember { mutableStateOf(false) }
     var hideRemarks by remember { mutableStateOf(false) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
+        if (onManage != null) TextButton(onClick = onManage) { Text("管理我的分享") }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -75,7 +135,7 @@ fun ShareOptionsSheet(
         ) {
             Text("导入与分享", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                "生成 6 位口令，同学在晚风课表中输入口令即可导入你的课表。有效期以服务端设置为准。",
+                "登录后可生成长口令，建议复制分享链接。同学可在晚风课表中粘贴导入，有效期以服务端设置为准。",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
@@ -154,7 +214,7 @@ fun ShareCodeDialog(code: String, link: String, onDismiss: () -> Unit) {
     )
 }
 
-/** 口令导入：输入 6 位口令。 */
+/** 口令导入：支持新旧口令。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShareImportSheet(
@@ -175,7 +235,7 @@ fun ShareImportSheet(
         ) {
             Text("口令导入", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                "输入同学在晚风课表分享的 6 位口令，也可粘贴完整分享文案或链接。",
+                "输入 6 位或 32 位分享口令，也可粘贴完整分享文案或链接。",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)

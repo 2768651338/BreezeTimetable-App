@@ -76,6 +76,7 @@ import com.yunshu.time.ui.info.CourseInfoSheet
 import com.yunshu.time.ui.settings.SettingsPage
 import com.yunshu.time.ui.share.ShareCodeDialog
 import com.yunshu.time.ui.share.ShareOptionsSheet
+import com.yunshu.time.ui.share.OwnedSharesSheet
 import com.yunshu.time.ui.share.ShareImportSheet
 import com.yunshu.time.ui.share.ImportConfirmDialog
 import com.yunshu.time.ui.theme.AppIcons
@@ -134,6 +135,7 @@ fun TimetableScreen(
     val state by vm.uiState.collectAsStateWithLifecycle()
     val pendingConflict by vm.pendingConflict.collectAsState()
     val importBusy by vm.importBusy.collectAsState()
+    val fileImportBusy by vm.fileImportBusy.collectAsState()
     val importError by vm.importError.collectAsState()
     val shareImportState by vm.shareImportState.collectAsState()
     val courseSaving by vm.courseSaving.collectAsState()
@@ -146,6 +148,7 @@ fun TimetableScreen(
     var infoTarget by remember { mutableStateOf<Pair<Course, List<Course>>?>(null) }
     var showExamManager by rememberSaveable { mutableStateOf(false) }
     var showShareOptions by remember { mutableStateOf(false) }
+    var showOwnedShares by remember(state.auth) { mutableStateOf(false) }
     var showShareImport by remember { mutableStateOf(false) }
     var shareResult by remember { mutableStateOf<Pair<String, String>?>(null) }
     var importConfirm by remember { mutableStateOf<com.yunshu.time.data.repo.CloudPayload.ParsedSnapshot?>(null) }
@@ -158,6 +161,9 @@ fun TimetableScreen(
 
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val backupFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.previewBackupFile(uri)
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var openingSettings by rememberSaveable { mutableStateOf(false) }
     val settingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -526,6 +532,8 @@ fun TimetableScreen(
                     onPlusDismiss = { showPlusMenu = false },
                     onEduImport = { requestEduImport() },
                     onShareImport = { showShareImport = true },
+                    onFileImport = { backupFilePicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                    fileImportBusy = fileImportBusy || importBusy,
                     onCloudRestore = { openSettingsPage(requestCloudRestore = true) },
                     onManualAdd = {
                         if (state.editMode) {
@@ -632,12 +640,17 @@ fun TimetableScreen(
 
     if (showShareOptions) {
         ShareOptionsSheet(
+            onManage = if (state.auth.isLoggedIn) ({ showShareOptions = false; showOwnedShares = true }) else null,
             onExport = { onlyWeek, hideRemark ->
                 showShareOptions = false
                 vm.exportShareCode(onlyWeek, hideRemark)
             },
             onDismiss = { showShareOptions = false }
         )
+    }
+
+    if (showOwnedShares) {
+        OwnedSharesSheet(vm::listShares, vm::revokeShare) { showOwnedShares = false }
     }
 
     shareResult?.let { (code, link) ->
@@ -718,6 +731,8 @@ private fun TimetableTopBar(
     onPlusDismiss: () -> Unit,
     onEduImport: () -> Unit,
     onShareImport: () -> Unit,
+    onFileImport: () -> Unit,
+    fileImportBusy: Boolean,
     onCloudRestore: () -> Unit,
     onManualAdd: () -> Unit
 ) {
@@ -809,6 +824,12 @@ private fun TimetableTopBar(
                     text = { Text("口令导入", fontSize = 14.sp) },
                     leadingIcon = { Icon(AppIcons.qr, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { onPlusDismiss(); onShareImport() }
+                )
+                DropdownMenuItem(
+                    text = { Text(if (fileImportBusy) "正在处理备份…" else "从文件导入", fontSize = 14.sp) },
+                    enabled = !fileImportBusy,
+                    leadingIcon = { Icon(AppIcons.download, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    onClick = { onPlusDismiss(); onFileImport() }
                 )
                 DropdownMenuItem(
                     text = { Text("云端恢复", fontSize = 14.sp,

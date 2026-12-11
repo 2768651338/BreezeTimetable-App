@@ -61,6 +61,10 @@ interface YunshuApi {
     ): JsonObject
 
     @FormUrlEncoded
+    @POST("typechoUsers/signOutAll")
+    suspend fun signOutAll(@Field("token") token: String, @Tag session: AuthState): JsonObject
+
+    @FormUrlEncoded
     @POST("typechoUsers/setClientId")
     suspend fun setPushClientId(
         @Field("token") token: String,
@@ -145,15 +149,28 @@ interface YunshuApi {
     ): JsonObject
 
     @GET("timetable/get")
-    suspend fun timetableGet(@Tag session: AuthState): JsonObject
+    suspend fun timetableGet(@Tag session: AuthState, @Query("version") version: Long? = null): JsonObject
+
+    @GET("timetable/history")
+    suspend fun timetableHistory(@Tag session: AuthState): JsonObject
+
+    @GET("account/export")
+    suspend fun accountExport(@Tag session: AuthState): JsonObject
 
     // ---- 口令分享 ----
     @FormUrlEncoded
     @POST("timetable/shareCode")
-    suspend fun timetableShareCode(@Field("params") params: String): JsonObject
+    suspend fun timetableShareCode(@Field("params") params: String, @Field("format") format: String?, @Tag session: AuthState?): JsonObject
 
     @GET("timetable/importCode")
     suspend fun timetableImportCode(@Query("shareCode") shareCode: String): JsonObject
+
+    @GET("timetable/shares")
+    suspend fun timetableShares(@Tag session: AuthState): JsonObject
+
+    @FormUrlEncoded
+    @POST("timetable/shares/revoke")
+    suspend fun timetableRevokeShare(@Field("shareCode") code: String, @Tag session: AuthState): JsonObject
 
     // ---- 共同上课 ----
     @GET("timetable/classmates")
@@ -167,6 +184,7 @@ interface YunshuApi {
     @FormUrlEncoded
     @POST("timetable/parseEdu")
     suspend fun parseEdu(
+        @Tag session: AuthState,
         @Field("token") token: String,
         @Field("schoolId") schoolId: String,
         @Field("html") html: String
@@ -180,8 +198,13 @@ interface YunshuApi {
         @Field("content") content: String,
         @Field("maxWeek") maxWeek: String,
         @Field("sectionCount") sectionCount: String,
-        @Field("async") async: String
+        @Field("async") async: String,
+        @Field("courseProtocolVersion") courseProtocolVersion: String,
+        @Field("requestId") requestId: String
     ): JsonObject
+
+    @GET("timetable/eduAiCurrent")
+    suspend fun eduAiCurrent(@Tag session: AuthState): JsonObject
 
     @GET("timetable/eduAiResult")
     suspend fun eduAiResult(
@@ -191,7 +214,7 @@ interface YunshuApi {
 
     /** 探测 AI 解析能力与上限；未配置时 enabled=false。 */
     @GET("timetable/eduAiInfo")
-    suspend fun eduAiInfo(): JsonObject
+    suspend fun eduAiInfo(@Tag session: AuthState): JsonObject
 
     // ---- 考试（教务排考） ----
     @GET("exam/myExams")

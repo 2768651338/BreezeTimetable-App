@@ -194,6 +194,14 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
     suspend fun snapshot(): TimetableSettings = settings.first()
 
+    private val recoveryKey = stringPreferencesKey("before_timetable_replace")
+
+    suspend fun saveRecovery(payload: String) {
+        context.dataStore.edit { it[recoveryKey] = payload }
+    }
+
+    suspend fun recoveryPayload(): String? = context.dataStore.data.first()[recoveryKey]
+
     suspend fun update(transform: (TimetableSettings) -> TimetableSettings) {
         context.dataStore.edit { p ->
             val cur = TimetableSettings(

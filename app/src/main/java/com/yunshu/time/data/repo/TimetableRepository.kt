@@ -40,7 +40,8 @@ data class SectionTimeDto(val index: Int, val start: String, val end: String)
 class TimetableRepository @Inject constructor(
     private val db: AppDatabase,
     private val settingsStore: SettingsStore,
-    private val json: Json
+    private val json: Json,
+    private val cloudPayload: CloudPayload
 ) {
 
     /** 每次数据变更发出时间戳；消费方各自防抖。 */
@@ -289,6 +290,7 @@ class TimetableRepository @Inject constructor(
             }
             val merged = mergeImportedCourses(if (replace) emptyList() else existing, incoming)
             if (!replace && merged.imported == 0) return@withTransaction merged
+            if (replace) saveRecovery(existing, templatesSnapshot(), settings)
             val colorByName = linkedMapOf<String, Int>()
             if (!replace) existing.forEach { colorByName.putIfAbsent(it.name, it.colorIndex) }
             db.courseDao().clear()
@@ -314,7 +316,17 @@ class TimetableRepository @Inject constructor(
     }
 
     /** 课程与模板整批提交；合并保留本地学期，跨学期输入须由用户选择覆盖。 */
-    suspend fun applySnapshot(snapshot: CloudPayload.ParsedSnapshot, replace: Boolean): Int = withContext(NonCancellable) {
+    private suspend fun saveRecovery(courses: List<Course>, templates: List<ScheduleTemplate>, settings: TimetableSettings) {
+        settingsStore.saveRecovery(cloudPayload.build(courses, templates, settings.activeScheduleId,
+            settings, settings.currentWeek.coerceIn(1, settings.maxWeek)))
+    }
+
+    suspend fun restoreLocalRecovery(): Int {
+        val payload = settingsStore.recoveryPayload() ?: error("暂无替换前的本机备份")
+        return applySnapshot(cloudPayload.parseSnapshot(payload), replace = true, localRecovery = true)
+    }
+
+    suspend fun applySnapshot(snapshot: CloudPayload.ParsedSnapshot, replace: Boolean, localRecovery: Boolean = false): Int = withContext(NonCancellable) {
         weekStartMutex.withLock {
             var beforeSettingsWrite: TimetableSettings? = null
             var appliedSettings: TimetableSettings? = null
@@ -368,6 +380,7 @@ class TimetableRepository @Inject constructor(
                         }
                     }) { "课表上课时间不同，请先统一模板，或选择覆盖导入" }
                     val resetTemplates = adoptSettings && snapshot.templates.isNotEmpty()
+                    if (replace) saveRecovery(existing, originalTemplates, previous)
                     if (resetTemplates) db.scheduleTemplateDao().clear()
                     val available = templatesSnapshot().toMutableList()
                     val mappedIds = mutableMapOf<Long, Long>()
@@ -412,6 +425,7 @@ class TimetableRepository @Inject constructor(
                             weekStartsOnSunday = snapshot.weekStartsOnSunday,
                             activeScheduleId = activeId,
                             cloudUpdatedAt = snapshot.cloudUpdatedAt.takeIf { it > 0 } ?: current.cloudUpdatedAt,
+                            autoSyncEnabled = current.autoSyncEnabled && !localRecovery,
                             showTimeInfo = snapshot.showTimeInfo ?: current.showTimeInfo,
                             cardDisplay = snapshot.cardDisplay ?: current.cardDisplay
                         ) else current.copy(activeScheduleId = activeId)).also { appliedSettings = it }
@@ -432,6 +446,7 @@ class TimetableRepository @Inject constructor(
                     weekStartsOnSunday = if (current.weekStartsOnSunday == applied.weekStartsOnSunday) before.weekStartsOnSunday else current.weekStartsOnSunday,
                     activeScheduleId = if (current.activeScheduleId == applied.activeScheduleId) before.activeScheduleId else current.activeScheduleId,
                     cloudUpdatedAt = if (current.cloudUpdatedAt == applied.cloudUpdatedAt) before.cloudUpdatedAt else current.cloudUpdatedAt,
+                    autoSyncEnabled = if (current.autoSyncEnabled == applied.autoSyncEnabled) before.autoSyncEnabled else current.autoSyncEnabled,
                     showTimeInfo = if (current.showTimeInfo == applied.showTimeInfo) before.showTimeInfo else current.showTimeInfo,
                     cardDisplay = if (current.cardDisplay == applied.cardDisplay) before.cardDisplay else current.cardDisplay
                 ) }

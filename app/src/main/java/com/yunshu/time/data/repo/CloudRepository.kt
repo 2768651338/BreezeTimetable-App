@@ -47,7 +47,7 @@ import javax.inject.Singleton
 import retrofit2.HttpException
 
 /** 服务端下发的 AI 解析能力：未配置时 enabled=false，上限为单次模型调用字节数。 */
-data class EduAiInfo(val enabled: Boolean, val maxInputBytes: Int, val maxParts: Int)
+data class EduAiInfo(val enabled: Boolean, val maxInputBytes: Int, val maxParts: Int, val disabledSchoolIds: List<String>)
 
 /** 云端仓库：登录 / 同步 / 口令 / 伙伴 / 教务 / AI。 */
 @Singleton
@@ -106,8 +106,16 @@ class CloudRepository @Inject constructor(
 
     private fun cloudErrorMessage(error: Exception): String = when (error) {
         is SessionExpiredException -> error.message.orEmpty()
-        is HttpException -> httpErrorBody(error)?.let(ApiEnvelope::msg)
-            ?: "网络服务请求失败（HTTP ${error.code()}），请稍后重试"
+        is HttpException -> {
+            val message = httpErrorBody(error)?.let(ApiEnvelope::msg)
+                ?: "网络服务请求失败（HTTP ${error.code()}），请稍后重试"
+            val requestId = error.response()?.headers()?.get("X-Request-ID")
+            if (requestId != null && Regex("[a-zA-Z0-9-]{16,64}").matches(requestId)) {
+                "$message（请求编号 $requestId）"
+            } else {
+                message
+            }
+        }
         is InterruptedIOException -> "网络连接超时，请检查网络后重试"
         is IOException -> "网络连接失败，请检查网络后重试"
         else -> error.message ?: "请求失败，请稍后重试"
@@ -280,19 +288,23 @@ class CloudRepository @Inject constructor(
         }
     }
 
-    suspend fun logout(): Result<Unit> = networkResult {
+    suspend fun logout(allDevices: Boolean = false, expectedToken: String? = null): Result<Unit> = networkResult {
         val session = authStore.snapshot()
+        check(expectedToken == null || expectedToken == session.token) { "登录状态已变化，请重新操作" }
         backupMutex.withLock {
             pushBindingMutex.withLock {
                 check(authStore.snapshot().token == session.token) { "登录账号已变化，请重新操作" }
+                check(!allDevices || session.isLoggedIn) { "请重新登录后再退出全部设备" }
                 if (session.isLoggedIn) {
                     val previousClientId = GetuiPush.submittedClientId(context, session.uid)
                         .ifBlank { GetuiPush.clientId(context) }
                     try {
-                        val response = api.signOut(session.token, previousClientId.takeIf(String::isNotBlank), session)
+                        val response = if (allDevices) api.signOutAll(session.token, session)
+                        else api.signOut(session.token, previousClientId.takeIf(String::isNotBlank), session)
                         check(ApiEnvelope.code(response) == 1) { ApiEnvelope.msg(response) }
                         GetuiPush.markUnbound(context)
-                    } catch (_: SessionExpiredException) {
+                    } catch (error: SessionExpiredException) {
+                        if (allDevices) throw error
                         // A confirmed expired session has already been revoked.
                         GetuiPush.markUnbound(context)
                     }
@@ -360,23 +372,48 @@ class CloudRepository @Inject constructor(
         }
     }
 
+    suspend fun exportAccount(expectedToken: String): Result<JsonObject> = networkResult {
+        val session = requireSession()
+        check(session.token == expectedToken) { "登录状态已变化，请重新操作" }
+        val body = api.accountExport(session)
+        checkSession(session)
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+        body["data"] as? JsonObject ?: error("账号数据格式无效")
+    }
+
     /** 拉取云端快照（不落库，由调用方决定覆盖策略）。 */
-    private suspend fun pullCloudSnapshot(session: AuthState): ParsedSnapshot {
-        val body = api.timetableGet(session)
+    suspend fun listCloudHistory(): Result<List<Long>> = networkResult {
+        val session = requireSession()
+        val body = api.timetableHistory(session)
+        checkSession(session)
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+        val versions = body["data"] as? JsonArray ?: error("云备份历史格式无效")
+        versions.map { item ->
+            val version = ((item as? JsonObject)?.get("updated") as? JsonPrimitive)?.longOrNull
+            check(version != null && version in 1L..9_999_999_999L) { "云备份版本无效" }
+            version
+        }
+    }
+
+    private suspend fun pullCloudSnapshot(session: AuthState, version: Long?): ParsedSnapshot {
+        val body = api.timetableGet(session, version)
         checkSession(session)
         check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
         val dataStr = ApiEnvelope.dataString(body)
             ?: throw IllegalStateException("云端暂无课表备份")
         check(dataStr.length <= MAX_IMPORT_JSON) { "云端数据异常过大" }
-        return cloudPayload.parseSnapshot(dataStr).copy(cloudUpdatedAt = ApiEnvelope.updatedAt(body))
+        val updatedAt = ApiEnvelope.updatedAt(body)
+        check(version == null || version == updatedAt) { "云端返回的备份版本已变化，请重新选择" }
+        return cloudPayload.parseSnapshot(dataStr).copy(cloudUpdatedAt = updatedAt)
     }
 
     /** 从云端恢复：只读远端，再由本地仓库统一应用课程、模板与设置。 */
-    suspend fun restoreFromCloud(): Result<Int> = backupMutex.withLock {
+    suspend fun restoreFromCloud(version: Long? = null, expectedAccount: AuthState? = null): Result<Int> = backupMutex.withLock {
         networkResult {
             val session = requireSession()
+            check(expectedAccount == null || session == expectedAccount) { "登录状态已变化，请重新选择备份" }
             val previousStatus = latestSync.value
-            val snapshot = pullCloudSnapshot(session)
+            val snapshot = pullCloudSnapshot(session, version)
             checkSession(session)
             val count = timetableRepo.applySnapshot(snapshot, replace = true)
             latestSync.compareAndSet(previousStatus, null)
@@ -493,8 +530,34 @@ class CloudRepository @Inject constructor(
 
     // ---------- 口令分享 ----------
 
+    data class OwnedShare(val code: String, val expiresAt: Long)
+
+    suspend fun listShares(): Result<List<OwnedShare>> = networkResult {
+        val session = authStore.snapshot()
+        check(session.isLoggedIn) { "请先登录后管理分享" }
+        val body = api.timetableShares(session)
+        checkSession(session)
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+        val rows = ApiEnvelope.data(body)?.get("rows") as? JsonArray ?: error("服务器返回的分享列表无效")
+        rows.map { row ->
+            val entry = row as? JsonObject ?: error("服务器返回的分享记录无效")
+            val code = (entry["code"] as? JsonPrimitive)?.contentOrNull ?: error("分享记录缺少口令")
+            val expiresAt = (entry["expires_at"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: error("分享记录缺少有效期")
+            OwnedShare(code, expiresAt)
+        }
+    }
+
+    suspend fun revokeShare(code: String): Result<Unit> = networkResult {
+        val session = authStore.snapshot()
+        check(session.isLoggedIn) { "请先登录后管理分享" }
+        val body = api.timetableRevokeShare(code, session)
+        checkSession(session)
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+    }
+
     suspend fun exportShareCode(onlyCurrentWeek: Boolean, hideRemarks: Boolean, displayedWeek: Int): Result<Pair<String, String>> =
         networkResult {
+            val session = authStore.snapshot()
             val settings = settingsStore.snapshot()
             val params = cloudPayload.build(
                 courses = timetableRepo.coursesSnapshot(),
@@ -505,17 +568,20 @@ class CloudRepository @Inject constructor(
                 onlyCurrentWeek = onlyCurrentWeek,
                 hideRemarks = hideRemarks
             )
-            val body = api.timetableShareCode(params)
+            val signedIn = session.takeIf { it.isLoggedIn }
+            checkSession(session)
+            val body = api.timetableShareCode(params, signedIn?.let { "long" }, signedIn)
+            checkSession(session)
             check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
             val data = ApiEnvelope.data(body)
-            val code = (data?.get("shareCode") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+            val code = (data?.get("shareCode") as? JsonPrimitive)?.contentOrNull?.takeIf { it.matches(Regex("(?:[A-Z0-9]{6}|[A-F0-9]{32})")) }
                 ?: throw IllegalStateException("口令生成失败")
             code to shareLink(code)
         }
 
     suspend fun importShareCode(code: String): Result<ParsedSnapshot> = networkResult {
         val normalizedCode = code.trim().uppercase(java.util.Locale.ROOT)
-        require(normalizedCode.length == 6 && normalizedCode.all { it in 'A'..'Z' || it in '0'..'9' }) { "请输入六位分享口令" }
+        require(normalizedCode.matches(Regex("(?:[A-Z0-9]{6}|[A-F0-9]{32})"))) { "请输入 6 位或 32 位分享口令" }
         val body = api.timetableImportCode(normalizedCode)
         check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
         val dataStr = ApiEnvelope.dataString(body)
@@ -602,15 +668,22 @@ class CloudRepository @Inject constructor(
     /** 青果课表已由 WebView 原生 DOM 确定性采集，复用整批结构校验，无需上传页面。 */
     suspend fun parseCollectedEduCourses(content: String): Result<List<Course>> = networkResult {
         check(content.length <= MAX_IMPORT_JSON) { "教务页面内容异常过大" }
+        val session = authStore.snapshot()
+        if (session.token.isNotBlank()) {
+            val capabilities = eduAiInfo().getOrNull()
+            checkSession(session)
+            check(capabilities?.disabledSchoolIds?.contains("guat") != true) { "该教务导入方式已停用，请返回选择其他导入方式" }
+        }
         cloudPayload.parseEduCourses(content)
     }
 
     suspend fun parseEduHtml(html: String, schoolId: String): Result<List<Course>> = networkResult {
         check(schoolId.isNotBlank()) { "请重新选择学校后再解析" }
-        val token = authStore.snapshot().token
-        check(token.isNotBlank()) { "请先登录" }
+        val session = authStore.snapshot()
+        check(session.token.isNotBlank()) { "请先登录" }
         check(html.length <= MAX_IMPORT_JSON) { "教务页面内容异常过大" }
-        val body = api.parseEdu(token, schoolId, html)
+        val body = api.parseEdu(session, session.token, schoolId, html)
+        checkSession(session)
         check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
         val coursesJson = (ApiEnvelope.data(body)?.get("courses") as? kotlinx.serialization.json.JsonArray)
             ?: throw IllegalStateException("解析结果为空")
@@ -624,51 +697,108 @@ class CloudRepository @Inject constructor(
     /** AI 解析结果：课程本身仍由 CloudPayload 整批校验；notices 用于提示 AI 无法确定的内容。 */
     data class EduAiResult(val courses: List<Course>, val notices: List<String>)
 
-    /** 探测服务端 AI 能力与统一输入上限；未配置时 enabled=false，客户端据此禁用入口。 */
+    private fun disabledSchoolIds(data: JsonObject?): List<String> =
+        (data?.get("disabledSchoolIds") as? JsonArray)?.mapNotNull {
+            (it as? JsonPrimitive)?.takeIf { value -> value.isString }?.contentOrNull
+        }.orEmpty()
+
+    /** 读取解析能力、输入上限和已停用的学校适配。 */
     suspend fun eduAiInfo(): Result<EduAiInfo> = networkResult {
-        val token = authStore.snapshot().token
-        check(token.isNotBlank()) { "请先登录" }
-        val body = api.eduAiInfo()
+        val session = authStore.snapshot()
+        check(session.token.isNotBlank()) { "请先登录" }
+        val body = api.eduAiInfo(session)
+        checkSession(session)
         check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
         val data = ApiEnvelope.data(body)
         EduAiInfo(
             enabled = data?.get("enabled")?.jsonPrimitive?.booleanOrNull ?: false,
             maxInputBytes = data?.get("maxInputBytes")?.jsonPrimitive?.intOrNull ?: (256 * 1024),
-            maxParts = data?.get("maxParts")?.jsonPrimitive?.intOrNull ?: 7
+            maxParts = data?.get("maxParts")?.jsonPrimitive?.intOrNull ?: 7,
+            disabledSchoolIds = disabledSchoolIds(data)
         )
     }
 
     suspend fun parseEduHtmlWithAi(
         content: String,
         maxWeek: Int,
-        sectionCount: Int
+        sectionCount: Int,
+        schoolId: String?
     ): Result<EduAiResult> = networkResult {
         check(content.isNotBlank()) { "课表内容为空，请打开当前学期课表后重试" }
         // 与服务端同一口径：按 UTF-8 字节判断，而不是字符数。
-        check(content.toByteArray(Charsets.UTF_8).size <= 1024 * 1024) { "课表内容超过上限，请仅打开当前学期课表后重试" }
+        val inputBytes = content.toByteArray(Charsets.UTF_8).size
         val session = authStore.snapshot()
         check(session.token.isNotBlank()) { "请先登录" }
-        val body = api.parseEduAi(session, content, maxWeek.toString(), sectionCount.toString(), "1")
+        val capabilities = api.eduAiInfo(session)
+        checkSession(session)
+        check(ApiEnvelope.code(capabilities) == 1) { ApiEnvelope.msg(capabilities) }
+        val capabilityData = ApiEnvelope.data(capabilities)
+        check(schoolId == null || schoolId !in disabledSchoolIds(capabilityData)) {
+            "该教务导入方式已停用，请返回选择其他导入方式"
+        }
+        val version = capabilityData?.get("courseProtocolVersion")
+        check(version == null || version == JsonPrimitive(1)) {
+            "当前应用不支持服务端的课表解析版本，请更新应用后重试"
+        }
+        val maxInputBytes = (capabilityData?.get("maxInputBytes") as? JsonPrimitive)?.intOrNull
+            ?.coerceIn(32 * 1024, 256 * 1024) ?: (256 * 1024)
+        check(inputBytes <= maxInputBytes) { "课表内容超过服务器限制，请仅打开当前学期课表后重试，本次未上传课表" }
+        val requestId = java.util.UUID.randomUUID().toString()
+        val body = api.parseEduAi(session, content, maxWeek.toString(), sectionCount.toString(),
+            async = "1", courseProtocolVersion = "1", requestId = requestId)
         checkSession(session)
         check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
         val initial = ApiEnvelope.data(body) ?: error("AI 解析响应异常，请稍后重试")
-        val data = if (initial["status"]?.jsonPrimitive?.contentOrNull == "processing") {
-            val jobId = initial["jobId"]?.jsonPrimitive?.contentOrNull
+        val jobId = initial["jobId"]?.jsonPrimitive?.contentOrNull
+        val data = if (jobId != null || initial["status"]?.jsonPrimitive?.contentOrNull == "processing") {
             check(jobId != null && jobId.matches(Regex("[0-9a-f-]{36}"))) { "AI 解析任务编号无效，请稍后重试" }
             withTimeoutOrNull(135_000L) { awaitEduAiResult(session, jobId) }
-                ?: error("等待 AI 解析结果超时，未导入课程，请稍后重试")
+                ?: error("等待 AI 解析结果超时，尚未导入课程。请稍后点「查看上次 AI 解析」继续查看。")
         } else initial
+        decodeEduAiResult(data)
+    }
+
+    suspend fun resumeEduAi(): Result<EduAiResult> = networkResult {
+        val session = authStore.snapshot()
+        check(session.token.isNotBlank()) { "请先登录" }
+        val body = api.eduAiCurrent(session)
+        checkSession(session)
+        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
+        val current = ApiEnvelope.data(body)
+        val jobId = current?.get("jobId")?.jsonPrimitive?.contentOrNull
+            ?: error("没有可找回的 AI 解析任务，或任务已过期")
+        val status = current["status"]?.jsonPrimitive?.contentOrNull
+        val data = withTimeoutOrNull(135_000L) {
+            awaitEduAiResult(session, jobId, immediate = status == "completed" || status == "failed")
+        }
+            ?: error("AI 仍在处理，请稍后再次查看")
+        decodeEduAiResult(data)
+    }
+
+    private fun decodeEduAiResult(data: JsonObject): EduAiResult {
         val coursesJson = (data["courses"] as? JsonArray)
             ?: throw IllegalStateException("AI 解析结果缺少课程数组，本批未导入")
         val notices = (data["notices"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
-        EduAiResult(cloudPayload.parseEduCourses(coursesJson.toString()), notices)
+        return EduAiResult(cloudPayload.parseEduCourses(coursesJson.toString()), notices)
     }
 
-    private suspend fun awaitEduAiResult(session: AuthState, jobId: String): JsonObject {
+    private suspend fun awaitEduAiResult(session: AuthState, jobId: String, immediate: Boolean = false): JsonObject {
+        var pollDelayMs = 2_000L
+        var skipDelay = immediate
         while (true) {
-            delay(2_000L)
+            if (!skipDelay) delay(pollDelayMs)
+            skipDelay = false
             checkSession(session)
-            val body = api.eduAiResult(session, jobId)
+            val body = try {
+                api.eduAiResult(session, jobId)
+            } catch (error: IOException) {
+                if (error !is java.net.SocketTimeoutException && error !is java.net.SocketException &&
+                    error !is java.net.UnknownHostException) throw error
+                if (pollDelayMs == 8_000L) throw error
+                pollDelayMs *= 2
+                continue
+            }
+            pollDelayMs = 2_000L
             checkSession(session)
             check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
             val data = ApiEnvelope.data(body) ?: error("AI 解析响应异常，请稍后重试")
