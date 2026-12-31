@@ -32,6 +32,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.isActive
 import kotlin.coroutines.coroutineContext
 import kotlin.random.Random
+import com.yunshu.time.data.datastore.AppUiStyle
 
 /**
  * 流光玻璃的共用基元。
@@ -72,7 +73,8 @@ fun rememberReduceMotion(performanceMode: Boolean = LocalPerformanceMode.current
  */
 @Composable
 fun rememberFlowPhase(reduceMotion: Boolean = rememberReduceMotion()): State<Float> {
-    if (reduceMotion) return remember { mutableFloatStateOf(0.62f) }
+    // Nexio 风格没有流光动画：与减少动态效果同样停在固定相位，不创建循环。
+    if (reduceMotion || LocalUiStyle.current == AppUiStyle.NEXIO) return remember { mutableFloatStateOf(0.62f) }
     val phase = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         while (isActive) {
@@ -94,6 +96,7 @@ fun Modifier.fineNoise(
     alpha: Float = 0.045f,
     count: Int = 90
 ): Modifier {
+    if (LocalUiStyle.current == AppUiStyle.NEXIO) return this
     val normalized = remember(seed, count) {
         val random = Random(seed)
         FloatArray(count * 2) { random.nextFloat() }
@@ -119,6 +122,7 @@ fun Modifier.glassEdgeHighlight(
     dark: Boolean = LocalGlassDark.current,
     intensity: Float = 1f
 ): Modifier {
+    if (LocalUiStyle.current == AppUiStyle.NEXIO) return this
     val top = if (dark) Color.White.copy(alpha = 0.20f * intensity) else Color.White.copy(alpha = 0.62f * intensity)
     val bottom = if (dark) Color.White.copy(alpha = 0.05f * intensity) else Color(0xFF2C3F63).copy(alpha = 0.10f * intensity)
     return drawBehind {
@@ -144,6 +148,7 @@ fun Modifier.flowLightBand(
     dark: Boolean = LocalGlassDark.current,
     intensity: Float = 1f
 ): Modifier {
+    if (LocalUiStyle.current == AppUiStyle.NEXIO) return this
     val warm = if (dark) Color(0xFF9BD8FF) else Color.White
     val cool = if (dark) Color(0xFFB9F6E0) else Color(0xFFFFE3F1)
     return drawBehind {
@@ -192,15 +197,26 @@ fun Modifier.flowGlassCard(
     seed: Int,
     dark: Boolean = LocalGlassDark.current,
     shape: Shape = AppShapes.course
-): Modifier = glassContent(tint, shape)
-    .fineNoise(seed = seed, dark = dark, alpha = 0.05f, count = 72)
-    .glassEdgeHighlight(shape = shape, dark = dark, intensity = 0.9f)
+): Modifier {
+    if (LocalUiStyle.current == AppUiStyle.NEXIO) return glassContent(tint, shape)
+    return glassContent(tint, shape)
+        .fineNoise(seed = seed, dark = dark, alpha = 0.05f, count = 72)
+        .glassEdgeHighlight(shape = shape, dark = dark, intensity = 0.9f)
+}
 
 /** 时间轴的细分隔线颜色（浅色用低透明墨色，深色用低透明白）。 */
-fun axisTickColor(dark: Boolean): Color = if (dark) Color(0x1FFFFFFF) else Color(0x14000000)
+@Composable
+fun axisTickColor(dark: Boolean): Color {
+    if (LocalUiStyle.current == AppUiStyle.NEXIO) return if (dark) Color(0x14FFFFFF) else Color(0x0F000000)
+    return if (dark) Color(0x1FFFFFFF) else Color(0x14000000)
+}
 
 /** 时间轴竖轨颜色。 */
-fun axisRailColor(dark: Boolean): Color = if (dark) Color(0x24FFFFFF) else Color(0x1A17233B)
+@Composable
+fun axisRailColor(dark: Boolean): Color {
+    if (LocalUiStyle.current == AppUiStyle.NEXIO) return if (dark) Color(0x1FFFFFFF) else Color(0x11172233)
+    return if (dark) Color(0x24FFFFFF) else Color(0x1A17233B)
+}
 
 /** 流光玻璃页面底衬：把流光光带铺在最底层，内容整体叠在其上。 */
 @Composable
@@ -209,6 +225,10 @@ fun FlowGlassBackdrop(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
+    if (LocalUiStyle.current == AppUiStyle.NEXIO) {
+        Box(modifier = modifier) { content() }
+        return
+    }
     val dark = LocalGlassDark.current
     Box(modifier = modifier.then(Modifier.flowLightBand({ phase.value }, dark = dark))) {
         content()

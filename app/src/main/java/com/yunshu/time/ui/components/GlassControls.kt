@@ -5,7 +5,9 @@ package com.yunshu.time.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -13,6 +15,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -30,6 +34,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,7 +51,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.innerShadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.dismiss
@@ -59,50 +68,48 @@ import androidx.compose.ui.window.DialogProperties
 import com.yunshu.time.ui.theme.rememberGlassLayerBackdrop
 import com.yunshu.time.ui.theme.LocalPerformanceMode
 import com.yunshu.time.ui.theme.AppShapes
-import com.yunshu.time.ui.theme.LocalGlassBackdrop
-import com.yunshu.time.ui.theme.LocalGlassBackdropWindow
 import com.yunshu.time.ui.theme.liquidGlass
 import com.yunshu.time.ui.theme.glassSelectionTint
+import com.yunshu.time.ui.theme.LocalUiStyle
+import com.yunshu.time.ui.theme.nexioSurface
+import com.yunshu.time.data.datastore.AppUiStyle
 
 /** 保留系统抽屉的返回、拖动、焦点与键盘行为；仅导出材质层，避免玻璃递归采样。 */
 @Composable
 fun GlassBottomSheet(onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    val surfaceBackdrop = rememberGlassLayerBackdrop()
+    val nexio = LocalUiStyle.current == AppUiStyle.NEXIO
+    val colors = MaterialTheme.colorScheme
+    val sheetModifier = Modifier.fillMaxWidth().liquidGlass(
+        shape = AppShapes.bottomSheet,
+        tint = colors.surface.copy(alpha = if (nexio) 0.62f else 0.68f),
+        blurRadius = 28.dp,
+        refractionHeight = 20.dp
+    // 先绘制满幅材质，再为内容留安全区；底部不露出透明空带。
+    )
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         modifier = Modifier.fillMaxWidth(),
         sheetMaxWidth = Dp.Unspecified,
         shape = AppShapes.bottomSheet,
         containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        contentColor = colors.onSurface,
         tonalElevation = 0.dp,
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0) },
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
         scrimColor = Color(0xFF101C30).copy(alpha = 0.32f)
     ) {
-        Column(
-            Modifier.fillMaxWidth().liquidGlass(
-                shape = AppShapes.bottomSheet,
-                tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f),
-                blurRadius = 28.dp,
-                refractionHeight = 20.dp,
-                exportedBackdrop = surfaceBackdrop
-            // 先绘制满幅材质，再为内容留安全区；底部不露出透明空带。
-            ).windowInsetsPadding(WindowInsets.safeDrawing)
-        ) {
-            CompositionLocalProvider(LocalGlassBackdrop provides surfaceBackdrop, LocalGlassBackdropWindow provides LocalView.current) {
-                Box(
-                    Modifier.align(Alignment.CenterHorizontally)
-                        .clickable(role = Role.Button, onClick = onDismissRequest)
-                        .semantics { dismiss { onDismissRequest(); true } }
-                ) {
-                    androidx.compose.material3.BottomSheetDefaults.DragHandle(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-                    )
-                }
-                content()
+        Column(sheetModifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Box(
+                Modifier.align(Alignment.CenterHorizontally)
+                    .clickable(role = Role.Button, onClick = onDismissRequest)
+                    .semantics { dismiss { onDismissRequest(); true } }
+            ) {
+                androidx.compose.material3.BottomSheetDefaults.DragHandle(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                )
             }
+            content()
         }
     }
 }
@@ -117,21 +124,20 @@ fun GlassAlertDialog(
     text: (@Composable () -> Unit)? = null,
     wide: Boolean = false
 ) {
-    val surfaceBackdrop = rememberGlassLayerBackdrop()
+    val colors = MaterialTheme.colorScheme
+    val surfaceModifier = Modifier.liquidGlass(
+        shape = AppShapes.sheet,
+        tint = colors.surface.copy(alpha = 0.78f),
+        blurRadius = 28.dp,
+        refractionHeight = 20.dp
+    )
     Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = !wide)) {
         Column(
-            modifier.widthIn(max = 560.dp).then(if (wide) Modifier.padding(horizontal = 16.dp) else Modifier).fillMaxWidth().liquidGlass(
-                shape = AppShapes.sheet,
-                tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                blurRadius = 28.dp,
-                refractionHeight = 20.dp,
-                exportedBackdrop = surfaceBackdrop
-            ).padding(if (wide) 8.dp else 22.dp)
+            modifier.widthIn(max = 560.dp).then(if (wide) Modifier.padding(horizontal = 16.dp) else Modifier).fillMaxWidth()
+                .then(surfaceModifier).padding(if (wide) 8.dp else 22.dp)
         ) {
             CompositionLocalProvider(
-                LocalGlassBackdrop provides surfaceBackdrop,
-                LocalGlassBackdropWindow provides LocalView.current,
-                LocalContentColor provides MaterialTheme.colorScheme.onSurface
+                LocalContentColor provides colors.onSurface
             ) {
                 if (title != null) {
                     androidx.compose.material3.ProvideTextStyle(MaterialTheme.typography.titleLarge) { title() }
@@ -155,9 +161,15 @@ fun GlassAlertDialog(
 }
 
 @Composable
-private fun Modifier.glassPress(source: MutableInteractionSource): Modifier {
+internal fun Modifier.glassPress(source: MutableInteractionSource): Modifier {
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, spring(dampingRatio = 1f, stiffness = 650f), label = "glassPress")
+    val nexio = LocalUiStyle.current == AppUiStyle.NEXIO
+    // Nexio：统一下沉倍率 0.94 与欠阻尼弹簧（0.8 / 600），松开时有轻微回弹；流光玻璃保持原来的轻压反馈。
+    val scale by animateFloatAsState(
+        if (pressed) (if (nexio) 0.94f else 0.97f) else 1f,
+        if (nexio) spring(dampingRatio = 0.8f, stiffness = 600f) else spring(dampingRatio = 1f, stiffness = 650f),
+        label = if (nexio) "nexioSink" else "glassPress"
+    )
     return graphicsLayer { scaleX = scale; scaleY = scale }
 }
 
@@ -195,7 +207,7 @@ private fun GlassAction(
     tint: Color? = null,
     content: @Composable RowScope.() -> Unit
 ) {
-    if (LocalPerformanceMode.current) {
+    if (LocalPerformanceMode.current && LocalUiStyle.current != AppUiStyle.NEXIO) {
         if (filled) {
             androidx.compose.material3.Button(
                 onClick = onClick, modifier = modifier, enabled = enabled, shape = shape,
@@ -215,6 +227,59 @@ private fun GlassAction(
     }
     val source = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
+    if (LocalUiStyle.current == AppUiStyle.NEXIO) {
+        // Nexio：主操作是着色液态玻璃，次操作是中性玻璃；自绘可点击容器以移除 Material 水波纹，
+        // 取 LocalIndication（NexioIndication 按压高光）+ 下沉弹簧；禁用态退回低对比实色并保留无障碍语义。
+        val resolved = tint ?: colors.primary
+        val container = when {
+            !enabled -> colors.onSurface.copy(alpha = 0.10f)
+            filled -> resolved
+            tint != null -> resolved
+            else -> colors.secondaryContainer
+        }
+        val contentColor = when {
+            filled || tint != null -> if (resolved.luminance() > 0.5f) Color(0xFF131313) else Color.White
+            else -> colors.onSurface
+        }
+        val disabledContent = colors.onSurface.copy(alpha = 0.38f)
+        Box(
+            modifier.minimumInteractiveComponentSize()
+                .glassPress(source)
+                .then(
+                    if (!enabled) {
+                        Modifier.clip(shape).background(container)
+                    } else {
+                        val buttonTint = when {
+                            filled -> tint ?: colors.primary
+                            tint != null -> resolved
+                            else -> Color.Unspecified
+                        }
+                        Modifier.nexioSurface(shape, tint = buttonTint, elevation = 2.dp)
+                    }
+                )
+                .clickable(
+                    interactionSource = source,
+                    indication = LocalIndication.current,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            CompositionLocalProvider(LocalContentColor provides if (enabled) contentColor else disabledContent) {
+                ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+                    Row(
+                        modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                            .padding(PaddingValues(horizontal = 18.dp, vertical = 10.dp)),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                        content = content
+                    )
+                }
+            }
+        }
+        return
+    }
     // tint 允许调用方覆盖玻璃底色（默认沿用主题选中色），用于个别页面的品牌强调。
     val surfaceTint = if (!enabled) colors.onSurface.copy(alpha = 0.06f)
         else if (filled) (tint ?: glassSelectionTint())
@@ -253,6 +318,7 @@ fun GlassTextField(
 ) {
     val colors = MaterialTheme.colorScheme
     val simple = LocalPerformanceMode.current
+    val nexio = LocalUiStyle.current == AppUiStyle.NEXIO
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val focus by animateFloatAsState(
@@ -264,23 +330,30 @@ fun GlassTextField(
     val outer = if (simple) Modifier else Modifier.dropShadow(
         AppShapes.cardSmall,
         Shadow(radius = 5.dp + 3.dp * focus, spread = 1.dp,
-            color = focusColor.copy(alpha = 0.04f + 0.18f * focus))
+            color = focusColor.copy(alpha = if (nexio) 0.06f + 0.20f * focus else 0.04f + 0.18f * focus))
     )
+    val fieldSurface = if (nexio) {
+        // Nexio 输入框：填充柔和灰底、无描边；聚焦时以外晕 + 内阴影形成嵌入页面的咬合感，尺寸不变。
+        Modifier.clip(AppShapes.cardSmall).background(colors.surfaceVariant)
+    } else Modifier.liquidGlass(
+        AppShapes.cardSmall,
+        colors.surface.copy(alpha = 0.32f),
+        blurRadius = 10.dp,
+        refractionHeight = 7.dp
+    )
+    val ringColor = if (nexio) {
+        focusColor.copy(alpha = (if (isError) 0.24f else 0.10f) + 0.30f * focus)
+    } else focusColor.copy(alpha = 0.05f + 0.22f * focus)
     // 辅助文字在材质区域外绘制，错误提示不会被圆角裁掉。
     Column(modifier.padding(vertical = 6.dp)) {
         androidx.compose.material3.OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth().then(outer).liquidGlass(
-                AppShapes.cardSmall,
-                colors.surface.copy(alpha = 0.32f),
-                blurRadius = 10.dp,
-                refractionHeight = 7.dp
-            ).then(if (simple) Modifier else Modifier.innerShadow(
+            modifier = Modifier.fillMaxWidth().then(outer).then(fieldSurface).then(if (simple) Modifier else Modifier.innerShadow(
                 AppShapes.cardSmall,
                 Shadow(radius = 4.dp + 2.dp * focus, spread = 1.dp,
                     offset = DpOffset(0.dp, 1.dp),
-                    color = focusColor.copy(alpha = 0.05f + 0.22f * focus))
+                    color = ringColor)
             )),
             enabled = enabled,
             label = label,
@@ -294,7 +367,7 @@ fun GlassTextField(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = if (simple) colors.primary.copy(alpha = 0.08f) else Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,
-                errorContainerColor = colors.error.copy(alpha = 0.05f),
+                errorContainerColor = if (nexio) Color.Transparent else colors.error.copy(alpha = 0.05f),
                 focusedBorderColor = if (simple) focusColor else Color.Transparent,
                 unfocusedBorderColor = Color.Transparent,
                 disabledBorderColor = Color.Transparent,
@@ -321,8 +394,8 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) {
         return
     }
     val colors = MaterialTheme.colorScheme
+    val nexio = LocalUiStyle.current == AppUiStyle.NEXIO
     val thumbOffset by animateDpAsState(if (checked) 24.dp else 4.dp, spring(dampingRatio = 1f, stiffness = 650f), label = "glassSwitch")
-    val trackBackdrop = rememberGlassLayerBackdrop()
     Box(
         Modifier.size(width = 56.dp, height = 48.dp).then(
             if (onCheckedChange != null) Modifier.toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
@@ -333,17 +406,15 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) {
         Box(
             Modifier.size(width = 56.dp, height = 32.dp).liquidGlass(
                 AppShapes.pill,
-                if (checked) colors.primary.copy(alpha = 0.76f) else colors.onSurface.copy(alpha = 0.10f),
+                if (checked) colors.primary.copy(alpha = if (nexio) 0.94f else 0.76f)
+                else colors.onSurface.copy(alpha = 0.10f),
                 blurRadius = 8.dp,
-                refractionHeight = 8.dp,
-                exportedBackdrop = trackBackdrop
+                refractionHeight = 8.dp
             )
         ) {
-            CompositionLocalProvider(LocalGlassBackdrop provides trackBackdrop) {
-                Box(Modifier.align(Alignment.CenterStart).offset { IntOffset(thumbOffset.roundToPx(), 0) }.size(28.dp).liquidGlass(
-                    CircleShape, Color.White.copy(alpha = 0.68f), blurRadius = 3.dp, refractionHeight = 8.dp
-                ))
-            }
+            Box(Modifier.align(Alignment.CenterStart).offset { IntOffset(thumbOffset.roundToPx(), 0) }.size(28.dp).liquidGlass(
+                CircleShape, Color.White.copy(alpha = 0.68f), blurRadius = 3.dp, refractionHeight = 8.dp
+            ))
         }
     }
 }

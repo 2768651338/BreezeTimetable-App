@@ -1,5 +1,10 @@
 package com.yunshu.time.ui.timetable
 
+import com.haooz.softglass.backdrop.backdrops.emptyBackdrop
+import com.haooz.softglass.backdrop.backdrops.layerBackdrop
+import com.haooz.softglass.backdrop.backdrops.rememberCombinedBackdrop
+import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
+import com.yunshu.time.ui.theme.LocalPerformanceMode
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -83,10 +88,8 @@ import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.GlassAuroraBackground
 import com.yunshu.time.ui.theme.LocalGlassBackdrop
-import com.yunshu.time.ui.theme.LocalGlassBackdropWindow
 import com.yunshu.time.ui.theme.LocalGlassContentBackdrop
 import com.yunshu.time.ui.theme.rememberGlassLayerBackdrop
-import androidx.compose.ui.platform.LocalView
 import com.yunshu.time.ui.theme.glassBackdropSource
 import com.yunshu.time.ui.theme.liquidGlass
 import com.yunshu.time.ui.theme.photoReadableSurface
@@ -97,7 +100,6 @@ import com.yunshu.time.ui.theme.rememberFlowPhase
 import com.yunshu.time.ui.theme.GlassColors
 import com.yunshu.time.ui.theme.fineNoise
 import com.yunshu.time.ui.theme.glassEdgeHighlight
-import com.yunshu.time.ui.theme.rememberGlassBackdrop
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -321,17 +323,19 @@ fun TimetableScreen(
     val reduceMotion = LocalReduceMotion.current
     val flowPhase = rememberFlowPhase(reduceMotion)
     val backgroundBackdrop = rememberGlassLayerBackdrop()
-    val glassBackdrop = rememberGlassBackdrop(auroraPhase, backgroundBackdrop)
     // 底部「上课 / 考试」切换栏：自动收起状态与槽位高度共用一份实例。
     val homeTabBarState = rememberHomeTabBarState()
+    // 底栏 SoftGlass 采样源：真实课表内容单独录制，与极光背景合成后作为页面底衬。
+    val dockContentBackdrop = rememberLayerBackdrop()
+    val dockBackdrop = rememberCombinedBackdrop(backgroundBackdrop ?: emptyBackdrop(), dockContentBackdrop)
+    val dockGlassActive = !LocalPerformanceMode.current && backgroundBackdrop != null
 
     CompositionLocalProvider(
-        LocalGlassBackdrop provides glassBackdrop,
-        LocalGlassContentBackdrop provides backgroundBackdrop,
-        LocalGlassBackdropWindow provides LocalView.current
+        LocalGlassBackdrop provides backgroundBackdrop,
+        LocalGlassContentBackdrop provides backgroundBackdrop
     ) {
     Box(Modifier.fillMaxSize()) {
-        // 壁纸先独立记录；课程卡只取样这一层，悬浮栏再取样完整课表。
+        // 背景（极光/照片）录进实时底衬：只含光影纹理、不含文字节点，悬浮玻璃对它做模糊与折射。
         GlassAuroraBackground(phase = auroraPhase,
             modifier = Modifier.matchParentSize().glassBackdropSource(backgroundBackdrop)) {
             val backgroundPath = state.settings.customBgImage
@@ -346,12 +350,14 @@ fun TimetableScreen(
                 )
             }
         }
-            Box(modifier = Modifier.fillMaxSize()) {
-            // ---- 内容层（记录进玻璃底衬）----
-            Box(modifier = Modifier.fillMaxSize().glassBackdropSource(glassBackdrop)) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    // 课表内容录制给底栏的 SoftGlass drawBackdrop 采样；底栏绘制在本层之外，避免自采样。
+                    .then(
+                        if (dockGlassActive) Modifier.layerBackdrop(dockContentBackdrop, alwaysRecord = true)
+                        else Modifier
+                    )
                     .statusBarsPadding()
                     // 页面滚动信号：向下滚（看更靠后的内容）收起切换栏，向上滑回恢复。
                     .nestedScroll(homeTabBarState.nestedScrollConnection)
@@ -516,7 +522,6 @@ fun TimetableScreen(
                 }
             }
             }
-            }
 
             // ---- 悬浮玻璃顶栏 ----
             Column(modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
@@ -559,7 +564,8 @@ fun TimetableScreen(
                     options = listOf("上课", "考试"),
                     selectedIndex = if (state.settings.viewMode == "exam") 1 else 0,
                     showPressFeedback = false,
-                    onSelect = { vm.setViewMode(if (it == 1) "exam" else "class") }
+                    onSelect = { vm.setViewMode(if (it == 1) "exam" else "class") },
+                    backdrop = dockBackdrop
                 )
             }
             }
@@ -714,7 +720,6 @@ fun TimetableScreen(
                 onNavigateLogin()
             }
         )
-    }
     }
 }
 

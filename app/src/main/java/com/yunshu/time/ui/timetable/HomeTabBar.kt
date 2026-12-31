@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -35,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
 import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.AppShapes
@@ -57,6 +58,7 @@ import com.yunshu.time.ui.theme.LocalGlassDark
 import com.yunshu.time.ui.theme.LocalReduceMotion
 import com.yunshu.time.ui.theme.liquidGlass
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 private const val TAG = "HomeTabBar"
 
@@ -165,6 +167,8 @@ fun HomeTabBarSlot(
     val dark = LocalGlassDark.current
     val hintShape = AppShapes.pill
     val hintTint = Color.White.copy(alpha = if (dark) 0.12f else 0.34f)
+    // SoftGlass 的 drawBackdrop 不能在独立 graphicsLayer 内完成采样（会整块不绘制）；
+    // 所有界面风格收起/拖动都只做布局偏移，标签在滚出屏幕前保持不透明，避免切层破坏真实玻璃。
 
     // 本地先落地，设置流回来是异步的；两者以 visible 为准做最终校正。
     var manualHidden by remember { mutableStateOf(!visible) }
@@ -219,11 +223,6 @@ fun HomeTabBarSlot(
         !state.ready -> if (hidden) travelPx else 0f
         else -> state.offsetPx
     }
-    val renderAlpha = when {
-        travelPx <= 0f -> if (hidden) 0f else 1f
-        else -> (1f - renderOffset / travelPx).coerceIn(0f, 1f)
-    }
-
     Box(modifier = modifier.fillMaxWidth()) {
         // 手动收起后的提示：占住切换栏原来的槽位，可一键跳转设置。
         // 停留 [HintVisibleMillis] 后自动淡出，避免常驻提示长期遮挡课表。
@@ -247,10 +246,7 @@ fun HomeTabBarSlot(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .onSizeChanged { state.slotHeightPx = it.height.toFloat() }
-                .graphicsLayer {
-                    translationY = renderOffset
-                    alpha = renderAlpha
-                }
+                .offset { IntOffset(0, renderOffset.roundToInt()) }
                 // 收起后这段区域在视觉上已经滑出屏幕，但布局位置仍在原位。
                 // 用 Initial 阶段吞掉点击，避免「看不见却能点到」以及无障碍读出隐藏控件。
                 .then(

@@ -1,71 +1,98 @@
 package com.yunshu.time.ui.components
 
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.VectorPainter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
+import android.os.Build
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.background
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.drawText
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.yunshu.time.ui.theme.rememberGlassLayerBackdrop
-import com.yunshu.time.ui.theme.LocalPerformanceMode
-import com.yunshu.time.ui.theme.LocalGlassDark
+import androidx.compose.ui.util.lerp
+import com.haooz.softglass.GlassMaterialLevel
+import com.haooz.softglass.GlassPreset
+import com.haooz.softglass.backdrop.GlassBackdrop
+import com.haooz.softglass.backdrop.GlassEffectScope
+import com.haooz.softglass.backdrop.backdrops.layerBackdrop
+import com.haooz.softglass.backdrop.backdrops.rememberCombinedBackdrop
+import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
+import com.haooz.softglass.backdrop.drawBackdrop
+import com.haooz.softglass.backdrop.effects.blur
+import com.haooz.softglass.backdrop.effects.runtimeShaderEffect
+import com.haooz.softglass.backdrop.shadow.Shadow
+import com.haooz.softglass.glass.BarFill
+import com.haooz.softglass.glass.BrightLargeTone
+import com.haooz.softglass.glass.GlassPressLightState
+import com.haooz.softglass.glass.LiquidLens
+import com.haooz.softglass.glass.NoneFill
+import com.haooz.softglass.glass.SOFT_GLASS_LIVE_SHADER
+import com.haooz.softglass.glass.SoftGlassStyle
+import com.haooz.softglass.glass.applySoftGlassLive
+import com.haooz.softglass.liquidClear
+import com.haooz.softglass.shape.ContinuousCapsule
+import com.haooz.softglass.shape.continuousBorder
+import com.haooz.softglass.tuning
+import com.yunshu.time.data.datastore.AppUiStyle
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.LocalGlassBackdrop
-import com.yunshu.time.ui.theme.glassSelectionTint
-import com.yunshu.time.ui.theme.liquidGlass
-import kotlin.math.abs
+import com.yunshu.time.ui.theme.LocalGlassDark
+import com.yunshu.time.ui.theme.LocalPerformanceMode
+import com.yunshu.time.ui.theme.LocalUiStyle
 
-/** 只动画化选中透镜，选项的布局和触摸区域始终固定。 */
+private const val DOCK_BAR_GLASS_KEY = "BreezeLiquidDockBar"
+private const val DOCK_SLIDER_GLASS_KEY = "BreezeLiquidDockSlider"
+private const val DOCK_PRESS_RADIUS_PX = 500f
+private const val DOCK_PRESS_SCALE = 78f / 56f
+
+/**
+ * 液态玻璃分段控件，按 SoftGlass 官方底栏结构实现：
+ * 可见底栏和选中滑块都是 drawBackdrop 玻璃，采样页面录制层；按压时滑块应用 LiquidLens 位移与色散，
+ * 按压光由 GlassPressLightState 直接进入 SoftGlass 的运行时着色器。
+ * 性能模式、无页面底衬或 Android 13 以下退回实色胶囊。
+ */
 @Composable
 internal fun LiquidSegmentedControl(
     options: List<String>,
@@ -73,28 +100,33 @@ internal fun LiquidSegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     showPressFeedback: Boolean = true,
-    icons: List<ImageVector?> = emptyList()
+    icons: List<ImageVector?> = emptyList(),
+    backdrop: GlassBackdrop? = null
 ) {
     if (options.isEmpty()) return
     val selected = selectedIndex.coerceIn(options.indices)
     val cellIcons = options.indices.map { icons.getOrNull(it) }
-    if (LocalPerformanceMode.current) {
+    val pageBackdrop = backdrop ?: LocalGlassBackdrop.current
+    if (LocalPerformanceMode.current || pageBackdrop == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
         SimpleSegmentedControl(options, selected, onSelect, modifier, showPressFeedback, cellIcons)
         return
     }
     val density = LocalDensity.current
+    val densityValue = density.density
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val dark = LocalGlassDark.current
+    val isLightTheme = !dark
+    val colors = MaterialTheme.colorScheme
     val textStyle = LocalTextStyle.current.copy(
-        fontSize = 13.sp, fontWeight = FontWeight(if (LocalGlassDark.current) 560 else 600),
+        fontSize = 13.sp,
+        fontWeight = FontWeight(if (dark) 560 else 600),
         fontFeatureSettings = "tnum"
     )
     val textMeasurer = rememberTextMeasurer()
     val labels = options.map { textMeasurer.measure(it, style = textStyle, maxLines = 1) }
-    // 有图标的项按「图标 + 间隙 + 文字」重算宽度，没图标的保持原来的纯文字尺寸。
     val iconSide = 16.dp
     val iconGap = 6.dp
     val hasIcons = cellIcons.any { it != null }
-    // 有图标时左右内边距收到 16dp，否则 88dp 的最小宽度装不下「图标 + 两个字」。
     val cellPadding = if (hasIcons) 16.dp else 22.dp
     val cellWidth = if (hasIcons) {
         maxOf(96.dp, with(density) { labels.maxOf { it.size.width }.toDp() } + iconSide + iconGap + cellPadding * 2)
@@ -102,56 +134,342 @@ internal fun LiquidSegmentedControl(
         maxOf(88.dp, with(density) { labels.maxOf { it.size.width }.toDp() } + 44.dp)
     }
     val gap = 2.dp
-    val surfaceBackdrop = rememberGlassLayerBackdrop()
+    val barWidth = cellWidth * options.size + gap * (options.size - 1).coerceAtLeast(0) + 8.dp
+    val barHeight = 56.dp
+    val sliderHeight = 48.dp
+    val tabWidth = (barWidth - 8.dp) / options.size.toFloat()
+    val barWidthPx = with(density) { barWidth.toPx() }
+    val tabWidthPx = with(density) { tabWidth.toPx() }
+    val shape: () -> androidx.compose.ui.graphics.Shape = remember { { ContinuousCapsule() } }
 
-    Box(
-        modifier.liquidGlass(AppShapes.pill, blurRadius = 16.dp, exportedBackdrop = surfaceBackdrop)
-            .selectableGroup()
-            .padding(4.dp)
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+    val visualIndex = if (rtl) options.lastIndex - selected else selected
+    val slide = remember { Animatable(visualIndex.toFloat(), 0.001f) }
+    var sliding by remember { mutableStateOf(false) }
+    LaunchedEffect(visualIndex) {
+        val target = visualIndex.toFloat()
+        if (slide.value != target) {
+            sliding = true
+            try {
+                slide.animateTo(target, spring(dampingRatio = 1f, stiffness = 1000f, visibilityThreshold = 0.001f))
+            } finally {
+                sliding = false
+            }
+        }
+    }
+
+    // showPressFeedback 只控制水波纹；透镜鼓起与按压缩放属于材质自身反馈。
+    val pressSource = remember { MutableInteractionSource() }
+    val pressed by pressSource.collectIsPressedAsState()
+    val lensPressed = pressed || sliding
+    val pressProgress by animateFloatAsState(
+        targetValue = if (lensPressed) 1f else 0f,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 1000f, visibilityThreshold = 0.001f),
+        label = "liquidDockLensPress"
+    )
+    val scaleX by animateFloatAsState(
+        targetValue = if (lensPressed) DOCK_PRESS_SCALE else 1f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 250f, visibilityThreshold = 0.001f),
+        label = "liquidDockScaleX"
+    )
+    val scaleY by animateFloatAsState(
+        targetValue = if (lensPressed) DOCK_PRESS_SCALE else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 250f, visibilityThreshold = 0.001f),
+        label = "liquidDockScaleY"
+    )
+
+    val barStyle = remember(dark) {
+        GlassPreset.Default.style
+            .copy(fill = BarFill, tone = BrightLargeTone)
+            .filled(dark)
+            .copy(liquidRefraction = true)
+            .liquidClear()
+    }
+    val barBlur = remember { GlassMaterialLevel.LIQUID.tuning().blurDp.dp }
+    val barEffects: GlassEffectScope.() -> Unit = remember(barStyle, barBlur, densityValue) {
+        {
+            blur(barBlur.toPx())
+            val paddingPx = padding
+            val panelWidth = size.width
+            val panelHeight = size.height
+            runtimeShaderEffect(
+                key = "${DOCK_BAR_GLASS_KEY}_${panelWidth.toInt()}x${panelHeight.toInt()}" +
+                    "_p${paddingPx.toInt()}_d${densityValue.toInt()}",
+                shaderString = SOFT_GLASS_LIVE_SHADER,
+                uniformShaderName = "content"
+            ) {
+                applySoftGlassLive(
+                    style = barStyle,
+                    panelWidth = panelWidth,
+                    panelHeight = panelHeight,
+                    padding = paddingPx,
+                    density = densityValue
+                )
+            }
+        }
+    }
+    val sliderEffects: GlassEffectScope.() -> Unit = remember(dark, densityValue) {
+        {
+            val progress = pressProgress.coerceIn(0f, 1f)
+            val lensStyle = dockLensStyle(dark, progress, densityValue)
+            val panelWidth = size.width
+            val panelHeight = size.height
+            val paddingPx = padding
+            runtimeShaderEffect(
+                key = "${DOCK_SLIDER_GLASS_KEY}_${panelWidth.toInt()}x${panelHeight.toInt()}" +
+                    "_p${paddingPx.toInt()}_d${densityValue.toInt()}",
+                shaderString = SOFT_GLASS_LIVE_SHADER,
+                uniformShaderName = "content"
+            ) {
+                applySoftGlassLive(
+                    style = lensStyle,
+                    panelWidth = panelWidth,
+                    panelHeight = panelHeight,
+                    padding = paddingPx,
+                    density = densityValue
+                )
+            }
+        }
+    }
+
+    val pressLight = remember { GlassPressLightState() }
+    LaunchedEffect(pressLight, tabWidthPx, barWidthPx, dark) {
+        snapshotFlow {
+            val progress = pressProgress.coerceIn(0f, 1f)
+            val centerX = (slide.value + 0.5f) * tabWidthPx - barWidthPx * 0.5f
+            progress to centerX
+        }.collect { (progress, centerX) ->
+            if (progress <= 0.0005f) {
+                pressLight.clear()
+            } else {
+                val radius = DOCK_PRESS_RADIUS_PX * 0.2f + (DOCK_PRESS_RADIUS_PX - DOCK_PRESS_RADIUS_PX * 0.2f) * progress
+                pressLight.update(
+                    active = true,
+                    x = centerX,
+                    y = 0f,
+                    radius = radius,
+                    intensity = (if (dark) 1f else 0.8f) * progress,
+                    ambient = 0.4f,
+                    diffuse = 0.4f,
+                    heightRatio = 0.4f,
+                    noise = 0.08f
+                )
+            }
+        }
+    }
+    DisposableEffect(pressLight) {
+        onDispose { pressLight.clear() }
+    }
+
+    val tabsBackdrop = rememberLayerBackdrop()
+    val sliderBackdrop = rememberCombinedBackdrop(pageBackdrop, tabsBackdrop)
+    val recordKey = remember(dark, barStyle, options, cellIcons, barWidth) {
+        listOf(dark, barStyle, options, cellIcons, barWidth)
+    }
+    val recordProbe = remember { FloatArray(2) }
+    val mustRecord: () -> Boolean = remember {
+        {
+            val progress = pressProgress.coerceIn(0f, 1f)
+            val position = slide.value
+            val changed = progress != recordProbe[0] || position != recordProbe[1]
+            recordProbe[0] = progress
+            recordProbe[1] = position
+            changed
+        }
+    }
+    val sliderShadow: () -> Shadow? = remember {
+        {
+            val progress = pressProgress.coerceIn(0f, 1f)
+            if (progress > 0.001f) {
+                Shadow(
+                    radius = 24.dp,
+                    offset = DpOffset.Zero,
+                    color = Color.Black.copy(alpha = 0.1f),
+                    alpha = progress
+                )
+            } else null
+        }
+    }
+    val sliderSurface: DrawScope.() -> Unit = remember(isLightTheme) {
+        {
+            val progress = pressProgress.coerceIn(0f, 1f)
+            drawRect(
+                if (isLightTheme) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.1f),
+                alpha = 1f - progress
+            )
+            drawRect(Color.Black.copy(alpha = 0.03f * progress))
+        }
+    }
+
+    Box(modifier = modifier.size(barWidth, barHeight)) {
+        // 录制副本：只供选中滑块采样，内含经 SoftGlass 渲染的底栏玻璃与按压时放大的标签。
+        Box(
+            Modifier
+                .matchParentSize()
+                .clearAndSetSemantics { }
+                .layerBackdrop(tabsBackdrop, recordKey = recordKey, mustRecord = mustRecord)
+        ) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .padding(2.5.dp)
+                    .drawBackdrop(
+                        backdrop = pageBackdrop,
+                        shape = shape,
+                        effects = barEffects,
+                        pressLight = pressLight
+                    )
+            )
+            Row(
+                modifier = Modifier.matchParentSize().padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                options.forEachIndexed { index, label ->
+                    val isSelected = index == selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .graphicsLayer {
+                                val scale = lerp(1f, 1.2f, pressProgress.coerceIn(0f, 1f))
+                                this.scaleX = scale
+                                this.scaleY = scale
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        SegmentedLabel(
+                            icon = cellIcons[index],
+                            label = label,
+                            style = if (isSelected) {
+                                textStyle.copy(fontWeight = FontWeight(if (dark) 600 else 680))
+                            } else textStyle,
+                            color = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
+                            iconSide = iconSide,
+                            iconGap = iconGap
+                        )
+                    }
+                }
+            }
+        }
+
+        // 可见底栏：直接采样页面录制层，整条胶囊都是 SoftGlass 液态玻璃。
+        Row(
+            modifier = Modifier
+                .drawBackdrop(
+                    backdrop = pageBackdrop,
+                    shape = shape,
+                    effects = barEffects,
+                    shadow = null,
+                    layerBlock = {
+                        val progress = pressProgress.coerceIn(0f, 1f)
+                        val scale = 1f + 0.08f * progress
+                        this.scaleX = scale
+                        this.scaleY = scale
+                    },
+                    pressLight = pressLight
+                )
+                .height(barHeight)
+                .fillMaxWidth()
+                .padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             options.forEachIndexed { index, label ->
+                val isSelected = index == selected
                 Box(
-                    Modifier.width(cellWidth)
-                        .defaultMinSize(minHeight = 44.dp)
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
                         .selectable(
-                            selected = index == selected,
-                            interactionSource = remember { MutableInteractionSource() },
+                            selected = isSelected,
+                            interactionSource = pressSource,
                             indication = if (showPressFeedback) LocalIndication.current else null,
                             role = Role.Tab,
                             onClick = { onSelect(index) }
                         )
-                        .padding(horizontal = cellPadding, vertical = 8.dp),
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     SegmentedLabel(
                         icon = cellIcons[index],
                         label = label,
-                        style = textStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = if (isSelected) {
+                            textStyle.copy(fontWeight = FontWeight(if (dark) 600 else 680))
+                        } else textStyle,
+                        color = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
                         iconSide = iconSide,
                         iconGap = iconGap
                     )
                 }
             }
         }
-        CompositionLocalProvider(LocalGlassBackdrop provides surfaceBackdrop) {
-            // 字体、密度或方向改变时按新几何直接定位；首次进入不从另一端飞入。
-            key(cellWidth, density.density, density.fontScale, rtl, options, cellIcons) {
-                LiquidSelectionLens(
-                    selected = selected,
-                    labels = labels,
-                    icons = cellIcons,
-                    iconSide = iconSide,
-                    iconGap = iconGap,
-                    cellWidth = cellWidth,
-                    gap = gap,
-                    rtl = rtl,
-                    modifier = Modifier.matchParentSize()
+
+        // 选中滑块：采样「页面内容 + 底栏玻璃副本」的组合层；按压时整体鼓起并由 LiquidLens 弯折、色散。
+        Box(
+            Modifier
+                .padding(start = 4.dp, top = 4.dp)
+                .size(tabWidth, sliderHeight)
+                .graphicsLayer {
+                    translationX = slide.value * tabWidthPx
+                }
+                .drawBackdrop(
+                    backdrop = sliderBackdrop,
+                    shape = shape,
+                    effects = sliderEffects,
+                    shadow = sliderShadow,
+                    layerBlock = {
+                        val sx = scaleX
+                        val sy = scaleY
+                        this.scaleX = sx
+                        this.scaleY = sy
+                    },
+                    onDrawSurface = sliderSurface,
+                    pressLight = pressLight
                 )
-            }
-        }
+                .continuousBorder(
+                    width = { 1.2.dp },
+                    color = {
+                        val alpha = 0.5f * pressProgress.coerceIn(0f, 1f)
+                        (if (isLightTheme) Color.White else Color.Gray).copy(alpha = alpha)
+                    },
+                    shape = ContinuousCapsule()
+                )
+        )
     }
+}
+
+private fun dockLensStyle(isDark: Boolean, progress: Float, density: Float): SoftGlassStyle {
+    val p = progress.coerceIn(0f, 1f)
+    return GlassPreset.Default.style
+        .copy(fill = NoneFill, tone = BrightLargeTone)
+        .filled(isDark)
+        .copy(liquidRefraction = true)
+        .liquidClear()
+        .copy(
+            // 滑块比底栏小得多，倒角带按 14dp 收窄，内部保持清透，只有按压边缘进入液态折射与色散。
+            // 静止时关闭折射、边光与染色：滑块只透出录制的底栏玻璃。
+            edgeWidth = 14f * density,
+            refractionScale = p,
+            edgeHighlight = p > 0.001f,
+            liquidLens = LiquidLens(
+                refractionHeight = (10f * p).dp,
+                refractionAmount = (22f * p).dp,
+                depthEffect = true,
+                chromaticAberration = 3.6f * p
+            ),
+            glassColor = Color.White,
+            glassColorMix = 0.02f * p,
+            unshade = 0.015f * p,
+            bodyDensity = 0.05f * p,
+            innerColorWhite = 0.03f * p,
+            innerColorMix = 0.02f * p,
+            innerBottom = 0.02f * p,
+            saturation = 1f + 0.05f * p,
+            luminanceAmount = 0.01f * p,
+            darker = 0.01f * p,
+            reflectionStrength = 0.9f,
+            reflectionLighten = 1.15f + 0.15f * p,
+            lightIntensity = 1.3f + 0.9f * p,
+            lightOppositeIntensity = 0.72f + 0.28f * p
+        )
 }
 
 @Composable
@@ -188,117 +506,18 @@ private fun SimpleSegmentedControl(
                 SegmentedLabel(
                     icon = icons.getOrNull(index),
                     label = label,
-                    style = LocalTextStyle.current.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                    style = LocalTextStyle.current.copy(
+                        fontSize = 13.sp,
+                        fontWeight = if (LocalUiStyle.current == AppUiStyle.NEXIO) {
+                            FontWeight(if (LocalGlassDark.current) 560 else 600)
+                        } else FontWeight.SemiBold
+                    ),
                     color = if (index == selected) colors.onPrimary else colors.onSurfaceVariant,
                     iconSide = iconSide,
                     iconGap = iconGap
                 )
             }
         }
-    }
-}
-
-/** 前缘先行、后缘跟随；弹簧在反向点击时延续当前值和速度。 */
-@Composable
-private fun LiquidSelectionLens(
-    selected: Int,
-    labels: List<TextLayoutResult>,
-    icons: List<ImageVector?>,
-    iconSide: Dp,
-    iconGap: Dp,
-    cellWidth: Dp,
-    gap: Dp,
-    rtl: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val visualIndex = if (rtl) labels.lastIndex - selected else selected
-    val targetStart = (cellWidth + gap).value * visualIndex
-    // 透镜里的图标是白色实心剪影，用 VectorPainter 才能直接画进 DrawScope 并着色。
-    val painters = icons.map { icon ->
-        if (icon == null) null else rememberVectorPainter(icon)
-    }
-    val transition = updateTransition(targetState = targetStart, label = "liquidSelection")
-    val left by transition.animateFloat(
-        transitionSpec = {
-            spring(
-                dampingRatio = if (targetState < initialState) 0.8f else 1f,
-                stiffness = if (targetState < initialState) 650f else Spring.StiffnessLow,
-                visibilityThreshold = 0.05f
-            )
-        }, label = "liquidLeft"
-    ) { it }
-    val right by transition.animateFloat(
-        transitionSpec = {
-            spring(
-                dampingRatio = if (targetState > initialState) 0.8f else 1f,
-                stiffness = if (targetState > initialState) 650f else Spring.StiffnessLow,
-                visibilityThreshold = 0.05f
-            )
-        }, label = "liquidRight"
-    ) { it + cellWidth.value }
-
-    BoxWithConstraints(modifier) {
-        if (maxWidth <= 0.dp) return@BoxWithConstraints
-        val minWidth = minOf(cellWidth.value * 0.86f, maxWidth.value)
-        val start = left.coerceIn(0f, (maxWidth.value - minWidth).coerceAtLeast(0f))
-        val end = right.coerceIn(start + minWidth, maxWidth.value)
-        val stretch = ((end - start) / cellWidth.value - 1f).coerceIn(-0.14f, 0.75f)
-        val motion = (abs(stretch) * 2f).coerceIn(0f, 1f)
-        val movingRight = transition.targetState > transition.currentState
-
-        Box(
-            Modifier.align(AbsoluteAlignment.CenterLeft)
-                .absoluteOffset { IntOffset(start.dp.roundToPx(), 0) }
-                .width((end - start).dp)
-                .fillMaxHeight(1f - stretch.coerceAtLeast(0f) * 0.14f)
-                .liquidGlass(
-                    AppShapes.pill,
-                    glassSelectionTint(),
-                    blurRadius = (8f + motion * 2f).dp,
-                    refractionHeight = (10f + motion * 5f).dp,
-                    refractionAmount = (24f + motion * 24f).dp
-                )
-                .drawBehind {
-                    val glint = if (movingRight) size.width * 0.76f else size.width * 0.24f
-                    drawRect(Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = motion * 0.14f), Color.Transparent),
-                        startX = glint - size.width * 0.3f,
-                        endX = glint + size.width * 0.3f
-                    ))
-                    // 白色前景只随透镜显露，底下的正常文字与点击语义各保留一份。
-                    // 图标和文字当成一个整体居中，所以横向从 groupLeft 往右排。
-                    val iconSidePx = iconSide.toPx()
-                    val iconGapPx = iconGap.toPx()
-                    labels.forEachIndexed { index, label ->
-                        val position = if (rtl) labels.lastIndex - index else index
-                        val cellCenter = ((cellWidth + gap) * position + cellWidth / 2).toPx()
-                        val iconPainter = painters.getOrNull(index)
-                        val groupWidth = label.size.width + if (iconPainter != null) iconSidePx + iconGapPx else 0f
-                        val groupLeft = cellCenter - start.dp.toPx() - groupWidth / 2f
-                        if (iconPainter != null) {
-                            translate(
-                                left = groupLeft,
-                                top = (size.height - iconSidePx) / 2f
-                            ) {
-                                with(iconPainter) {
-                                    draw(
-                                        size = Size(iconSidePx, iconSidePx),
-                                        colorFilter = ColorFilter.tint(Color.White, BlendMode.SrcIn)
-                                    )
-                                }
-                            }
-                        }
-                        drawText(
-                            label,
-                            color = Color.White,
-                            topLeft = Offset(
-                                groupLeft + if (iconPainter != null) iconSidePx + iconGapPx else 0f,
-                                (size.height - label.size.height) / 2f
-                            )
-                        )
-                    }
-                }
-        )
     }
 }
 

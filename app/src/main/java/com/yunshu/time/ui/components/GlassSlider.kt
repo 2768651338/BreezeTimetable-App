@@ -37,13 +37,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.LocalPerformanceMode
-import com.yunshu.time.ui.theme.LocalGlassBackdrop
-import com.yunshu.time.ui.theme.LocalGlassBackdropWindow
-import com.yunshu.time.ui.theme.rememberGlassLayerBackdrop
-import com.yunshu.time.ui.theme.glassBackdropSource
 import com.yunshu.time.ui.theme.glassSelectionTint
 import com.yunshu.time.ui.theme.liquidGlass
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import kotlin.math.ceil
 
 /** 原生 Slider 处理手势、离散步进、键盘和无障碍；材质与拖动反馈单独绘制。 */
@@ -76,11 +71,6 @@ fun GlassSlider(
         scaleY = 1f - press * 0.08f
     }
     val colors = MaterialTheme.colorScheme
-    val trackBackdrop = rememberGlassLayerBackdrop()
-    val pageBackdrop = LocalGlassBackdrop.current
-    val thumbBackdrop = if (pageBackdrop != null && trackBackdrop != null) {
-        rememberCombinedBackdrop(pageBackdrop, trackBackdrop)
-    } else pageBackdrop
     val flatThumb: @Composable () -> Unit = {
         Box(
             Modifier.size(48.dp).drawBehind {
@@ -139,18 +129,13 @@ fun GlassSlider(
         steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         interactionSource = source,
-        thumb = {
-            // 只记录轨道；拇指取样背景与轨道的合成层，不把自身录回底衬。
-            CompositionLocalProvider(
-                LocalGlassBackdrop provides thumbBackdrop,
-                LocalGlassBackdropWindow provides LocalView.current
-            ) { flatThumb() }
-        },
+        // 拇指只折射所在页面的底衬；不把自己录回采样层。
+        thumb = { flatThumb() },
         track = { state ->
             val span = state.valueRange.endInclusive - state.valueRange.start
             val fraction = if (span > 0f) ((state.value - state.valueRange.start) / span).coerceIn(0f, 1f) else 0f
             Box(
-                Modifier.fillMaxWidth().height(10.dp).glassBackdropSource(trackBackdrop)
+                Modifier.fillMaxWidth().height(10.dp)
                     .liquidGlass(
                         AppShapes.pill,
                         colors.surface.copy(alpha = if (enabled) 0.32f else 0.18f),

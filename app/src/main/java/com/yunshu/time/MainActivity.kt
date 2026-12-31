@@ -2,6 +2,7 @@ package com.yunshu.time
 
 import android.os.Bundle
 import com.yunshu.time.data.datastore.AppThemeMode
+import com.yunshu.time.data.datastore.AppUiStyle
 import com.yunshu.time.data.datastore.SettingsStore
 import javax.inject.Inject
 import androidx.activity.ComponentActivity
@@ -38,7 +39,12 @@ class MainActivity : ComponentActivity() {
             // 偏好加载期间使用简洁材质，避免已开启性能模式的冷启动先创建玻璃渲染层。
             val performancePreferences by performanceAdvisor.preferences.collectAsStateWithLifecycle()
             val themeMode by settingsStore.themeMode.collectAsStateWithLifecycle(initialValue = AppThemeMode.SYSTEM)
-            YunshuTimeTheme(themeMode = themeMode, performanceMode = performancePreferences?.performanceMode ?: true) {
+            val uiStyle by settingsStore.uiStyle.collectAsStateWithLifecycle(initialValue = AppUiStyle.FLOW)
+            YunshuTimeTheme(
+                themeMode = themeMode,
+                uiStyle = uiStyle,
+                performanceMode = performancePreferences?.performanceMode ?: true
+            ) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     TimetableScreen(
                         onNavigateClock = { NativePageActivity.open(this, NativePage.CLOCK) },
