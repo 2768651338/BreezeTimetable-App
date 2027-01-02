@@ -24,7 +24,7 @@ import javax.inject.Singleton
 
 /**
  * 数据变更协调：任何课表/设置变更 → 从真实快照重建提醒和小组件。
- * 应用启动即订阅；自动同步由 CloudRepository.startAutoSync 单独承担。
+ * 应用启动即订阅；所有变更均在本机处理，不触发云端同步。
  */
 @Singleton
 class ChangeCoordinator @Inject constructor(

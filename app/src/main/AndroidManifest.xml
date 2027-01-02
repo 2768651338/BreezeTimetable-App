@@ -13,15 +13,10 @@
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
-    <queries>
-        <package android:name="com.bit.yunshucampus" />
-        <intent><action android:name="com.getui.sdk.action" /></intent>
-    </queries>
-
     <application
         android:name="com.yunshu.time.YunshuTimeApp"
         android:enableOnBackInvokedCallback="true"
-        android:allowBackup="true"
+        android:allowBackup="false"
         tools:replace="android:allowBackup"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -31,20 +26,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.YunshuTime">
 
-        <meta-data android:name="GY_APP_ID" android:value="${GY_APP_ID}" />
-        <meta-data android:name="GETUI_APPID" android:value="${GETUI_APPID}" />
-        <service android:name="com.yunshu.time.push.GetuiPushService"
-            android:exported="false"
-            android:label="PushService"
-            android:process=":pushservice" />
-        <service android:name="com.yunshu.time.push.GetuiPushIntentService"
-            android:exported="false" />
-
-        <activity
-            android:name="com.yunshu.time.ui.login.UniVerifyActivity"
-            android:exported="false"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
-
         <activity
             android:name="com.yunshu.time.MainActivity"
             android:exported="true"
@@ -53,19 +34,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name="com.yunshu.time.ui.login.CampusLoginActivity"
-            android:exported="true"
-            android:launchMode="singleTask"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.yunshu.timetable" android:host="oauth" android:path="/callback" />
             </intent-filter>
         </activity>
 

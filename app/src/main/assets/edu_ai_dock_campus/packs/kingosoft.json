@@ -1,0 +1,192 @@
+{
+  "protocol_version": 2,
+  "id": "kingosoft",
+  "name": "青果 / 喜鹊儿",
+  "description": "青果教务（喜鹊儿）适配：填写账号和教务地址后，可同步课表、查询成绩与考试安排。",
+  "version": "2.0.1",
+  "maintainer": "NexioSchedule",
+  "category": "tool",
+  "fields": [
+    {
+      "key": "key",
+      "kind": "secret",
+      "required": true,
+      "label": "加密密钥",
+      "group": "账号配置"
+    },
+    {
+      "key": "userId",
+      "kind": "text",
+      "required": true,
+      "label": "学号",
+      "group": "账号配置"
+    },
+    {
+      "key": "userType",
+      "kind": "text",
+      "required": true,
+      "default": "STU",
+      "label": "用户类型",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "kind": "url",
+      "required": true,
+      "label": "教务系统地址",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "encodeParam": "fn(plain, key) { let shift = int(((len(plain) + 2) / 3 * 6) % len(key)); let digits = join(map(range(len(plain)), fn(i) { padStart(str((charCodeAt(plain, i) + charCodeAt(key, i % len(key)) + shift) % 1000), 3, \"0\") }), \"\"); join(map(chunk(digits, 9), fn(piece) { takeLast(padStart(base36(piece), 6, \"0\"), 6) }), \"\") }",
+    "encodeParam2": "fn(plain) { let h = md5(plain); let filtered = join(map(range(len(h)), fn(i) { ((i == 2 || i == 9 || i == 16 || i == 24) ? \"\" : charAt(h, i)) }), \"\"); md5(filtered) }"
+  },
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "POST",
+        "url": "rootUrl + \"/wap/mycourseschedule.action\"",
+        "contentType": "application/x-www-form-urlencoded",
+        "vars": [
+          [
+            "rootUrl",
+            "let b = trim(baseUrl); let last = charAt(b, len(b) - 1); last == \"/\" ? substring(b, 0, len(b) - 1) : b"
+          ],
+          [
+            "plain",
+            "\"userid=\" + trim(userId) + \"&usertype=\" + trim(userType) + (week != null ? \"&week=\" + str(week) : \"\")"
+          ]
+        ],
+        "body": {
+          "param": "encodeParam(plain, trim(key))",
+          "param2": "encodeParam2(plain)"
+        }
+      },
+      "probe": true,
+      "totalWeeks": "int(body[\"maxzc\"])",
+      "weekNumber": "int(body[\"zc\"])",
+      "term": "str(body[\"xn\"]) + \"-\" + str(body[\"xq\"])",
+      "maxSections": "int(body[\"maxjc\"])",
+      "days": [
+        "week1",
+        "week2",
+        "week3",
+        "week4",
+        "week5",
+        "week6",
+        "week7"
+      ],
+      "row": {
+        "name": "trim(str(row[\"kcmc\"]))",
+        "code": "trim(str(row[\"kcdm\"]))",
+        "group": "trim(str(row[\"skbj\"]))",
+        "teacher": "trim(str(row[\"rkjs\"]))",
+        "room": "let room = trim(str(row[\"skdd\"])); room != \"\" ? room : trim(str(row[\"xq\"]))",
+        "sections": "sections(str(row[\"jcdm\"]), str(row[\"jcxx\"]))",
+        "note": "let bz = trim(str(row[\"bz\"])); bz != \"\" ? bz : str(row[\"txxx\"])"
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "rowTitle": "pick(row, [\"kcmc\", \"kctm\", \"title\", \"name\"])",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "rootUrl + \"/wap/mygrade.action\"",
+        "contentType": "application/x-www-form-urlencoded",
+        "vars": [
+          [
+            "rootUrl",
+            "let b = trim(baseUrl); let last = charAt(b, len(b) - 1); last == \"/\" ? substring(b, 0, len(b) - 1) : b"
+          ],
+          [
+            "plain",
+            "\"userid=\" + trim(userId) + \"&usertype=\" + trim(userType)"
+          ]
+        ],
+        "body": {
+          "param": "encodeParam(plain, trim(key))",
+          "param2": "encodeParam2(plain)"
+        }
+      },
+      "rows": "largestRows(body)",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "pick(row, [\"cj\", \"score\", \"grade\"])",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, [\"xf\", \"credit\"])",
+          "key": "credits"
+        },
+        {
+          "label": "绩点",
+          "expr": "pick(row, [\"jd\", \"gpa\"])",
+          "key": "gpa"
+        },
+        {
+          "label": "性质",
+          "expr": "pick(row, [\"ksxz\", \"kcxz\"])",
+          "key": "type"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "rowTitle": "pick(row, [\"kcmc\", \"kctm\", \"title\", \"name\"])",
+      "action": "查询考试",
+      "request": {
+        "method": "POST",
+        "url": "rootUrl + \"/wap/myexamschedule.action\"",
+        "contentType": "application/x-www-form-urlencoded",
+        "vars": [
+          [
+            "rootUrl",
+            "let b = trim(baseUrl); let last = charAt(b, len(b) - 1); last == \"/\" ? substring(b, 0, len(b) - 1) : b"
+          ],
+          [
+            "plain",
+            "\"userid=\" + trim(userId) + \"&usertype=\" + trim(userType)"
+          ]
+        ],
+        "body": {
+          "param": "encodeParam(plain, trim(key))",
+          "param2": "encodeParam2(plain)"
+        }
+      },
+      "rows": "largestRows(body)",
+      "columns": [
+        {
+          "label": "时间",
+          "expr": "pick(row, [\"kssj\", \"ksrq\", \"time\", \"date\"])",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "pick(row, [\"ksdd\", \"kscd\", \"place\", \"room\"])",
+          "key": "location"
+        },
+        {
+          "label": "座位",
+          "expr": "pick(row, [\"zwh\", \"seat\"])",
+          "key": "seat"
+        },
+        {
+          "label": "备注",
+          "expr": "pick(row, [\"bz\", \"remark\"])",
+          "key": "note"
+        }
+      ]
+    }
+  ]
+}

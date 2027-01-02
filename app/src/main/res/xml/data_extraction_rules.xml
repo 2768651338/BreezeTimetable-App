@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- API 31+ 云备份与设备迁移：排除登录态存储 -->
+<!-- Keep the prior explicit exclusions as defense in depth if a manifest overlay re-enables backup. -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="database" path="." />
+        <exclude domain="file" path="datastore/yunshu_time_settings.preferences_pb" />
         <exclude domain="file" path="datastore/yunshu_auth.preferences_pb" />
         <exclude domain="sharedpref" path="uni_push.xml" />
         <exclude domain="sharedpref" path="getui_push.xml" />
+        <exclude domain="sharedpref" path="edu_ai_endpoint_secure.xml" />
     </cloud-backup>
     <device-transfer>
+        <exclude domain="database" path="." />
+        <exclude domain="file" path="datastore/yunshu_time_settings.preferences_pb" />
         <exclude domain="file" path="datastore/yunshu_auth.preferences_pb" />
         <exclude domain="sharedpref" path="uni_push.xml" />
         <exclude domain="sharedpref" path="getui_push.xml" />
+        <exclude domain="sharedpref" path="edu_ai_endpoint_secure.xml" />
     </device-transfer>
 </data-extraction-rules>

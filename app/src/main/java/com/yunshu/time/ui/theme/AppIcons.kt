@@ -391,6 +391,10 @@ object AppIcons {
         appIcon(name = "close", strokes = listOf("M5.6 5.6 18.4 18.4", "M18.4 5.6 5.6 18.4"))
     }
 
+    val search: ImageVector by lazy {
+        appIcon(name = "search", strokes = listOf("M10.7 4.1a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2Z", "M15.6 15.6 20 20"))
+    }
+
     val chevronRight: ImageVector by lazy {
         appIcon(name = "chevronRight", strokes = listOf("M9.4 5.4 16 12l-6.6 6.6"))
     }

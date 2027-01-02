@@ -3,7 +3,6 @@ package com.yunshu.time.ui.clock
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
@@ -40,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
@@ -80,6 +78,7 @@ import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.PageBackground
 import com.yunshu.time.ui.theme.glassSelectionTint
 import com.yunshu.time.ui.theme.LocalGlassDark
+import com.yunshu.time.ui.theme.nexioSurface
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.time.LocalDateTime
@@ -289,8 +288,12 @@ private fun clockWeight(weight: FontWeight = FontWeight.Normal): FontWeight =
 
 @Composable
 private fun Modifier.clockSurface(shape: Shape, selected: Boolean = false): Modifier =
-    clip(shape).background(if (selected) glassSelectionTint().copy(alpha = 1f)
-        else (if (LocalGlassDark.current) Color(0xFFE6EAF2) else Color(0xFF17233B)).copy(alpha = 0.025f))
+    nexioSurface(
+        shape = shape,
+        tint = if (selected) glassSelectionTint() else Color.Unspecified,
+        elevation = if (selected) 2.dp else 1.dp,
+        rimAlpha = if (selected) 1f else 0.8f
+    )
 
 @Composable
 private fun LockStatus(animate: Boolean, onFinished: () -> Unit) {
@@ -311,7 +314,12 @@ private fun LockStatus(animate: Boolean, onFinished: () -> Unit) {
 private fun ClockFace(style: String, now: LocalTime, today: LocalDate, showSeconds: Boolean,
     compact: Boolean = false, faceSize: Dp = if (compact) 156.dp else 240.dp) {
     when (style) {
-        "analog" -> AnalogClock(now, showSeconds, modifier = Modifier.size(faceSize))
+        "analog" -> Box(
+            modifier = Modifier.size(faceSize).nexioSurface(AppShapes.pill, elevation = 2.dp, rimAlpha = 0.9f).padding(10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            AnalogClock(now, showSeconds, modifier = Modifier.fillMaxSize())
+        }
         "flip" -> FlipClock(now, showSeconds, compact)
         else -> DigitalClock(now, today, showSeconds, compact)
     }

@@ -5,8 +5,10 @@ package com.yunshu.time.ui.settings
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,21 +77,20 @@ import com.yunshu.time.data.datastore.TimetableSettings
 import com.yunshu.time.navigation.BackAnimationMode
 import com.yunshu.time.navigation.BackAnimationPreferences
 import com.yunshu.time.ui.theme.AppIcons
-import com.yunshu.time.ui.theme.GlassColors
 import com.yunshu.time.ui.theme.PageBackground
 import com.yunshu.time.core.domain.WeekCalculator
 import com.yunshu.time.data.model.SectionTime
 import com.yunshu.time.data.model.ScheduleTemplate
-import com.yunshu.time.data.repo.CloudRepository
-import com.yunshu.time.data.remote.AuthState
 import com.yunshu.time.reminder.ReminderScheduler
 import com.yunshu.time.ui.components.SectionTitle
 import com.yunshu.time.ui.components.SettingEntry
 import com.yunshu.time.ui.components.StepperRow
 import com.yunshu.time.ui.components.ToggleRow
 import com.yunshu.time.ui.components.LocalPlainSettings
+import com.yunshu.time.ui.components.glassPress
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.liquidGlass
+import com.yunshu.time.ui.theme.nexioSurface
 import com.yunshu.time.ui.theme.glassSelectionTint
 import com.yunshu.time.data.datastore.AppThemeMode
 import com.yunshu.time.ui.timetable.TimetableViewModel
@@ -102,7 +103,7 @@ import kotlin.math.roundToInt
 
 enum class SettingsPage {
     MENU, TIMETABLE, APPEARANCE, IMPORT_SHARE, TOOLS, DATA,
-    THEME, BACK_ANIMATION, SEMESTER, SCHEDULE, SCHEDULE_EDIT, DISPLAY, REMINDER, WIDGET, SKIN, SYNC, EXPORT, ABOUT
+    THEME, BACK_ANIMATION, SEMESTER, SCHEDULE, SCHEDULE_EDIT, DISPLAY, REMINDER, WIDGET, SKIN, EXPORT, ABOUT
 }
 private val LocalSettingsBack = staticCompositionLocalOf<(() -> Unit)?> { null }
 
@@ -114,14 +115,10 @@ fun SettingsPageScreen(
     vm: TimetableViewModel,
     templateId: Long,
     exportCourses: List<Course>?,
-    requestCloudRestore: Boolean = false,
-    onCloudRestoreRequestHandled: () -> Unit,
     onBack: () -> Unit,
-    onNavigateLogin: () -> Unit,
     onNavigateClock: () -> Unit,
     onNavigateEduImport: () -> Unit,
-    onShareOptions: () -> Unit,
-    onShareImport: () -> Unit,
+    onFileImport: () -> Unit,
     onOpenPage: (SettingsPage) -> Unit,
     onEditTemplate: (ScheduleTemplate) -> Unit,
     onExportIcs: (Boolean) -> Unit
@@ -130,25 +127,6 @@ fun SettingsPageScreen(
     var saving by remember { mutableStateOf(false) }
     // 仅正在落库时暂缓关闭窗口，完成后再返回，避免清除 ViewModel 时取消保存。
     androidx.activity.compose.BackHandler(enabled = saving) { }
-    // 教务导入需要登录：未登录时在点击处拦截，登录态就位后回到设置页再继续。
-    var showEduLoginPrompt by remember { mutableStateOf(false) }
-    var eduImportResumeOnLogin by remember { mutableStateOf(false) }
-    LaunchedEffect(state.isLoggedIn, eduImportResumeOnLogin) {
-        if (state.isLoggedIn && eduImportResumeOnLogin) {
-            eduImportResumeOnLogin = false
-            showEduLoginPrompt = false
-            onNavigateEduImport()
-        }
-    }
-    fun requestEduImport() {
-        if (state.isLoggedIn) {
-            eduImportResumeOnLogin = false
-            onNavigateEduImport()
-        } else {
-            eduImportResumeOnLogin = true
-            showEduLoginPrompt = true
-        }
-    }
     PageBackground(Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding()
@@ -157,7 +135,7 @@ fun SettingsPageScreen(
     ) {
         CompositionLocalProvider(LocalSettingsBack provides { if (!saving) onBack() }, LocalPlainSettings provides true) {
             when (page) {
-                SettingsPage.MENU -> MenuPage(state.auth, onNavigateLogin, onOpenPage)
+                SettingsPage.MENU -> MenuPage(onOpenPage)
                 SettingsPage.TIMETABLE -> {
                     SheetTitle("课表设置")
                     SettingEntry(AppIcons.calendar, "学期设置", "开学日期 · 总周数 · 学年学期") { onOpenPage(SettingsPage.SEMESTER) }
@@ -179,22 +157,21 @@ fun SettingsPageScreen(
                 }
                 SettingsPage.APPEARANCE -> AppearancePage(state, vm, onOpenPage)
                 SettingsPage.IMPORT_SHARE -> {
-                    SheetTitle("导入与分享")
-                    SettingEntry(AppIcons.upload, "教务导入", "适配导入或 AI 智能解析", onClick = { requestEduImport() })
-                    SettingEntry(AppIcons.qr, "口令导入", "粘贴口令或链接导入他人课表", onClick = onShareImport)
-                    SettingEntry(AppIcons.share, "分享课表", "口令导出 · 分享设置", onClick = onShareOptions)
+                    SheetTitle("导入课表")
+                    SettingEntry(AppIcons.upload, "教务导入", "在本机解析教务课表，无需应用账号", onClick = onNavigateEduImport)
+                    SettingEntry(AppIcons.download, "从文件导入", "选择本地 JSON 课表备份",
+                        onClick = onFileImport)
                 }
                 SettingsPage.TOOLS -> {
                     SheetTitle("提醒与工具")
-                    CloudPushEntry()
                     SettingEntry(AppIcons.bell, "课前提醒", "提前分钟 · 次日汇总") { onOpenPage(SettingsPage.REMINDER) }
                     SettingEntry(AppIcons.widget, "桌面小组件", "添加 2x2 / 2x4 课表组件") { onOpenPage(SettingsPage.WIDGET) }
                     SettingEntry(AppIcons.clock, "课程时钟", "全屏时钟 · 当前/下节课程", onClick = onNavigateClock)
                 }
                 SettingsPage.DATA -> {
-                    SheetTitle("数据与备份")
-                    SettingEntry(AppIcons.image, "导出", "导出图片 · 导出系统日历") { onOpenPage(SettingsPage.EXPORT) }
-                    SettingEntry(AppIcons.cloud, "云同步与备份", "自动同步 · 备份与恢复") { onOpenPage(SettingsPage.SYNC) }
+                    SheetTitle("本地数据与备份")
+                    SettingEntry(AppIcons.image, "导出", "JSON 备份 · 课表图片 · 系统日历") { onOpenPage(SettingsPage.EXPORT) }
+                    LocalRecoveryEntry(vm)
                 }
                 SettingsPage.BACK_ANIMATION -> BackAnimationPage()
                 SettingsPage.THEME -> ThemePage(state, vm)
@@ -229,7 +206,6 @@ fun SettingsPageScreen(
                 SettingsPage.REMINDER -> ReminderPage(state, vm)
                 SettingsPage.WIDGET -> WidgetPage(state, vm)
                 SettingsPage.SKIN -> SkinPage(state, vm)
-                SettingsPage.SYNC -> SyncPage(state, vm, onNavigateLogin, requestCloudRestore, onCloudRestoreRequestHandled)
                 SettingsPage.EXPORT -> ExportPage(state, vm, exportCourses, onExportIcs)
                 SettingsPage.ABOUT -> {
                     SheetTitle("关于")
@@ -238,18 +214,6 @@ fun SettingsPageScreen(
             }
         }
     }
-    }
-    if (showEduLoginPrompt) {
-        com.yunshu.time.ui.edu.EduLoginRequiredDialog(
-            onDismiss = {
-                showEduLoginPrompt = false
-                eduImportResumeOnLogin = false
-            },
-            onGoLogin = {
-                showEduLoginPrompt = false
-                onNavigateLogin()
-            }
-        )
     }
 }
 
@@ -265,7 +229,7 @@ private fun SheetTitle(text: String) {
         Text(
             text,
             fontSize = 17.sp,
-            fontWeight = FontWeight(if (com.yunshu.time.ui.theme.LocalGlassDark.current) 660 else 700),
+            fontWeight = FontWeight(if (com.yunshu.time.ui.theme.LocalGlassDark.current) 560 else 600),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
@@ -273,46 +237,37 @@ private fun SheetTitle(text: String) {
 }
 
 @Composable
-private fun MenuPage(auth: AuthState, onNavigateLogin: () -> Unit, onNav: (SettingsPage) -> Unit) {
+private fun MenuPage(onNav: (SettingsPage) -> Unit) {
     SheetTitle("设置")
-    SettingsCategory(
-        AppIcons.person,
-        when {
-            auth.isLoggedIn -> auth.userName.ifBlank { "已登录晚风课表账号" }
-            auth.sessionExpired -> "重新登录晚风课表账号"
-            else -> "登录晚风课表账号"
-        },
-        when {
-            auth.isLoggedIn -> "已登录 · 管理云同步与备份"
-            auth.sessionExpired -> "登录已失效，请重新登录"
-            else -> "登录后可同步与备份课表"
-        }
-    ) {
-        if (auth.isLoggedIn) onNav(SettingsPage.SYNC) else onNavigateLogin()
-    }
     SettingsCategory(AppIcons.calendar, "课表设置", "学期设置 · 上课时间 · 课程卡显示") { onNav(SettingsPage.TIMETABLE) }
     SettingsCategory(AppIcons.palette, "外观与体验", "主题换肤 · 返回动画 · 运行性能") { onNav(SettingsPage.APPEARANCE) }
-    SettingsCategory(AppIcons.share, "导入与分享", "教务导入 · 口令导入 · 分享课表") { onNav(SettingsPage.IMPORT_SHARE) }
+    SettingsCategory(AppIcons.upload, "导入课表", "本地教务解析 · JSON 文件导入") { onNav(SettingsPage.IMPORT_SHARE) }
     SettingsCategory(AppIcons.bell, "提醒与工具", "课前提醒 · 桌面小组件 · 课程时钟") { onNav(SettingsPage.TOOLS) }
-    SettingsCategory(AppIcons.database, "数据与备份", "图片与日历导出 · 云同步与备份") { onNav(SettingsPage.DATA) }
+    SettingsCategory(AppIcons.database, "本地数据与备份", "JSON 备份 · 图片与日历导出 · 本机恢复") { onNav(SettingsPage.DATA) }
     SettingsCategory(AppIcons.info, "关于", "应用介绍 · 版本信息") { onNav(SettingsPage.ABOUT) }
 }
 
 @Composable
 private fun SettingsCategory(icon: ImageVector, title: String, description: String, onClick: () -> Unit) {
     val dark = com.yunshu.time.ui.theme.LocalGlassDark.current
+    val pressSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-            .clip(AppShapes.cardSmall)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.025f))
-            .clickable(role = Role.Button, onClick = onClick)
+            .glassPress(pressSource)
+            .nexioSurface(AppShapes.cardSmall, elevation = 1.dp)
+            .clickable(
+                interactionSource = pressSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick
+            )
             .padding(horizontal = 16.dp, vertical = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 一级分类和二级条目共用同一个图标容器：34dp 圆角块 + 19dp 图标。
         // 之前一级是 22dp 裸图标、二级是带底色块，层级看起来反倒是一级更轻。
-        val iconTint = if (dark) GlassColors.iconTintDark else GlassColors.iconTintLight
+        val iconTint = MaterialTheme.colorScheme.primary
         Box(
             modifier = Modifier
                 .size(34.dp)
@@ -760,109 +715,15 @@ private fun SkinPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm: T
 }
 
 @Composable
-private fun SyncPage(
-    state: com.yunshu.time.ui.timetable.TimetableUiState,
-    vm: TimetableViewModel,
-    onNavigateLogin: () -> Unit,
-    requestCloudRestore: Boolean,
-    onCloudRestoreRequestHandled: () -> Unit
-) {
-    SheetTitle("云同步与备份")
-    val auth = state.auth
-    val status by vm.syncStatus.collectAsState()
-    val busy by vm.cloudBusy.collectAsState()
-    var confirmRestore by rememberSaveable { mutableStateOf(false) }
+private fun LocalRecoveryEntry(vm: TimetableViewModel) {
+    val busy by vm.localRecoveryBusy.collectAsState()
     var confirmLocalRecovery by rememberSaveable { mutableStateOf(false) }
-    var showHistory by remember(auth) { mutableStateOf(false) }
-    var history by remember(auth) { mutableStateOf<Result<List<Long>>?>(null) }
-    var selectedHistory by remember(auth) { mutableStateOf<Long?>(null) }
-    LaunchedEffect(showHistory, auth) {
-        if (showHistory) {
-            history = null
-            history = vm.listCloudHistory()
-        }
-    }
-    var confirmOverwrite by remember { mutableStateOf<Long?>(null) }
-    var confirmLogoutAll by remember(auth.token) { mutableStateOf(false) }
-    var exportToken by remember { mutableStateOf<String?>(null) }
-    val exportAccount = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        val token = exportToken
-        exportToken = null
-        if (uri != null && token != null) vm.exportAccount(uri, token)
-    }
-    LaunchedEffect(requestCloudRestore, auth.isLoggedIn, busy) {
-        if (requestCloudRestore && auth.isLoggedIn && !busy) {
-            onCloudRestoreRequestHandled()
-            confirmRestore = true
-        }
-    }
-    if (auth.isLoggedIn) {
-        SettingEntry(
-            AppIcons.info, "已登录：${auth.userName}",
-            "uid ${auth.uid}",
-            trailing = {
-                TextButton(onClick = { vm.logout(); }, enabled = !busy) {
-                    Icon(AppIcons.logout, contentDescription = "退出", modifier = Modifier.height(16.dp))
-                    Text("退出", fontSize = 12.sp)
-                }
-            }
-        )
-        CampusBindingEntry(auth)
-        EmailBindingEntry(auth)
-        SettingEntry(AppIcons.download, "导出账号数据", "保存个人资料、绑定邮箱和当前云备份",
-            onClick = if (busy || exportToken != null) null else ({
-                exportToken = auth.token
-                exportAccount.launch("breeze-account.json")
-            }))
-        SettingEntry(AppIcons.logout, "退出全部设备", "其他设备也需要重新登录",
-            onClick = if (busy) null else ({ confirmLogoutAll = true }))
-        if (confirmLogoutAll) {
-            AlertDialog(
-                onDismissRequest = { confirmLogoutAll = false },
-                title = { Text("退出全部设备？") },
-                text = { Text("所有设备（包括本机）都需要重新登录。本机课表仍可离线使用。") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        confirmLogoutAll = false
-                        vm.logout(allDevices = true, expectedToken = auth.token)
-                    }) { Text("退出全部设备") }
-                },
-                dismissButton = { TextButton(onClick = { confirmLogoutAll = false }) { Text("取消") } }
-            )
-        }
-        ToggleRow(
-            AppIcons.upload, "自动同步",
-            "修改后 3 秒自动备份到云端（冲突时提醒）",
-            state.settings.autoSyncEnabled
-        ) { vm.updateSettings { it.copy(autoSyncEnabled = !it.autoSyncEnabled) } }
-        SettingEntry(AppIcons.upload, "立即备份", "手动上传当前课表到云端", onClick = if (busy) null else ({ vm.syncNow() }))
-        SettingEntry(AppIcons.download, "从云端恢复", "用云端备份覆盖本地课表", onClick = if (busy) null else ({ confirmRestore = true }))
-        SettingEntry(AppIcons.download, "历史备份", "查看并恢复之前的云端版本", onClick = if (busy) null else ({ showHistory = true }))
-        if (busy) Text("正在处理，请稍候…", modifier = Modifier.padding(top = 12.dp))
-        when (val result = status) {
-            is CloudRepository.SyncEvent.Synced -> Text("最近备份成功", modifier = Modifier.padding(top = 12.dp))
-            is CloudRepository.SyncEvent.Failure -> Text("备份失败：${result.message}", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp))
-            is CloudRepository.SyncEvent.Conflict -> {
-                Text("云端课表已更新，备份未覆盖云端", color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp))
-                TextButton(enabled = !busy && result.cloudUpdatedAt > 0, onClick = { confirmOverwrite = result.cloudUpdatedAt }) {
-                    Text("使用本地覆盖云端")
-                }
-            }
-            null -> Unit
-        }
-    } else {
-        SettingEntry(
-            AppIcons.info,
-            if (auth.sessionExpired) "登录已失效" else "未登录",
-            if (auth.sessionExpired) "请重新登录后使用云同步与备份" else "登录后可使用云同步、口令分享、教务导入等云端功能"
-        ) { onNavigateLogin() }
-    }
     SettingEntry(AppIcons.download, "替换前的本机课表", "恢复上次覆盖前的课程和学期设置", onClick = if (busy) null else ({ confirmLocalRecovery = true }))
     if (confirmLocalRecovery) {
         AlertDialog(
             onDismissRequest = { confirmLocalRecovery = false },
             title = { Text("恢复替换前的本机课表") },
-            text = { Text("将替换当前课程、作息和学期设置，并关闭自动云备份。") },
+            text = { Text("将用上次覆盖前保存在本机的备份替换当前课程、作息和学期设置。此操作不连接服务器。") },
             confirmButton = { TextButton(enabled = !busy, onClick = {
                 confirmLocalRecovery = false
                 vm.restoreLocalRecovery()
@@ -870,62 +731,7 @@ private fun SyncPage(
             dismissButton = { TextButton(onClick = { confirmLocalRecovery = false }) { Text("取消") } }
         )
     }
-    if (confirmRestore) {
-        AlertDialog(
-            onDismissRequest = { confirmRestore = false },
-            title = { Text("从云端恢复") },
-            text = { Text("将用云端课程、时间模板和学期设置覆盖本地课表。未备份的本地修改会丢失。") },
-            confirmButton = { TextButton(onClick = { confirmRestore = false; vm.restoreFromCloud() }) { Text("确认恢复") } },
-            dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("取消") } }
-        )
-    }
-    if (showHistory && auth.isLoggedIn) {
-        AlertDialog(
-            onDismissRequest = { showHistory = false },
-            title = { Text("历史备份") },
-            text = {
-                val result = history
-                Column {
-                    if (result == null) Text("正在读取历史备份…")
-                    else result.fold(onSuccess = { versions ->
-                        if (versions.isEmpty()) Text("暂无历史备份")
-                        for (version in versions) {
-                            TextButton(enabled = !busy, onClick = {
-                                selectedHistory = version
-                                showHistory = false
-                            }) { Text(cloudBackupTime(version)) }
-                        }
-                    }, onFailure = { Text(it.message ?: "读取历史备份失败") })
-                }
-            },
-            confirmButton = { TextButton(onClick = { showHistory = false }) { Text("关闭") } }
-        )
-    }
-    selectedHistory?.let { version ->
-        AlertDialog(
-            onDismissRequest = { selectedHistory = null },
-            title = { Text("恢复历史备份") },
-            text = { Text("将用 ${cloudBackupTime(version)} 的课程、时间模板和学期设置覆盖本地课表。未备份的本地修改会丢失。") },
-            confirmButton = { TextButton(enabled = !busy, onClick = {
-                selectedHistory = null
-                vm.restoreFromCloud(version, auth)
-            }) { Text("确认恢复") } },
-            dismissButton = { TextButton(onClick = { selectedHistory = null }) { Text("取消") } }
-        )
-    }
-    confirmOverwrite?.let { version ->
-        AlertDialog(
-            onDismissRequest = { confirmOverwrite = null },
-            title = { Text("使用本地覆盖云端") },
-            text = { Text("这会用当前本地课表替换已更新的云端备份。云端再次变化时将重新提示冲突。") },
-            confirmButton = { TextButton(onClick = { confirmOverwrite = null; vm.overwriteCloud(version) }) { Text("确认覆盖") } },
-            dismissButton = { TextButton(onClick = { confirmOverwrite = null }) { Text("取消") } }
-        )
-    }
 }
-
-private fun cloudBackupTime(version: Long): String = java.text.DateFormat.getDateTimeInstance()
-    .format(java.util.Date(version * 1_000L))
 
 @Composable
 private fun ExportPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm: TimetableViewModel, exportCourses: List<Course>?, onExportIcs: (Boolean) -> Unit) {
@@ -934,10 +740,26 @@ private fun ExportPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm:
     val appName = com.yunshu.time.ui.components.LocalAppConfig.current.name
     val albumName = com.yunshu.time.ui.components.LocalAppConfig.current.albumName
     val exporting by vm.exportBusy.collectAsState()
+    val exportingBackup by vm.localBackupExportBusy.collectAsState()
+    var pendingBackup by rememberSaveable { mutableStateOf(false) }
+    val backupExport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        pendingBackup = false
+        if (uri != null) vm.exportLocalBackup(uri)
+    }
     val currentExportIcs by androidx.compose.runtime.rememberUpdatedState(onExportIcs)
     var pendingCalendarScope by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var pendingImagePermission by rememberSaveable { mutableStateOf(false) }
-    val busy = exporting || pendingCalendarScope != null || pendingImagePermission
+    val busy = exporting || exportingBackup || pendingBackup || pendingCalendarScope != null || pendingImagePermission
+
+    SettingEntry(AppIcons.download, "导出 JSON 课表备份", "将本机课程、时间模板和学期设置保存到文件，无需登录",
+        onClick = if (busy) null else ({
+            pendingBackup = true
+            try { backupExport.launch("breeze-timetable.json") }
+            catch (_: android.content.ActivityNotFoundException) {
+                pendingBackup = false
+                android.widget.Toast.makeText(context, "系统文件选择器不可用", android.widget.Toast.LENGTH_LONG).show()
+            }
+        }))
 
     fun hasPermission(permission: String): Boolean = androidx.core.content.ContextCompat.checkSelfPermission(
         context, permission
@@ -990,7 +812,7 @@ private fun ExportPage(state: com.yunshu.time.ui.timetable.TimetableUiState, vm:
 
     var calendarScopeDialog by remember { mutableStateOf(false) }
     SettingEntry(AppIcons.event, "导出系统日历", "写入本地日历「${appName}」，失败时生成 .ics 文件", onClick = if (busy) null else ({ calendarScopeDialog = true }))
-    if (exporting) Text("正在导出，请稍候…", modifier = Modifier.padding(top = 12.dp))
+    if (exporting || exportingBackup) Text("正在导出，请稍候…", modifier = Modifier.padding(top = 12.dp))
 
     if (calendarScopeDialog) {
         var onlyThisWeek by remember { mutableStateOf(false) }

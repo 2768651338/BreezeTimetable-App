@@ -17,6 +17,9 @@ coil = "2.7.0"
 coroutines = "1.9.0"
 hiltNavigationCompose = "1.2.0"
 backdrop = "1.0.6"
+jsoup = "1.21.1"
+junit = "4.13.2"
+re2j = "1.8"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -47,6 +50,9 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 backdrop = { group = "io.github.kyant0", name = "backdrop", version.ref = "backdrop" }
+jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+re2j = { group = "com.google.re2j", name = "re2j", version.ref = "re2j" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

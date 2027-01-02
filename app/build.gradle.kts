@@ -19,14 +19,6 @@ fun releaseSigningValue(name: String): String =
     releaseSigning[name]?.toString()?.takeIf { it.isNotBlank() }
         ?: error("Release signing configuration is missing: $name")
 
-val uniServicesFile = rootProject.file("signing/uni-services.local.json")
-val uniServices = if (uniServicesFile.isFile) {
-    JsonSlurper().parse(uniServicesFile) as Map<*, *>
-} else emptyMap<String, String>()
-fun uniServiceValue(name: String) = uniServices[name]?.toString()?.trim().orEmpty()
-val gyAppId = uniServiceValue("gyAppId")
-val getuiPushAppId = uniServiceValue("getuiPushAppId")
-
 android {
     namespace = "com.yunshu.time"
     compileSdk = 36
@@ -35,20 +27,14 @@ android {
         applicationId = "com.yunshu.timetable"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1001
-        versionName = "1.0.0"
+        versionCode = 1002
+        versionName = "1.0.1"
         vectorDrawables { useSupportLibrary = true }
-        manifestPlaceholders["GETUI_APPID"] = getuiPushAppId
-        manifestPlaceholders["GY_APP_ID"] = gyAppId
-        manifestPlaceholders["GT_INSTALL_CHANNEL"] = "yunshu_time"
-        buildConfigField("boolean", "UNI_VERIFY_CONFIGURED", gyAppId.isNotBlank().toString())
         // 邮箱验证码登录依赖服务端新接口与其下发的 integrations.mail，两者同批上线。
         // 老服务端既没有该接口也不会返回 integrations，这里必须留 false，
         // 否则会在老服务端上暴露一个点了就失败的入口（鸿蒙端 AppEnvironment.MAIL_CONFIGURED 同为 false）。
         buildConfigField("boolean", "MAIL_CONFIGURED", "false")
-        buildConfigField("boolean", "GETUI_PUSH_CONFIGURED", getuiPushAppId.isNotBlank().toString())
         buildConfigField("String", "API_BASE_URL", JsonOutput.toJson("https://apitimetable.yuncampus.cn/"))
-        testInstrumentationRunner = "com.yunshu.time.GetuiBindingInstrumentation"
     }
 
     signingConfigs {
@@ -91,7 +77,11 @@ android {
 }
 
 kotlin {
-    compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+        // SoftGlass 0.1.12 以 expect/actual class 声明平台渲染器。
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
 }
 
 dependencies {
@@ -128,7 +118,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
     implementation(libs.backdrop)
-    implementation("com.getui:gtc:3.3.4.0")
-    implementation("com.getui:gtsdk:3.3.16.0") { exclude(group = "com.getui") }
-    implementation("com.getui:gysdk:3.2.5.0") { exclude(group = "com.getui") }
+    implementation(libs.jsoup)
+    implementation(libs.re2j)
+    testImplementation(libs.junit)
 }

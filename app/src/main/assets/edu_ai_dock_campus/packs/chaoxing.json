@@ -1,0 +1,243 @@
+{
+  "protocol_version": 2,
+  "id": "chaoxing",
+  "name": "超星智慧教务",
+  "description": "超星智慧教务适配：登录教务网页后复制 Cookie 填入，可同步课表、查询成绩与考试安排。",
+  "version": "1.0.1",
+  "maintainer": "NexioSchedule",
+  "category": "tool",
+  "fields": [
+    {
+      "key": "xh",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "xhid",
+      "label": "学生标识 xhid（留空默认学号）",
+      "kind": "text",
+      "required": false,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "cookie",
+      "label": "Cookie（登录后从浏览器复制）",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址（含 /admin）",
+      "kind": "url",
+      "required": true,
+      "default": "",
+      "group": "教务设置"
+    },
+    {
+      "key": "xnxq",
+      "label": "学期（如 2025-2026-1，留空自动）",
+      "kind": "text",
+      "required": false,
+      "default": "",
+      "group": "教务设置"
+    },
+    {
+      "key": "weeks",
+      "label": "总周数",
+      "kind": "text",
+      "required": false,
+      "default": "20",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "xhidValue": "len(trim(str(xhid))) > 0 ? trim(str(xhid)) : trim(str(xh))",
+    "termId": "len(trim(str(xnxq))) > 0 ? trim(str(xnxq)) : str(curTerm)"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "trim(baseUrl) + '/xsd/xsdcjcx/getCurrentXnxq'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        }
+      },
+      "check": "str(body['ret']) == '0'",
+      "message": "str(body['msg'])",
+      "error": "获取当前学期失败：请检查 Cookie 是否已过期",
+      "outputs": [
+        [
+          "curTerm",
+          "str(body['data'])"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "trim(baseUrl) + '/xsd/kwglXsdKscx/getKspc?xnxq=' + termId",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        }
+      },
+      "outputs": [
+        [
+          "examBatch",
+          "let r = largestRows(body); len(r) > 0 ? pick(r[0], ['id']) : ''"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "GET",
+        "url": "trim(baseUrl) + '/pkgl/xskb/sdpkkbList?xnxq=' + termId + '&xhid=' + xhidValue + '&xqdm=&zdzc=&zxzc=&xskbxslx=0'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        }
+      },
+      "once": true,
+      "mergeAdjacent": true,
+      "probe": false,
+      "totalWeeks": "int(weeks)",
+      "term": "termId",
+      "maxSections": "14",
+      "rows": "largestRows(body)",
+      "row": {
+        "name": "stripTags(str(pick(row, ['kcmc'])))",
+        "code": "trim(str(pick(row, ['jxbid'])))",
+        "group": "''",
+        "teacher": "stripTags(str(pick(row, ['tmc'])))",
+        "room": "stripTags(str(pick(row, ['croommc'])))",
+        "sections": "let p = int(pick(row, ['djc'])); [p, p]",
+        "note": "''",
+        "day": "int(pick(row, ['xingqi']))",
+        "weeks": "weekRanges(pick(row, ['zcstr', 'zc']))"
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "GET",
+        "url": "trim(baseUrl) + '/xsd/xsdcjcx/xsdQueryXscjList?fxbz=0&gridtype=jqgrid&page.size=200&page.pn=1'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        }
+      },
+      "rows": "let all = largestRows(body); filter(all, fn(r) { str(r['xnxq']) == termId && len(trim(str(pick(r, ['zhcj', 'tscjzwmc'])))) > 0 })",
+      "rowTitle": "pick(row, ['kcmc'])",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "pick(row, ['zhcj', 'tscjzwmc'])",
+          "key": "score"
+        },
+        {
+          "label": "绩点",
+          "expr": "pick(row, ['jd'])",
+          "key": "gpa"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, ['xf'])",
+          "key": "credits"
+        },
+        {
+          "label": "学期",
+          "expr": "pick(row, ['xnxq'])",
+          "key": "term"
+        },
+        {
+          "label": "课程类别",
+          "expr": "pick(row, ['kclb'])",
+          "key": "category"
+        },
+        {
+          "label": "开课学院",
+          "expr": "pick(row, ['kkyxmc'])",
+          "key": "college"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/xsd/kwglXsdKscx/ajaxXsksList?gridtype=jqgrid'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        },
+        "body": [
+          [
+            "xnxq",
+            "termId"
+          ],
+          [
+            "pcid",
+            "examBatch"
+          ],
+          [
+            "page.size",
+            "'200'"
+          ],
+          [
+            "page.pn",
+            "'1'"
+          ]
+        ]
+      },
+      "rows": "largestRows(body)",
+      "rowTitle": "pick(row, ['kcmc'])",
+      "columns": [
+        {
+          "label": "考试",
+          "expr": "pick(row, ['kspcmc'])",
+          "key": "examName"
+        },
+        {
+          "label": "时间",
+          "expr": "pick(row, ['kssj'])",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "pick(row, ['jsmc'])",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "pick(row, ['zwh'])",
+          "key": "seat"
+        }
+      ]
+    }
+  ]
+}

@@ -65,17 +65,6 @@ interface YunshuApi {
     suspend fun signOutAll(@Field("token") token: String, @Tag session: AuthState): JsonObject
 
     @FormUrlEncoded
-    @POST("typechoUsers/setClientId")
-    suspend fun setPushClientId(
-        @Field("token") token: String,
-        @Field("clientId") clientId: String,
-        @Field("previousClientId") previousClientId: String?,
-        @Field("pushDisplayVersion") displayVersion: String,
-        @Tag session: AuthState,
-        @Field("appType") appType: String = "timetable"
-    ): JsonObject
-
-    @FormUrlEncoded
     @POST("appAuth/request")
     suspend fun campusAuthorizationRequest(
         @Field("client_id") client: String,
@@ -173,52 +162,13 @@ interface YunshuApi {
     suspend fun timetableRevokeShare(@Field("shareCode") code: String, @Tag session: AuthState): JsonObject
 
     // ---- 共同上课 ----
+    // User-approved aggregate only: send the minimum course tuple, anonymously.
     @GET("timetable/classmates")
     suspend fun timetableClassmates(
         @Query("courseName") courseName: String,
         @Query("sectionLabel") sectionLabel: String,
         @Query("teacher") teacher: String
     ): JsonObject
-
-    // ---- 教务解析 ----
-    @FormUrlEncoded
-    @POST("timetable/parseEdu")
-    suspend fun parseEdu(
-        @Tag session: AuthState,
-        @Field("token") token: String,
-        @Field("schoolId") schoolId: String,
-        @Field("html") html: String
-    ): JsonObject
-
-    /** AI 自主解析：内容为多行课表，本地上限由 eduAiInfo 下发。 */
-    @FormUrlEncoded
-    @POST("timetable/parseEduAi")
-    suspend fun parseEduAi(
-        @Tag session: AuthState,
-        @Field("content") content: String,
-        @Field("maxWeek") maxWeek: String,
-        @Field("sectionCount") sectionCount: String,
-        @Field("async") async: String,
-        @Field("courseProtocolVersion") courseProtocolVersion: String,
-        @Field("requestId") requestId: String
-    ): JsonObject
-
-    @GET("timetable/eduAiCurrent")
-    suspend fun eduAiCurrent(@Tag session: AuthState): JsonObject
-
-    @GET("timetable/eduAiResult")
-    suspend fun eduAiResult(
-        @Tag session: AuthState,
-        @Query("jobId") jobId: String
-    ): JsonObject
-
-    /** 探测 AI 解析能力与上限；未配置时 enabled=false。 */
-    @GET("timetable/eduAiInfo")
-    suspend fun eduAiInfo(@Tag session: AuthState): JsonObject
-
-    // ---- 考试（教务排考） ----
-    @GET("exam/myExams")
-    suspend fun myExams(): JsonObject
 
     // ---- 伙伴关系 ----
     @GET("userRelation/myRelation")

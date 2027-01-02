@@ -2,174 +2,60 @@ package com.yunshu.time.ui.theme
 
 import android.app.Activity
 import android.content.ContextWrapper
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.view.WindowCompat
 import com.yunshu.time.data.datastore.AppThemeMode
-import com.yunshu.time.data.datastore.AppUiStyle
 import com.yunshu.time.ui.components.AppConfigProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.isUnspecified
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
  * 液态玻璃主题：真实底衬折射、表面反光、柔和阴影与大圆角。
  */
-
 object GlassColors {
-    // 浅色
-    val bgLightTop = Color(0xFFF4F8FE)
-    val bgLightBottom = Color(0xFFE7F0FA)
-    val glassLightTop = Color(0xFFF2F7FF)
-    val glassLightBottom = Color(0xFFDCE9F7)
-    val borderLight = Color(0x99FFFFFF)
-    val borderLightBottom = Color(0x33FFFFFF)
-    val textPrimary = Color(0xFF17233B)
-    val textSecondary = Color(0xFF6B7A94)
-    val primary = Color(0xFF3C77BA)
-    val accent = Color(0xFF5B8DEF)
-    /**
-     * 图标块的墨色与 [primary] 分开：19dp 的实心图标在 14% 透明底上要求 3:1，
-     * 深色主题沿用 primaryDark 只有 3.3:1，提亮到这组值后可到 5.3:1。
-     */
-    val iconTintLight = Color(0xFF3C77BA)
-    val iconTintDark = Color(0xFF7FA8EA)
-    val todayPill = Color(0xFF222222)
-    val gridLine = Color(0x0A000000)
-    val todayColumn = Color(0x1FC8DCFF)
-
-    // 流光玻璃（浅色）
-    val flowHighlight = Color(0x8CFFFFFF)
-    /** 时间轴节次号与时刻：比次级灰更暗/更亮，保证 8~11sp 小字在玻璃底上仍达 AA。 */
+    /** 时间轴节次号与时刻：比次级灰更暗/更亮，保证小字在玻璃底上仍达 AA。 */
     val axisTextLight = Color(0xFF3E4C66)
     val axisTextDark = Color(0xFFC3CBD9)
-    val axisRailLight = Color(0x1A17233B)
-    val tickLineLight = Color(0x14000000)
-    val plateLight = Color(0x14FFFFFF)
-
-    // 深色
-    val bgDarkTop = Color(0xFF14171D)
-    val bgDarkBottom = Color(0xFF1A1F2A)
-    val glassDarkTop = Color(0xFF2A3342)
-    val glassDarkBottom = Color(0xFF212938)
-    val borderDark = Color(0x33FFFFFF)
-    val textDarkPrimary = Color(0xFFE6EAF2)
-    val textDarkSecondary = Color(0xFF8A93A6)
-    val primaryDark = Color(0xFF4C7DD8)
-    val todayPillDark = Color(0xFF2857A8)
-    val gridLineDark = Color(0x14FFFFFF)
-    val todayColumnDark = Color(0x232857A8)
-
-    // 流光玻璃（深色）
-    val flowHighlightDark = Color(0x33FFFFFF)
-    val axisRailDark = Color(0x24FFFFFF)
-    val tickLineDark = Color(0x1FFFFFFF)
-    val plateDark = Color(0x0DFFFFFF)
+    val todayPill = Color(0xFF222222)
 }
 
-/** 当前界面风格；流光玻璃为默认值，旧调用方不传时行为保持不变。 */
-val LocalUiStyle = staticCompositionLocalOf { AppUiStyle.FLOW }
-
-/** 形状令牌：流光玻璃沿用圆角矩形，Nexio 改用曲率连续的软圆角。 */
+/** 形状令牌：统一使用曲率连续的液态玻璃软圆角。 */
 object AppShapes {
-    val sheet: Shape
-        @Composable get() = if (LocalUiStyle.current == AppUiStyle.NEXIO) NexioShapes.sheet else RoundedCornerShape(28.dp)
-    val bottomSheet: Shape
-        @Composable get() = if (LocalUiStyle.current == AppUiStyle.NEXIO) NexioShapes.bottomSheet
-        else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    val card: Shape
-        @Composable get() = if (LocalUiStyle.current == AppUiStyle.NEXIO) NexioShapes.card else RoundedCornerShape(20.dp)
-    val cardSmall: Shape
-        @Composable get() = if (LocalUiStyle.current == AppUiStyle.NEXIO) NexioShapes.cardSmall else RoundedCornerShape(14.dp)
-    val course: Shape
-        @Composable get() = if (LocalUiStyle.current == AppUiStyle.NEXIO) NexioShapes.course else RoundedCornerShape(14.dp)
-    val chip: Shape
-        @Composable get() = if (LocalUiStyle.current == AppUiStyle.NEXIO) NexioShapes.chip else RoundedCornerShape(12.dp)
-    val pill: Shape
-        @Composable get() = if (LocalUiStyle.current == AppUiStyle.NEXIO) NexioShapes.pill else RoundedCornerShape(50)
+    val sheet: Shape = NexioShapes.sheet
+    val bottomSheet: Shape = NexioShapes.bottomSheet
+    val card: Shape = NexioShapes.card
+    val cardSmall: Shape = NexioShapes.cardSmall
+    val course: Shape = NexioShapes.course
+    val chip: Shape = NexioShapes.chip
+    val pill: Shape = NexioShapes.pill
 }
-
-private val LightScheme = lightColorScheme(
-    primary = GlassColors.primary,
-    onPrimary = Color.White,
-    secondary = GlassColors.accent,
-    background = GlassColors.bgLightTop,
-    surface = GlassColors.glassLightTop,
-    onBackground = GlassColors.textPrimary,
-    onSurface = GlassColors.textPrimary,
-    onSurfaceVariant = GlassColors.textSecondary,
-    surfaceVariant = Color(0xFFEFF5FC),
-    outline = Color(0xFFB9C6D8)
-)
-
-private val DarkScheme = darkColorScheme(
-    primary = GlassColors.primaryDark,
-    onPrimary = Color.White,
-    secondary = GlassColors.primaryDark,
-    background = GlassColors.bgDarkTop,
-    surface = GlassColors.glassDarkTop,
-    onBackground = GlassColors.textDarkPrimary,
-    onSurface = GlassColors.textDarkPrimary,
-    onSurfaceVariant = GlassColors.textDarkSecondary,
-    surfaceVariant = Color(0xFF232833),
-    outline = Color(0xFF3A4459)
-)
-
-val AppTypography = Typography(
-    titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp)),
-    titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp)),
-    bodyMedium = TextStyle(fontSize = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp)),
-    labelSmall = TextStyle(fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp))
-).forGlassTheme(dark = false)
-
-private val DarkTypography = AppTypography.forGlassTheme(dark = true)
 
 private val NexioLightTypography = nexioTypography(dark = false)
 private val NexioDarkTypography = nexioTypography(dark = true)
 
-/** 数字使用等宽字形，暗色主题在同一字阶上减轻 40 字重。 */
-private fun Typography.forGlassTheme(dark: Boolean): Typography {
-    fun TextStyle.adjusted() = copy(
-        fontWeight = FontWeight(((fontWeight?.weight ?: 400) - if (dark) 40 else 0).coerceIn(1, 1000)),
-        fontFeatureSettings = "tnum"
-    )
-    return Typography(
-        displayLarge = displayLarge.adjusted(), displayMedium = displayMedium.adjusted(), displaySmall = displaySmall.adjusted(),
-        headlineLarge = headlineLarge.adjusted(), headlineMedium = headlineMedium.adjusted(), headlineSmall = headlineSmall.adjusted(),
-        titleLarge = titleLarge.adjusted(), titleMedium = titleMedium.adjusted(), titleSmall = titleSmall.adjusted(),
-        bodyLarge = bodyLarge.adjusted(), bodyMedium = bodyMedium.adjusted(), bodySmall = bodySmall.adjusted(),
-        labelLarge = labelLarge.adjusted(), labelMedium = labelMedium.adjusted(), labelSmall = labelSmall.adjusted()
-    )
-}
-
 @Composable
 fun YunshuTimeTheme(
     themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    uiStyle: AppUiStyle = AppUiStyle.FLOW,
     performanceMode: Boolean = LocalPerformanceMode.current,
     content: @Composable () -> Unit
 ) {
@@ -195,24 +81,18 @@ fun YunshuTimeTheme(
     // 先读取系统偏好，再与性能模式合并；避免在 `||` 右侧调用可组合函数。
     val systemReduceMotion = rememberReduceMotion(performanceMode = false)
     val reduceMotion = performanceMode || systemReduceMotion
-    val flowIndication = LocalIndication.current
-    // NexioUI 以 onBackground 叠层替代水波纹：浅色用黑（压暗），深色用白（提亮成按压高光）。
-    val nexioIndication = remember(dark) { NexioIndication(if (dark) Color.White else Color.Black) }
+    // 以 onBackground 叠层替代水波纹：浅色用黑（压暗），深色用白（提亮成按压高光）。
+    val indication = remember(dark) { NexioIndication(if (dark) Color.White else Color.Black) }
     CompositionLocalProvider(
         LocalGlassDark provides dark,
-        LocalUiStyle provides uiStyle,
         LocalPerformanceMode provides performanceMode,
         LocalReduceMotion provides reduceMotion,
-        LocalIndication provides if (uiStyle == AppUiStyle.NEXIO) nexioIndication else flowIndication
+        LocalIndication provides indication
     ) {
         AppConfigProvider {
             MaterialTheme(
-                colorScheme = if (uiStyle == AppUiStyle.NEXIO) {
-                    if (dark) NexioDarkScheme else NexioLightScheme
-                } else if (dark) DarkScheme else LightScheme,
-                typography = if (uiStyle == AppUiStyle.NEXIO) {
-                    if (dark) NexioDarkTypography else NexioLightTypography
-                } else if (dark) DarkTypography else AppTypography,
+                colorScheme = if (dark) NexioDarkScheme else NexioLightScheme,
+                typography = if (dark) NexioDarkTypography else NexioLightTypography,
                 content = content
             )
         }
@@ -236,7 +116,7 @@ fun PageBackground(modifier: Modifier = Modifier, content: @Composable () -> Uni
     }
 }
 
-/** 液体玻璃卡片修饰符。 */
+/** 液态玻璃卡片修饰符。 */
 @Composable
 fun Modifier.glassCard(shape: Shape = AppShapes.card, emphasized: Boolean = false): Modifier {
     if (LocalPerformanceMode.current) return simpleSurface(shape)
@@ -264,18 +144,9 @@ fun Modifier.photoReadableSurface(enabled: Boolean): Modifier {
     )
 }
 
-/** 斜向高光渐变（模拟玻璃反光）。 */
-fun glassSheenBrush(dark: Boolean): Brush = Brush.linearGradient(
-    colors = if (dark) listOf(Color(0x14FFFFFF), Color.Transparent) else listOf(Color(0x2EFFFFFF), Color.Transparent),
-    start = Offset.Zero,
-    end = Offset(600f, 900f)
-)
-
-/** 白色小字使用较深的着色膜，叠加玻璃高光后仍保留清晰对比。 */
+/** 白色小字使用主色着色膜，叠加玻璃高光后仍保留清晰对比。 */
 @Composable
-fun glassSelectionTint(): Color = if (LocalPerformanceMode.current) MaterialTheme.colorScheme.primary
-    else if (LocalUiStyle.current == AppUiStyle.NEXIO) MaterialTheme.colorScheme.primary
-    else lerp(MaterialTheme.colorScheme.primary, GlassColors.textPrimary, 0.38f).copy(alpha = 0.88f)
+fun glassSelectionTint(): Color = MaterialTheme.colorScheme.primary
 
 /**
  * 课程 / 考试卡片的着色玻璃面：马卡龙本色透底 + 斜向反光。
@@ -289,9 +160,44 @@ fun Modifier.glassContent(tint: Color, shape: Shape = AppShapes.course): Modifie
     }
     val dark = LocalGlassDark.current
     val sheen = Brush.verticalGradient(
-        0f to Color.White.copy(alpha = if (dark) 0.10f else 0.34f),
-        0.55f to Color.White.copy(alpha = if (dark) 0.02f else 0.10f),
+        0f to Color.White.copy(alpha = if (dark) 0.12f else 0.34f),
+        0.55f to Color.White.copy(alpha = if (dark) 0.03f else 0.10f),
         1f to Color.Transparent
     )
-    return clip(shape).background(tint).background(sheen)
+    return clip(shape)
+        .background(tint)
+        .background(sheen)
+        .drawWithCache {
+            val w = size.width
+            val h = size.height
+            // 斜向镜面反光 + 顶部细亮边 + 底部内阴影，让课程卡即使不挂实时采样也有玻璃厚度。
+            val specular = Brush.linearGradient(
+                0f to Color.White.copy(alpha = if (dark) 0.16f else 0.26f),
+                0.28f to Color.White.copy(alpha = if (dark) 0.05f else 0.08f),
+                0.52f to Color.Transparent,
+                start = Offset.Zero,
+                end = Offset(w * 0.9f, h * 0.8f)
+            )
+            val rim = Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = if (dark) 0.24f else 0.55f),
+                    Color.Transparent,
+                    if (dark) Color(0xFF060A12).copy(alpha = 0.16f) else Color(0xFF17233B).copy(alpha = 0.06f)
+                )
+            )
+            val outline = shape.createOutline(size, layoutDirection, this)
+            val rimWidth = 1.dp.toPx()
+            onDrawBehind {
+                if (w > 0f && h > 0f) {
+                    drawRect(specular)
+                    drawRect(
+                        Brush.verticalGradient(
+                            0.72f to Color.Transparent,
+                            1f to (if (dark) Color(0xFF060A12).copy(alpha = 0.16f) else Color(0xFF17233B).copy(alpha = 0.06f))
+                        )
+                    )
+                    drawOutline(outline, brush = rim, style = Stroke(width = rimWidth))
+                }
+            }
+        }
 }

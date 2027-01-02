@@ -26,15 +26,6 @@ enum class AppThemeMode(val title: String) {
     }
 }
 
-/** 界面风格：默认沿用流光玻璃，可切换为 Nexio 极简软表面。 */
-enum class AppUiStyle(val title: String) {
-    FLOW("流光玻璃"), NEXIO("Nexio 极简");
-
-    companion object {
-        fun fromStored(value: String?): AppUiStyle = entries.firstOrNull { it.name == value } ?: FLOW
-    }
-}
-
 /** 表格维度的用户设置（对应参考实现 customTimetable_settings 等本地存储）。 */
 data class TimetableSettings(
     val currentWeek: Int = 1,
@@ -49,7 +40,6 @@ data class TimetableSettings(
     val performanceMode: Boolean = false,
     val startupPerformanceCheckEnabled: Boolean = true,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val uiStyle: AppUiStyle = AppUiStyle.FLOW,
     val cardDisplay: CardDisplay = CardDisplay(),
     val gridSpacing: Int = 6,            // 0..20
     val customBgImage: String = "",
@@ -141,7 +131,6 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
         val clockStyle = stringPreferencesKey("clockStyle")
         val clockShowSeconds = booleanPreferencesKey("clockShowSeconds")
         val themeMode = stringPreferencesKey("themeMode")
-        val uiStyle = stringPreferencesKey("uiStyle")
         val homeTabBarVisible = booleanPreferencesKey("homeTabBarVisible")
     }
 
@@ -151,10 +140,6 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
 
     val themeMode: Flow<AppThemeMode> = context.dataStore.data
         .map { AppThemeMode.fromStored(it[K.themeMode]) }
-        .distinctUntilChanged()
-
-    val uiStyle: Flow<AppUiStyle> = context.dataStore.data
-        .map { AppUiStyle.fromStored(it[K.uiStyle]) }
         .distinctUntilChanged()
 
     val performancePreferences: Flow<PerformancePreferences> = context.dataStore.data.map {
@@ -178,7 +163,6 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
             performanceMode = p[K.performanceMode] ?: false,
             startupPerformanceCheckEnabled = p[K.startupPerformanceCheckEnabled] ?: true,
             themeMode = AppThemeMode.fromStored(p[K.themeMode]),
-            uiStyle = AppUiStyle.fromStored(p[K.uiStyle]),
             cardDisplay = TimetableSettings.CardDisplay(
                 showLocation = p[K.cdLocation] ?: true,
                 showTeacher = p[K.cdTeacher] ?: true,
@@ -233,7 +217,6 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
                 performanceMode = p[K.performanceMode] ?: false,
                 startupPerformanceCheckEnabled = p[K.startupPerformanceCheckEnabled] ?: true,
                 themeMode = AppThemeMode.fromStored(p[K.themeMode]),
-                uiStyle = AppUiStyle.fromStored(p[K.uiStyle]),
                 cardDisplay = TimetableSettings.CardDisplay(
                     showLocation = p[K.cdLocation] ?: true,
                     showTeacher = p[K.cdTeacher] ?: true,
@@ -293,7 +276,6 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
             p[K.clockStyle] = next.clockStyle
             p[K.clockShowSeconds] = next.clockShowSeconds
             p[K.themeMode] = next.themeMode.name
-            p[K.uiStyle] = next.uiStyle.name
             p[K.homeTabBarVisible] = next.homeTabBarVisible
         }
     }

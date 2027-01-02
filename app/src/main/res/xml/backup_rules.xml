@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- API ≤ 30 全量备份：排除登录态存储，防止 token 随备份泄露 -->
+<!-- Keep the prior explicit exclusions as defense in depth if a manifest overlay re-enables backup. -->
 <full-backup-content>
+    <exclude domain="database" path="." />
+    <exclude domain="file" path="datastore/yunshu_time_settings.preferences_pb" />
     <exclude domain="file" path="datastore/yunshu_auth.preferences_pb" />
     <exclude domain="sharedpref" path="uni_push.xml" />
     <exclude domain="sharedpref" path="getui_push.xml" />
+    <exclude domain="sharedpref" path="edu_ai_endpoint_secure.xml" />
 </full-backup-content>

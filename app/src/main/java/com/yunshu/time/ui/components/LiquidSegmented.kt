@@ -1,11 +1,14 @@
 package com.yunshu.time.ui.components
 
 import android.os.Build
+import android.util.Log
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -28,8 +31,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -39,6 +46,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -75,17 +84,31 @@ import com.haooz.softglass.liquidClear
 import com.haooz.softglass.shape.ContinuousCapsule
 import com.haooz.softglass.shape.continuousBorder
 import com.haooz.softglass.tuning
-import com.yunshu.time.data.datastore.AppUiStyle
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.LocalGlassBackdrop
 import com.yunshu.time.ui.theme.LocalGlassDark
 import com.yunshu.time.ui.theme.LocalPerformanceMode
-import com.yunshu.time.ui.theme.LocalUiStyle
+import com.yunshu.time.ui.theme.LocalReduceMotion
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
+private const val TAG = "GlassSegmented"
 private const val DOCK_BAR_GLASS_KEY = "BreezeLiquidDockBar"
 private const val DOCK_SLIDER_GLASS_KEY = "BreezeLiquidDockSlider"
 private const val DOCK_PRESS_RADIUS_PX = 500f
 private const val DOCK_PRESS_SCALE = 78f / 56f
+
+/** 横向滑动时选中透镜相对起点的位置：一格行程对应一个选项，越界夹在首尾。 */
+internal fun draggedSegmentVisualPosition(
+    startVisualIndex: Float,
+    dragOffsetX: Float,
+    tabWidthPx: Float,
+    lastIndex: Int
+): Float = if (lastIndex <= 0 || tabWidthPx <= 0f) {
+    0f
+} else {
+    (startVisualIndex + dragOffsetX / tabWidthPx).coerceIn(0f, lastIndex.toFloat())
+}
 
 /**
  * 液态玻璃分段控件，按 SoftGlass 官方底栏结构实现：
@@ -101,14 +124,15 @@ internal fun LiquidSegmentedControl(
     modifier: Modifier = Modifier,
     showPressFeedback: Boolean = true,
     icons: List<ImageVector?> = emptyList(),
-    backdrop: GlassBackdrop? = null
+    backdrop: GlassBackdrop? = null,
+    enableSwipeSelection: Boolean = false
 ) {
     if (options.isEmpty()) return
     val selected = selectedIndex.coerceIn(options.indices)
     val cellIcons = options.indices.map { icons.getOrNull(it) }
     val pageBackdrop = backdrop ?: LocalGlassBackdrop.current
     if (LocalPerformanceMode.current || pageBackdrop == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        SimpleSegmentedControl(options, selected, onSelect, modifier, showPressFeedback, cellIcons)
+        SimpleSegmentedControl(options, selected, onSelect, modifier, showPressFeedback, cellIcons, enableSwipeSelection)
         return
     }
     val density = LocalDensity.current
@@ -142,15 +166,40 @@ internal fun LiquidSegmentedControl(
     val tabWidthPx = with(density) { tabWidth.toPx() }
     val shape: () -> androidx.compose.ui.graphics.Shape = remember { { ContinuousCapsule() } }
 
-    val visualIndex = if (rtl) options.lastIndex - selected else selected
+    val reduceMotion = LocalReduceMotion.current
+    // 松手后先本地保持目标选项，等设置流把 selectedIndex 推回来再交还给外部状态，
+    // 避免 DataStore 落盘的一两帧里透镜先弹回旧项再滑过去。
+    var pendingSelection by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(selected) {
+        if (pendingSelection != null) pendingSelection = null
+    }
+    val displayedSelected = (pendingSelection ?: selected).coerceIn(options.indices)
+    val visualIndex = if (rtl) options.lastIndex - displayedSelected else displayedSelected
     val slide = remember { Animatable(visualIndex.toFloat(), 0.001f) }
     var sliding by remember { mutableStateOf(false) }
-    LaunchedEffect(visualIndex) {
+    var dragging by remember { mutableStateOf(false) }
+    var dragPosition by remember { mutableFloatStateOf(visualIndex.toFloat()) }
+    var dragGeneration by remember { mutableIntStateOf(0) }
+    val currentDisplayedSelection by rememberUpdatedState(displayedSelected)
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    val scope = rememberCoroutineScope()
+    val previewVisualIndex = if (dragging) {
+        dragPosition.roundToInt().coerceIn(options.indices)
+    } else {
+        visualIndex
+    }
+    val previewSelected = if (rtl) options.lastIndex - previewVisualIndex else previewVisualIndex
+    LaunchedEffect(visualIndex, dragging) {
+        if (dragging) return@LaunchedEffect
         val target = visualIndex.toFloat()
         if (slide.value != target) {
             sliding = true
             try {
-                slide.animateTo(target, spring(dampingRatio = 1f, stiffness = 1000f, visibilityThreshold = 0.001f))
+                slide.animateTo(
+                    target,
+                    if (reduceMotion) tween(durationMillis = 140)
+                    else spring(dampingRatio = 1f, stiffness = 1000f, visibilityThreshold = 0.001f)
+                )
             } finally {
                 sliding = false
             }
@@ -160,7 +209,7 @@ internal fun LiquidSegmentedControl(
     // showPressFeedback 只控制水波纹；透镜鼓起与按压缩放属于材质自身反馈。
     val pressSource = remember { MutableInteractionSource() }
     val pressed by pressSource.collectIsPressedAsState()
-    val lensPressed = pressed || sliding
+    val lensPressed = pressed || sliding || dragging
     val pressProgress by animateFloatAsState(
         targetValue = if (lensPressed) 1f else 0f,
         animationSpec = spring(dampingRatio = 1f, stiffness = 1000f, visibilityThreshold = 0.001f),
@@ -235,7 +284,8 @@ internal fun LiquidSegmentedControl(
     LaunchedEffect(pressLight, tabWidthPx, barWidthPx, dark) {
         snapshotFlow {
             val progress = pressProgress.coerceIn(0f, 1f)
-            val centerX = (slide.value + 0.5f) * tabWidthPx - barWidthPx * 0.5f
+            val visualPosition = if (dragging) dragPosition else slide.value
+            val centerX = (visualPosition + 0.5f) * tabWidthPx - barWidthPx * 0.5f
             progress to centerX
         }.collect { (progress, centerX) ->
             if (progress <= 0.0005f) {
@@ -269,7 +319,7 @@ internal fun LiquidSegmentedControl(
     val mustRecord: () -> Boolean = remember {
         {
             val progress = pressProgress.coerceIn(0f, 1f)
-            val position = slide.value
+            val position = if (dragging) dragPosition else slide.value
             val changed = progress != recordProbe[0] || position != recordProbe[1]
             recordProbe[0] = progress
             recordProbe[1] = position
@@ -300,7 +350,70 @@ internal fun LiquidSegmentedControl(
         }
     }
 
-    Box(modifier = modifier.size(barWidth, barHeight)) {
+    val dragModifier = if (!enableSwipeSelection || options.size <= 1) {
+        Modifier
+    } else {
+        Modifier.pointerInput(options.size, rtl, tabWidthPx) {
+            var dragStartSelection = selected
+            var accumulatedOffsetX = 0f
+            detectHorizontalDragGestures(
+                onDragStart = {
+                    dragGeneration += 1
+                    dragStartSelection = currentDisplayedSelection
+                    pendingSelection = null
+                    accumulatedOffsetX = 0f
+                    val startVisual = if (rtl) options.lastIndex - dragStartSelection else dragStartSelection
+                    dragging = true
+                    dragPosition = startVisual.toFloat()
+                },
+                onHorizontalDrag = { change, dragAmount ->
+                    change.consume()
+                    accumulatedOffsetX += dragAmount
+                    val startVisual = if (rtl) options.lastIndex - dragStartSelection else dragStartSelection
+                    dragPosition = draggedSegmentVisualPosition(
+                        startVisualIndex = startVisual.toFloat(),
+                        dragOffsetX = accumulatedOffsetX,
+                        tabWidthPx = tabWidthPx,
+                        lastIndex = options.lastIndex
+                    )
+                },
+                onDragEnd = {
+                    val generation = dragGeneration
+                    val releasePosition = dragPosition
+                    val targetVisual = releasePosition.roundToInt().coerceIn(options.indices)
+                    val target = if (rtl) options.lastIndex - targetVisual else targetVisual
+                    val from = dragStartSelection
+                    scope.launch {
+                        if (dragGeneration != generation) return@launch
+                        slide.snapTo(releasePosition)
+                        if (dragGeneration != generation) return@launch
+                        dragging = false
+                        if (target != from) {
+                            pendingSelection = target
+                            Log.i(TAG, "底部切换栏横向滑动：${options.getOrNull(from)} → ${options.getOrNull(target)}（松手提交）")
+                            currentOnSelect(target)
+                        } else {
+                            Log.i(TAG, "底部切换栏横向滑动未跨项：仍为${options.getOrNull(from)}")
+                        }
+                    }
+                },
+                onDragCancel = {
+                    val generation = dragGeneration
+                    val releasePosition = dragPosition
+                    val from = dragStartSelection
+                    scope.launch {
+                        if (dragGeneration != generation) return@launch
+                        slide.snapTo(releasePosition)
+                        if (dragGeneration != generation) return@launch
+                        dragging = false
+                        Log.i(TAG, "底部切换栏横向滑动取消：回到${options.getOrNull(from)}")
+                    }
+                }
+            )
+        }
+    }
+
+    Box(modifier = modifier.size(barWidth, barHeight).then(dragModifier)) {
         // 录制副本：只供选中滑块采样，内含经 SoftGlass 渲染的底栏玻璃与按压时放大的标签。
         Box(
             Modifier
@@ -324,7 +437,7 @@ internal fun LiquidSegmentedControl(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 options.forEachIndexed { index, label ->
-                    val isSelected = index == selected
+                    val isSelected = index == previewSelected
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -373,17 +486,20 @@ internal fun LiquidSegmentedControl(
             verticalAlignment = Alignment.CenterVertically
         ) {
             options.forEachIndexed { index, label ->
-                val isSelected = index == selected
+                val isSelected = index == previewSelected
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
                         .selectable(
-                            selected = isSelected,
+                            selected = index == displayedSelected,
                             interactionSource = pressSource,
                             indication = if (showPressFeedback) LocalIndication.current else null,
                             role = Role.Tab,
-                            onClick = { onSelect(index) }
+                            onClick = {
+                                pendingSelection = null
+                                currentOnSelect(index)
+                            }
                         )
                         .padding(horizontal = 4.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center
@@ -408,7 +524,7 @@ internal fun LiquidSegmentedControl(
                 .padding(start = 4.dp, top = 4.dp)
                 .size(tabWidth, sliderHeight)
                 .graphicsLayer {
-                    translationX = slide.value * tabWidthPx
+                    translationX = (if (dragging) dragPosition else slide.value) * tabWidthPx
                 }
                 .drawBackdrop(
                     backdrop = sliderBackdrop,
@@ -479,26 +595,104 @@ private fun SimpleSegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier,
     showPressFeedback: Boolean,
-    icons: List<ImageVector?>
+    icons: List<ImageVector?>,
+    enableSwipeSelection: Boolean
 ) {
     val iconSide = 16.dp
     val iconGap = 6.dp
     val colors = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    var widthPx by remember { mutableIntStateOf(0) }
+    var pendingSelection by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(selected) {
+        if (pendingSelection != null) pendingSelection = null
+    }
+    val displayedSelected = (pendingSelection ?: selected).coerceIn(options.indices)
+    var dragging by remember { mutableStateOf(false) }
+    var previewVisualPosition by remember {
+        mutableFloatStateOf((if (rtl) options.lastIndex - displayedSelected else displayedSelected).toFloat())
+    }
+    val currentDisplayedSelection by rememberUpdatedState(displayedSelected)
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    val tabStepPx = ((widthPx - with(density) { 8.dp.toPx() }) / options.size).coerceAtLeast(1f)
+    val previewVisualIndex = previewVisualPosition.roundToInt().coerceIn(options.indices)
+    val previewSelected = if (dragging) {
+        if (rtl) options.lastIndex - previewVisualIndex else previewVisualIndex
+    } else {
+        displayedSelected
+    }
+    val dragModifier = if (!enableSwipeSelection || options.size <= 1) {
+        Modifier
+    } else {
+        Modifier.pointerInput(options.size, rtl, tabStepPx) {
+            var dragStartSelection = selected
+            var accumulatedOffsetX = 0f
+            detectHorizontalDragGestures(
+                onDragStart = {
+                    dragStartSelection = currentDisplayedSelection
+                    pendingSelection = null
+                    accumulatedOffsetX = 0f
+                    val startVisual = if (rtl) options.lastIndex - dragStartSelection else dragStartSelection
+                    dragging = true
+                    previewVisualPosition = startVisual.toFloat()
+                },
+                onHorizontalDrag = { change, dragAmount ->
+                    change.consume()
+                    accumulatedOffsetX += dragAmount
+                    val startVisual = if (rtl) options.lastIndex - dragStartSelection else dragStartSelection
+                    previewVisualPosition = draggedSegmentVisualPosition(
+                        startVisualIndex = startVisual.toFloat(),
+                        dragOffsetX = accumulatedOffsetX,
+                        tabWidthPx = tabStepPx,
+                        lastIndex = options.lastIndex
+                    )
+                },
+                onDragEnd = {
+                    val targetVisual = previewVisualPosition.roundToInt().coerceIn(options.indices)
+                    val target = if (rtl) options.lastIndex - targetVisual else targetVisual
+                    val from = dragStartSelection
+                    dragging = false
+                    if (target != from) {
+                        pendingSelection = target
+                        Log.i(TAG, "底部切换栏横向滑动：${options.getOrNull(from)} → ${options.getOrNull(target)}（松手提交，简洁样式）")
+                        currentOnSelect(target)
+                    } else {
+                        Log.i(TAG, "底部切换栏横向滑动未跨项：仍为${options.getOrNull(from)}（简洁样式）")
+                    }
+                },
+                onDragCancel = {
+                    dragging = false
+                    Log.i(TAG, "底部切换栏横向滑动取消：回到${options.getOrNull(dragStartSelection)}（简洁样式）")
+                }
+            )
+        }
+    }
     Row(
-        modifier.clip(AppShapes.pill).background(colors.surfaceVariant).selectableGroup().padding(4.dp),
+        modifier
+            .onSizeChanged { widthPx = it.width }
+            .then(dragModifier)
+            .clip(AppShapes.pill)
+            .background(colors.surfaceVariant)
+            .selectableGroup()
+            .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         options.forEachIndexed { index, label ->
+            val isSelected = index == previewSelected
             Box(
                 Modifier.defaultMinSize(minWidth = 88.dp, minHeight = 44.dp)
                     .clip(AppShapes.pill)
-                    .background(if (index == selected) colors.primary else Color.Transparent)
+                    .background(if (isSelected) colors.primary else Color.Transparent)
                     .selectable(
-                        selected = index == selected,
+                        selected = index == displayedSelected,
                         interactionSource = remember { MutableInteractionSource() },
                         indication = if (showPressFeedback) LocalIndication.current else null,
                         role = Role.Tab,
-                        onClick = { onSelect(index) }
+                        onClick = {
+                            pendingSelection = null
+                            currentOnSelect(index)
+                        }
                     )
                     .padding(horizontal = if (icons.any { it != null }) 16.dp else 22.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
@@ -508,11 +702,9 @@ private fun SimpleSegmentedControl(
                     label = label,
                     style = LocalTextStyle.current.copy(
                         fontSize = 13.sp,
-                        fontWeight = if (LocalUiStyle.current == AppUiStyle.NEXIO) {
-                            FontWeight(if (LocalGlassDark.current) 560 else 600)
-                        } else FontWeight.SemiBold
+                        fontWeight = FontWeight(if (LocalGlassDark.current) 560 else 600)
                     ),
-                    color = if (index == selected) colors.onPrimary else colors.onSurfaceVariant,
+                    color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
                     iconSide = iconSide,
                     iconGap = iconGap
                 )

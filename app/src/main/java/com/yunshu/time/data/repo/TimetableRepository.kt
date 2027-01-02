@@ -14,6 +14,7 @@ import com.yunshu.time.data.model.DefaultSchedule
 import com.yunshu.time.data.model.Exam
 import com.yunshu.time.data.model.ScheduleTemplate
 import com.yunshu.time.data.model.SectionTime
+import com.yunshu.time.edu.legacy.LegacyImportBundle
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -303,6 +304,146 @@ class TimetableRepository @Inject constructor(
         }
         if (replace || result.imported > 0) notifyChange()
         return result.imported
+    }
+
+    /**
+     * Applies one validated legacy adapter bundle as a unit: optional preset
+     * timetable, optional semester values, and courses. Replacement keeps a
+     * local recovery snapshot. A merge never silently changes the semester or
+     * the time template under existing courses; the user must choose overwrite.
+     */
+    internal suspend fun importLegacyBundle(
+        bundle: LegacyImportBundle,
+        replace: Boolean,
+        importedTemplateName: String,
+    ): Int = withContext(NonCancellable) {
+        weekStartMutex.withLock {
+            var previousSettings: TimetableSettings? = null
+            var appliedSettings: TimetableSettings? = null
+            try {
+                val imported = db.withTransaction {
+                    val previous = settingsStore.snapshot()
+                    previousSettings = previous
+                    val originalTemplates = templatesSnapshot()
+                    val existing = coursesSnapshot()
+                    val requestedSunday = when (bundle.config.firstDayOfWeek) {
+                        null -> previous.weekStartsOnSunday
+                        1 -> false
+                        7 -> true
+                        else -> throw IllegalArgumentException("适配器要求的每周起始日不受支持")
+                    }
+                    val desiredMaxWeek = bundle.config.semesterTotalWeeks ?: previous.maxWeek
+                    val desiredStartDate = bundle.config.semesterStartDate ?: previous.startDate
+                    val oldTemplate = resolveTemplate(originalTemplates, previous.activeScheduleId)
+                    val requestedTemplate = if (bundle.slots.isEmpty()) null else ScheduleTemplate(
+                        id = 0,
+                        name = importedTemplateName.trim().take(40).ifBlank { "教务导入时间" },
+                        isDefault = false,
+                        times = bundle.slots.map { SectionTime(it.number, it.start, it.end) },
+                    )
+                    val existingTemplate = if (requestedTemplate == null) null else {
+                        originalTemplates.firstOrNull { it.times == requestedTemplate.times }
+                    }
+                    val targetTemplate = requestedTemplate?.let { existingTemplate ?: it }
+                        ?: oldTemplate
+                        ?: ScheduleTemplate(name = "默认时间", isDefault = true, times = DefaultSchedule.TIMES)
+                    requireValidTemplate(targetTemplate)
+                    if (!replace && existing.isNotEmpty()) {
+                        require(requestedSunday == previous.weekStartsOnSunday) {
+                            "适配器要求的每周起始日与本地不同，请选择「覆盖课程」或先调整设置"
+                        }
+                        bundle.config.semesterStartDate?.let { incoming ->
+                            require(incoming == previous.startDate) {
+                                "适配器提供的开学日期与本地不同，请选择「覆盖课程」或先核对学期"
+                            }
+                        }
+                        bundle.config.semesterTotalWeeks?.let { incoming ->
+                            require(incoming == previous.maxWeek) {
+                                "适配器提供的教学周数与本地不同，请选择「覆盖课程」或先核对教学周设置"
+                            }
+                        }
+                        if (requestedTemplate != null && oldTemplate != null) {
+                            val needed = existing.flatMap { course ->
+                                (course.startSection..course.endSection).toList()
+                            }.distinct()
+                            require(needed.all { section ->
+                                oldTemplate.times.getOrNull(section - 1) == targetTemplate.times.getOrNull(section - 1)
+                            }) {
+                                "适配器提供的作息时间与本地现有课程使用的时间不同，请选择「覆盖课程」或先核对作息"
+                            }
+                        }
+                        require(existing.all { it.weeks.isNotEmpty() && it.weeks.all { week -> week in 1..desiredMaxWeek } }) {
+                            "本地课程的周次与适配器教学周不兼容，请选择「覆盖课程」或先调整学期设置"
+                        }
+                        require(existing.all { it.endSection <= targetTemplate.sectionCount }) {
+                            "本地课程节次超出适配器作息，请选择「覆盖课程」或先调整作息"
+                        }
+                    }
+                    val offset = if (requestedSunday) 1 else 0
+                    val incoming = bundle.courses.map { draft ->
+                        val course = Course(
+                            name = draft.name.trim(),
+                            location = draft.position.trim(),
+                            teacher = draft.teacher.trim(),
+                            remark = draft.remark.trim(),
+                            dayIndex = (draft.day - 1 + offset) % 7,
+                            startSection = draft.startSection,
+                            endSection = draft.endSection,
+                            weeks = draft.weeks.distinct().sorted(),
+                            colorIndex = 0,
+                            updatedAt = 0,
+                        )
+                        require(course.weeks.all { it in 1..desiredMaxWeek }) {
+                            "课程「${course.name}」的周次超出当前教学周数 $desiredMaxWeek，未导入"
+                        }
+                        require(course.endSection <= targetTemplate.sectionCount) {
+                            "课程「${course.name}」需要第${course.endSection}节，当前作息仅有${targetTemplate.sectionCount}节，未导入"
+                        }
+                        course
+                    }
+                    if (replace) saveRecovery(existing, originalTemplates, previous)
+                    val activeId: Long
+                    if (requestedTemplate != null && existingTemplate == null) {
+                        activeId = db.scheduleTemplateDao().insert(targetTemplate.toEntity().copy(id = 0))
+                    } else {
+                        activeId = targetTemplate.id.takeIf { it > 0L }
+                            ?: originalTemplates.firstOrNull()?.id ?: 0L
+                    }
+                    require(activeId > 0L) { "请先设置上课时间模板" }
+                    val merge = mergeImportedCourses(if (replace) emptyList() else existing, incoming)
+                    val colorByName = linkedMapOf<String, Int>()
+                    if (!replace) existing.forEach { colorByName.putIfAbsent(it.name, it.colorIndex) }
+                    db.courseDao().clear()
+                    merge.courses.forEachIndexed { index, course ->
+                        val name = course.name.trim()
+                        val color = colorByName.getOrPut(name) { colorByName.size }
+                        db.courseDao().insert(course.copy(name = name, colorIndex = color).toEntity(System.currentTimeMillis() + index))
+                    }
+                    settingsStore.update { current ->
+                        val updated = current.copy(
+                            maxWeek = desiredMaxWeek,
+                            startDate = desiredStartDate,
+                            weekStartsOnSunday = requestedSunday,
+                            activeScheduleId = activeId,
+                        )
+                        appliedSettings = updated
+                        updated
+                    }
+                    merge.imported
+                }
+                notifyChange()
+                imported
+            } catch (error: Exception) {
+                val before = previousSettings
+                val applied = appliedSettings
+                if (before != null && applied != null) {
+                    settingsStore.update { current ->
+                        if (current == applied) before else current
+                    }
+                }
+                throw error
+            }
+        }
     }
 
     /** 整体替换（云恢复 / 口令导入覆盖）。 */

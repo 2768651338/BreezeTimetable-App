@@ -66,6 +66,7 @@ import com.yunshu.time.ui.theme.PageBackground
 import com.yunshu.time.ui.theme.liquidGlass
 import com.yunshu.time.ui.timetable.TimetableViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -90,7 +91,7 @@ import kotlin.coroutines.resumeWithException
 
 /**
  * 教务导入：桌面 UA 加载教务课表页，通过 DOM 采集课表并分片传输。
- * 适配方式交后端确定性解析，通用方式交 AI 解析；页面标题不参与传输。
+ * 适配方式在本机确定性解析；AI 方式经明确确认后直连用户配置的服务商。
  */
 private const val EDU_CHUNK_SIZE = 16_384
 // 每个 UTF-16 字符最多占 3 个 UTF-8 字节，Base64 上限因此为 HTML 字符上限的 4 倍。
@@ -102,7 +103,7 @@ private const val EDU_SESSION_TIMEOUT_MS = 10_000L
 private const val EDU_COLLECT_TIMEOUT_MS = 60_000L
 private const val EDU_PARSE_TIMEOUT_MS = 60_000L
 private const val EDU_AI_PARSE_TIMEOUT_MS = 150_000L
-// AI 输入按 UTF-8 字节计；默认值与服务端 ai.maxInputBytes 一致，运行时以 eduAiInfo 下发值为准。
+// AI 输入本机固定字节上限，不从晚风服务器获取配置。
 private const val EDU_AI_MAX_INPUT_BYTES = 256 * 1024
 private const val EDU_IMPORT_TIMEOUT_MS = 30_000L
 private const val EDU_READY_STATUS = "登录教务系统后进入课表查询页面，再点击「解析课表」"
@@ -442,10 +443,14 @@ internal fun EduBrowserScreen(
     var pendingLinks by remember { mutableStateOf<List<EduPageLink>>(emptyList()) }
     var linkSourceUrl by remember { mutableStateOf<String?>(null) }
     var skipLinkSearch by remember { mutableStateOf(false) }
+    var aiConsent by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
+    var aiDestination by remember { mutableStateOf("") }
     // 等待超时不会取消 VM 中已经提交的保存；真实结果返回前禁止再次提交。
     var importRequestId by remember { mutableStateOf<Long?>(null) }
 
     fun cancelOperation(message: String? = null) {
+        aiConsent?.complete(false)
+        aiConsent = null
         operationId++
         operationJob?.cancel()
         operationJob = null
@@ -737,20 +742,36 @@ internal fun EduBrowserScreen(
                                     return@launch
                                 }
                                 check(collected is EduCapture.Page)
+                                if (ai) {
+                                    val config = vm.getEduAiEndpointMetadata()
+                                        ?: error("请返回并配置自己的 AI 服务")
+                                    aiDestination = config.baseUrl
+                                    val consent = CompletableDeferred<Boolean>()
+                                    aiConsent = consent
+                                    status = "等待确认发送课表内容…"
+                                    val approved = try { consent.await() } finally { aiConsent = null }
+                                    if (!approved) {
+                                        status = "已取消 AI 解析，本次未发送课表"
+                                        return@launch
+                                    }
+                                    check(view.url == sourceUrl) { "页面已跳转，请在课表查询页重新解析" }
+                                    check(vm.getEduAiEndpointMetadata()?.baseUrl == config.baseUrl) {
+                                        "AI 服务配置已变化，请重新解析并确认发送目标"
+                                    }
+                                }
                                 phase = EduImportPhase.PARSING
                                 status = if (ai) "AI 正在解析课表…" else "正在解析课表…"
-                                val sessionToken = if (ai || school?.id != "guat") vm.eduImportSessionToken() else null
                                 val parsed = withTimeout(if (ai) EDU_AI_PARSE_TIMEOUT_MS else EDU_PARSE_TIMEOUT_MS) {
                                     suspendCancellableCoroutine<EduParseOutcome> { continuation ->
-                                        vm.parseEduHtmlCompat(collected.content, ai, school?.id) { courses, message, notices ->
+                                        val parseJob = vm.parseEduHtmlCompat(collected.content, ai, school?.id) { courses, message, notices ->
                                             if (continuation.isActive) {
                                                 continuation.resume(EduParseOutcome(courses, message, notices))
                                             }
                                         }
+                                        continuation.invokeOnCancellation { parseJob.cancel() }
                                     }
                                 }
                                 check(view.url == sourceUrl) { "页面已跳转，请在课表查询页重新解析" }
-                                check(sessionToken == null || sessionToken == vm.eduImportSessionToken()) { "登录状态已变化，请重新解析" }
                                 val courses = parsed.courses
                                 val message = parsed.message
                                 status = message.ifBlank { "未解析到课程，请确认当前页面包含课表" }
@@ -762,7 +783,7 @@ internal fun EduBrowserScreen(
                                 }
                                 currentCoroutineContext().ensureActive()
                                 pendingCourses = courses.toList()
-                                previewSessionToken = sessionToken
+                                previewSessionToken = null
                                 // 采集阶段与解析阶段的提示合并展示，任一都不能静默丢弃。
                                 pendingNotices = (collected.notices + parsed.notices).distinct()
                                 pendingImportError = null
@@ -806,44 +827,6 @@ internal fun EduBrowserScreen(
                         Text(if (initializationFailed) "重试初始化" else if (pageFailed) "重新加载" else if (ai) "AI 解析课表" else "解析课表", fontSize = 13.sp)
                     }
                 }
-            }
-
-            if (ai && pendingCourses == null) {
-                OutlinedButton(
-                    onClick = {
-                        phase = EduImportPhase.PARSING
-                        status = "正在查看上次 AI 解析…"
-                        val attempt = ++operationId
-                        operationJob = scope.launch {
-                            try {
-                                val sessionToken = vm.eduImportSessionToken()
-                                val result = vm.resumeEduAi()
-                                if (screenActive && operationId == attempt) {
-                                    if (sessionToken != vm.eduImportSessionToken()) {
-                                        status = "登录状态已变化，请重新解析"
-                                        return@launch
-                                    }
-                                    result.onSuccess {
-                                        if (it.courses.isNotEmpty()) {
-                                            pendingCourses = it.courses
-                                            previewSessionToken = sessionToken
-                                            pendingNotices = it.notices
-                                            pendingImportError = null
-                                        }
-                                        status = if (it.courses.isEmpty()) "上次解析没有有效课程" else "请确认导入方式"
-                                    }.onFailure { status = it.message ?: "无法查看上次解析，请重试" }
-                                }
-                            } finally {
-                                if (screenActive && operationId == attempt) {
-                                    phase = EduImportPhase.IDLE
-                                    operationJob = null
-                                }
-                            }
-                        }
-                    },
-                    enabled = phase == EduImportPhase.IDLE && !resettingSession && importRequestId == null,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) { Text("查看上次 AI 解析", fontSize = 13.sp) }
             }
 
             if (timetableUrl != null && !initializationFailed && !rendererGone && pendingCourses == null) {
@@ -1001,6 +984,22 @@ internal fun EduBrowserScreen(
                 }
             )
         }
+    }
+
+    aiConsent?.let { consent ->
+        AlertDialog(
+            onDismissRequest = { consent.complete(false) },
+            title = { Text("确认发送给 AI 服务商") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("目标服务：$aiDestination")
+                    Text("将发送本次采集的课表 HTML（课程、教师、地点、周次和节次，以及表格中可能包含的个人信息），由本机通过 HTTPS 直接发送给该服务商；不会上传到晚风课表服务器。")
+                    Text("请确认你信任此服务商，并已检查页面没有密码、身份证号等不应外发的内容。AI 可能漏项或识别错误，保存前仍须逐项核对。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { consent.complete(true) }) { Text("同意并发送本次课表") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { consent.complete(false) }) { Text("取消，不发送") } }
+        )
     }
 
     if (pendingLinks.isNotEmpty()) {

@@ -13,10 +13,8 @@ import com.yunshu.time.data.datastore.SettingsStore
 import com.yunshu.time.data.datastore.TimetableSettings
 import com.yunshu.time.data.model.Course
 import com.yunshu.time.data.model.Exam
-import com.yunshu.time.data.model.PartnerRelation
 import com.yunshu.time.data.model.ScheduleTemplate
 import com.yunshu.time.data.remote.AuthStore
-import com.yunshu.time.data.remote.AuthState
 import com.yunshu.time.data.repo.CloudPayload.ParsedSnapshot
 import com.yunshu.time.data.repo.CloudRepository
 import com.yunshu.time.data.repo.TimetableRepository
@@ -55,15 +53,9 @@ data class TimetableUiState(
     val preTerm: Boolean = false,
     val postTerm: Boolean = false,
     val displayedWeek: Int = 1,
-    val editMode: Boolean = false,
-    val auth: AuthState = AuthState(),
-    val partner: PartnerRelation? = null,
-    val partnerView: Boolean = false,
-    val partnerCourses: List<Course> = emptyList(),
-    val partnerLoading: Boolean = false
+    val editMode: Boolean = false
 ) {
-    val effectiveCourses: List<Course> get() = if (partnerView) partnerCourses else courses
-    val isLoggedIn: Boolean get() = auth.isLoggedIn
+    val effectiveCourses: List<Course> get() = courses
 }
 
 /** 编辑草稿冲突（同格重叠，参考实现「同时保留」契约）。 */
@@ -83,9 +75,8 @@ class TimetableViewModel @Inject constructor(
 ) : ViewModel() {
 
     sealed class Event {
-        data class Toast(val message: String) : Event()
+    data class Toast(val message: String) : Event()
         data object CourseSaved : Event()
-        data class ShareReady(val code: String, val link: String) : Event()
         data class ImportConfirm(val snapshot: ParsedSnapshot, val source: String, val requestId: Long? = null) : Event()
         data object ImportApplied : Event()
     }
@@ -94,27 +85,16 @@ class TimetableViewModel @Inject constructor(
 
     private val displayedWeek = MutableStateFlow<Int?>(null)
     private val editMode = MutableStateFlow(false)
-    private val partnerRelation = MutableStateFlow<PartnerRelation?>(null)
-    private val partnerView = MutableStateFlow(false)
-    private val partnerCourses = MutableStateFlow<List<Course>>(emptyList())
-    private val partnerLoading = MutableStateFlow(false)
 
     val pendingConflict = MutableStateFlow<PendingConflict?>(null)
     val courseSaving = MutableStateFlow(false)
     val courseSaveError = MutableStateFlow<String?>(null)
-    val eduExamSyncing = MutableStateFlow(false)
     val templateBusy = MutableStateFlow(false)
     val templateError = MutableStateFlow<String?>(null)
     val backgroundSaving = MutableStateFlow(false)
-    val syncStatus = cloudRepo.syncStatus
-    val cloudBusy = MutableStateFlow(false)
+    val localRecoveryBusy = MutableStateFlow(false)
     val importBusy = MutableStateFlow(false)
     val importError = MutableStateFlow<String?>(null)
-
-    data class ShareImportState(val code: String = "", val loading: Boolean = false, val error: String? = null)
-    val shareImportState = MutableStateFlow(ShareImportState())
-    private var shareImportRequestId = 0L
-    private var shareImportJob: kotlinx.coroutines.Job? = null
 
     private val dateRefreshRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -158,30 +138,14 @@ class TimetableViewModel @Inject constructor(
 
     private data class Flags(
         val displayedWeek: Int?,
-        val editMode: Boolean,
-        val auth: AuthState,
-        val partner: PartnerRelation?,
-        val partnerView: Boolean,
-        val partnerCourses: List<Course>,
-        val partnerLoading: Boolean
+        val editMode: Boolean
     )
-
-    private data class PartnerState(
-        val relation: PartnerRelation?,
-        val show: Boolean,
-        val courses: List<Course>,
-        val loading: Boolean
-    )
-
-    private val partnerState = combine(partnerRelation, partnerView, partnerCourses, partnerLoading) { relation, show, courses, loading ->
-        PartnerState(relation, show, courses, loading)
-    }
 
     private val flags: StateFlow<Flags> = combine(
-        displayedWeek, editMode, authStore.authState, partnerState
-    ) { week, edit, auth, partner ->
-        Flags(week, edit, auth, partner.relation, partner.show, partner.courses, partner.loading)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Flags(null, false, AuthState(), null, false, emptyList(), false))
+        displayedWeek, editMode
+    ) { week, edit ->
+        Flags(week, edit)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Flags(null, false))
 
     val uiState: StateFlow<TimetableUiState> = combine(coreState, flags, currentDate) { core, fl, today ->
         val template = core.templates.firstOrNull { it.id == core.settings.activeScheduleId }
@@ -206,12 +170,7 @@ class TimetableViewModel @Inject constructor(
             preTerm = weekInfo.preTerm,
             postTerm = weekInfo.postTerm,
             displayedWeek = (fl.displayedWeek ?: weekInfo.week).coerceIn(1, core.settings.maxWeek),
-            editMode = fl.editMode,
-            auth = fl.auth,
-            partner = fl.partner,
-            partnerView = fl.partnerView && fl.partner != null && fl.partnerCourses.isNotEmpty(),
-            partnerCourses = fl.partnerCourses,
-            partnerLoading = fl.partnerLoading
+            editMode = fl.editMode
         )
     }.onEach { state ->
         if (!state.loading) {
@@ -237,7 +196,6 @@ class TimetableViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { timetableRepo.ensureDefaultTemplate() }
-        loadPartner()
     }
 
     // ---------- 周次 / 模式 ----------
@@ -264,6 +222,7 @@ class TimetableViewModel @Inject constructor(
     }
 
     fun setViewMode(mode: String) {
+        android.util.Log.i("TimetableViewModel", "首页视图切换：${uiState.value.settings.viewMode} → $mode")
         viewModelScope.launch { settingsStore.update { it.copy(viewMode = mode) } }
     }
 
@@ -397,29 +356,6 @@ class TimetableViewModel @Inject constructor(
         viewModelScope.launch { timetableRepo.deleteExam(id) }
     }
 
-    fun fetchEduExams() {
-        if (!eduExamSyncing.compareAndSet(false, true)) return
-        viewModelScope.launch {
-            try {
-                val submittedAuth = authStore.snapshot()
-                check(submittedAuth.isLoggedIn) { "请先登录后同步教务考试" }
-                val exams = cloudRepo.fetchEduExams().getOrThrow()
-                val currentAuth = authStore.snapshot()
-                check(currentAuth.uid == submittedAuth.uid && currentAuth.token == submittedAuth.token) {
-                    "登录状态已变化，考试未更新，请重试"
-                }
-                timetableRepo.replaceEduExams(exams)
-                events.emit(Event.Toast("已同步 ${exams.size} 场教务考试"))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                events.emit(Event.Toast(error.message ?: "教务考试拉取失败，原有考试未更新"))
-            } finally {
-                eduExamSyncing.value = false
-            }
-        }
-    }
-
     // ---------- 设置 ----------
 
     fun updateSettings(transform: (TimetableSettings) -> TimetableSettings) {
@@ -513,114 +449,11 @@ class TimetableViewModel @Inject constructor(
         events.emit(Event.Toast(message))
     }
 
-    // ---------- 登录 / 伙伴 ----------
-
-    private fun loadPartner() {
-        viewModelScope.launch {
-            authStore.authState.collect { state ->
-                if (!state.isLoggedIn) {
-                    partnerRelation.value = null
-                    partnerView.value = false
-                    partnerCourses.value = emptyList()
-                } else {
-                    cloudRepo.fetchPartnerRelation().onSuccess { relation ->
-                        partnerRelation.value = relation
-                        if (relation == null) {
-                            partnerView.value = false
-                            partnerCourses.value = emptyList()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    fun togglePartnerView(show: Boolean) {
-        val relation = partnerRelation.value
-        if (show) {
-            if (relation == null) {
-                viewModelScope.launch { events.emit(Event.Toast("暂未绑定伙伴关系")) }
-                return
-            }
-            if (!relation.shareTimetable) {
-                viewModelScope.launch { events.emit(Event.Toast("对方未开启课表共享")) }
-                return
-            }
-        }
-        partnerView.value = show
-        if (show && partnerCourses.value.isEmpty()) {
-            viewModelScope.launch {
-                partnerLoading.value = true
-                cloudRepo.fetchPartnerTimetable()
-                    .onSuccess { snap -> partnerCourses.value = snap.courses }
-                    .onFailure {
-                        partnerView.value = false
-                        events.emit(Event.Toast(it.message ?: "加载失败"))
-                    }
-                partnerLoading.value = false
-            }
-        }
-    }
-
-    // ---------- 云同步 / 口令 ----------
-
-    private var loggingOut = false
-    fun logout(allDevices: Boolean = false, expectedToken: String? = null) {
-        if (loggingOut) return
-        loggingOut = true
-        viewModelScope.launch {
-            try {
-                cloudRepo.logout(allDevices, expectedToken).onFailure {
-                    events.emit(Event.Toast(it.message ?: "退出未完成，请检查网络后重试"))
-                }
-            } finally { loggingOut = false }
-        }
-    }
-
-    fun syncNow() {
-        if (cloudBusy.value) return
-        cloudBusy.value = true
-        viewModelScope.launch {
-            try { cloudRepo.backupNow() } finally { cloudBusy.value = false }
-        }
-    }
-
-    fun overwriteCloud(expectedVersion: Long) {
-        if (cloudBusy.value || expectedVersion <= 0) return
-        cloudBusy.value = true
-        viewModelScope.launch {
-            try {
-                cloudRepo.backupNow(expectedVersion)
-            } finally { cloudBusy.value = false }
-        }
-    }
-
-    suspend fun listCloudHistory() = cloudRepo.listCloudHistory()
-
-    fun exportAccount(uri: android.net.Uri, expectedToken: String) {
-        if (cloudBusy.value) return
-        cloudBusy.value = true
-        viewModelScope.launch {
-            try {
-                val data = cloudRepo.exportAccount(expectedToken).getOrThrow()
-                withContext(Dispatchers.IO) {
-                    val output = requireNotNull(appContext.contentResolver.openOutputStream(uri, "wt")) { "无法写入导出文件" }
-                    output.bufferedWriter(Charsets.UTF_8).use { it.write(data.toString()) }
-                }
-                events.emit(Event.Toast("账号数据已保存"))
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                events.emit(Event.Toast(error.message ?: "账号数据导出失败"))
-            } finally {
-                cloudBusy.value = false
-            }
-        }
-    }
+    // ---------- 本机恢复 ----------
 
     fun restoreLocalRecovery() {
-        if (cloudBusy.value) return
-        cloudBusy.value = true
+        if (localRecoveryBusy.value) return
+        localRecoveryBusy.value = true
         viewModelScope.launch {
             try {
                 val count = timetableRepo.restoreLocalRecovery()
@@ -629,53 +462,39 @@ class TimetableViewModel @Inject constructor(
                 throw cancelled
             } catch (error: Exception) {
                 events.emit(Event.Toast(error.message ?: "恢复本机备份失败"))
-            } finally { cloudBusy.value = false }
+            } finally { localRecoveryBusy.value = false }
         }
     }
 
-    fun restoreFromCloud(version: Long? = null, expectedAccount: AuthState? = null) {
-        if (cloudBusy.value) return
-        cloudBusy.value = true
+    val localBackupExportBusy = MutableStateFlow(false)
+
+    /** 本地 JSON 备份与文件导入使用同一负载协议，不读取账号或请求远端。 */
+    fun exportLocalBackup(uri: android.net.Uri) {
+        if (!localBackupExportBusy.compareAndSet(false, true)) return
         viewModelScope.launch {
             try {
-                cloudRepo.restoreFromCloud(version, expectedAccount)
-                    .onSuccess { events.emit(Event.Toast("已从云端恢复 $it 门课程")) }
-                    .onFailure { events.emit(Event.Toast(it.message ?: "恢复失败")) }
-            } finally { cloudBusy.value = false }
+                withContext(Dispatchers.IO) {
+                    val settings = settingsStore.snapshot()
+                    val data = cloudPayload.build(
+                        courses = timetableRepo.coursesSnapshot(),
+                        templates = timetableRepo.templatesSnapshot(),
+                        activeScheduleId = settings.activeScheduleId,
+                        settings = settings,
+                        currentWeek = uiState.value.displayedWeek.coerceIn(1, settings.maxWeek)
+                    ).toByteArray(Charsets.UTF_8)
+                    require(data.size <= 5 * 1024 * 1024) { "课表备份超过 5 MiB，未写入文件" }
+                    val output = requireNotNull(appContext.contentResolver.openOutputStream(uri, "wt")) { "无法写入备份文件" }
+                    output.use { it.write(data) }
+                }
+                events.emit(Event.Toast("本地 JSON 课表备份已保存"))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                events.emit(Event.Toast(error.message ?: "本地课表备份导出失败"))
+            } finally {
+                localBackupExportBusy.value = false
+            }
         }
-    }
-
-    suspend fun listShares() = cloudRepo.listShares()
-
-    suspend fun revokeShare(code: String) = cloudRepo.revokeShare(code)
-
-    fun exportShareCode(onlyCurrentWeek: Boolean, hideRemarks: Boolean) {
-        viewModelScope.launch {
-            cloudRepo.exportShareCode(onlyCurrentWeek, hideRemarks, uiState.value.displayedWeek)
-                .onSuccess { (code, link) -> events.emit(Event.ShareReady(code, link)) }
-                .onFailure { events.emit(Event.Toast(it.message ?: "口令生成失败")) }
-        }
-    }
-
-    fun updateShareImportCode(code: String) {
-        val current = shareImportState.value
-        if (current.loading) return
-        if (current.code != code) cancelShareImport()
-        shareImportState.value = current.copy(code = code, error = null)
-    }
-
-    /** 关闭输入页即使缓冲中的成功事件失效，草稿仍保留供再次打开。 */
-    fun cancelShareImport() {
-        shareImportRequestId++
-        shareImportJob?.cancel()
-        shareImportJob = null
-        shareImportState.value = shareImportState.value.copy(loading = false)
-    }
-
-    fun acceptShareImportResult(requestId: Long): Boolean {
-        if (requestId != shareImportRequestId) return false
-        cancelShareImport()
-        return true
     }
 
     private val mutableFileImportBusy = MutableStateFlow(false)
@@ -727,38 +546,6 @@ class TimetableViewModel @Inject constructor(
         }
     }
 
-    fun importShareCode(code: String) {
-        val previous = shareImportState.value
-        if (previous.loading || !shareImportState.compareAndSet(previous, previous.copy(code = code, loading = true, error = null))) return
-        val requestId = ++shareImportRequestId
-        shareImportJob = viewModelScope.launch {
-            try {
-                val snapshot = cloudRepo.importShareCode(code).getOrThrow()
-                ensureActive()
-                if (requestId != shareImportRequestId) return@launch
-                if (snapshot.courses.isEmpty()) {
-                    shareImportState.value = shareImportState.value.copy(error = "口令对应的课表为空，请检查口令后重试")
-                    return@launch
-                }
-                importError.value = null
-                events.emit(Event.ImportConfirm(snapshot, "share", requestId))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                if (requestId == shareImportRequestId) {
-                    shareImportState.value = shareImportState.value.copy(
-                        error = error.message?.takeIf { it.isNotBlank() } ?: "口令无效或已过期，请检查后重试"
-                    )
-                }
-            } finally {
-                if (requestId == shareImportRequestId) {
-                    shareImportState.value = shareImportState.value.copy(loading = false)
-                    shareImportJob = null
-                }
-            }
-        }
-    }
-
     fun applyImportedSnapshot(snapshot: ParsedSnapshot, replace: Boolean) {
         if (importBusy.value || fileImportBusy.value) return
         importBusy.value = true
@@ -783,17 +570,15 @@ class TimetableViewModel @Inject constructor(
         ai: Boolean,
         schoolId: String?,
         onResult: (List<Course>, String, List<String>) -> Unit
-    ) {
-        viewModelScope.launch {
-            // 本机时间模板决定了可接受的周数与节次；必须随请求下发，否则服务端放行、
-            // 客户端校验与保存环节仍会失败（解析成功却存不进去）。
+    ): kotlinx.coroutines.Job = viewModelScope.launch {
+            // AI prompt and import validation use the active local semester/template limits.
             val state = uiState.value
             val maxWeek = state.settings.maxWeek
             val sectionCount = state.sectionCount
             (when {
                 ai -> cloudRepo.parseEduHtmlWithAi(html, maxWeek, sectionCount, schoolId)
                 schoolId == "guat" -> cloudRepo.parseCollectedEduCourses(html).map { CloudRepository.EduAiResult(it, emptyList()) }
-                else -> cloudRepo.parseEduHtml(html, schoolId.orEmpty()).map { CloudRepository.EduAiResult(it, emptyList()) }
+                else -> cloudRepo.parseEduHtmlLocally(html).map { CloudRepository.EduAiResult(it, emptyList()) }
             })
                 .onSuccess { result ->
                     onResult(
@@ -804,14 +589,18 @@ class TimetableViewModel @Inject constructor(
                 }
                 .onFailure {
                     val message = if (ai && it is java.net.SocketTimeoutException) {
-                        "AI 解析超时，请重试；已适配学校建议使用方式一"
+                        "用户配置的 AI 服务响应超时，请检查服务状态后重试"
                     } else it.message ?: "解析失败，请重试"
                     onResult(emptyList(), message, emptyList())
                 }
-        }
     }
 
-    suspend fun resumeEduAi() = cloudRepo.resumeEduAi()
+    suspend fun getEduAiEndpointMetadata() = cloudRepo.getEduAiEndpointMetadata()
+
+    suspend fun saveEduAiEndpoint(baseUrl: String, model: String, apiKey: String?) =
+        cloudRepo.saveEduAiEndpoint(baseUrl, model, apiKey)
+
+    suspend fun clearEduAiEndpoint() = cloudRepo.clearEduAiEndpoint()
 
     suspend fun eduImportSessionToken(): String = authStore.snapshot().token
 
@@ -822,6 +611,26 @@ class TimetableViewModel @Inject constructor(
                     "登录状态已变化，请重新解析后确认"
                 }
                 Result.success(timetableRepo.importCourses(courses, replace))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Result.failure(error)
+            }
+            ensureActive()
+            onResult(result)
+        }
+    }
+
+    /** Commits one previewed legacy bundle (courses plus its optional template/semester). */
+    internal fun importLegacyBundle(
+        bundle: com.yunshu.time.edu.legacy.LegacyImportBundle,
+        replace: Boolean,
+        templateName: String,
+        onResult: (Result<Int>) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val result = try {
+                Result.success(timetableRepo.importLegacyBundle(bundle, replace, templateName))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -880,11 +689,10 @@ class TimetableViewModel @Inject constructor(
             val result = try {
                 val s = uiState.value
                 val scope = if (onlyCurrentWeek) s.displayedWeek..s.displayedWeek else null
-                val sourceKey = if (coursesOverride != null || s.partnerView) "partner" else "local"
                 withContext(Dispatchers.IO) {
                     runCatching {
                         com.yunshu.time.calendar.CalendarExporter.export(
-                            appContext, coursesOverride ?: s.effectiveCourses, s.activeTemplate, s.settings, scope, sourceKey
+                            appContext, coursesOverride ?: s.effectiveCourses, s.activeTemplate, s.settings, scope, "local"
                         )
                     }
                 }
@@ -914,10 +722,9 @@ class TimetableViewModel @Inject constructor(
                 val s = uiState.value
                 val courses = coursesOverride ?: s.effectiveCourses
                 val scope = if (onlyCurrentWeek) s.displayedWeek..s.displayedWeek else null
-                val sourceKey = if (coursesOverride != null || s.partnerView) "partner" else "local"
                 withContext(Dispatchers.IO) {
                     runCatching {
-                        val ics = com.yunshu.time.calendar.IcsWriter.build(courses, s.activeTemplate, s.settings, scope, sourceKey)
+                        val ics = com.yunshu.time.calendar.IcsWriter.build(courses, s.activeTemplate, s.settings, scope, "local")
                         if (ics.isEmpty()) null else {
                             val dir = java.io.File(appContext.cacheDir, "ics_exports")
                             check(dir.isDirectory || dir.mkdirs()) { "无法创建日历导出目录" }

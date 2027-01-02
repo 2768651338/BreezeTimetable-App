@@ -49,7 +49,7 @@ import com.yunshu.time.ui.theme.nexio.shape.ContinuousCapsule
 import com.yunshu.time.ui.theme.nexio.shape.ContinuousRoundedRectangle
 
 /**
- * Nexio 极简软表面：暖中性底色、连续圆角、柔和低饱和阴影与克制的蓝色强调。
+ * 液态玻璃风格（内部标识 NEXIO）：连续圆角、克制的蓝色强调，背景与表面由 SoftGlass 折射呈现。
  * 令牌取值参考 HaoZai000/NexioUI 的公开色板（Apache-2.0），按课表场景补充语义色。
  */
 object NexioColors {
@@ -179,7 +179,7 @@ private fun SoftGlassStyle.liquidCrystal(): SoftGlassStyle = copy(
 )
 
 /**
- * 液态玻璃表面（流光玻璃与 Nexio 两种界面风格共用）：真实采样底衬 → 背景模糊 →
+ * 液态玻璃表面：真实采样底衬 → 背景模糊 →
  * SoftGlass AGSL 液态位移折射 / 色散 / 方向光 / 倒角高光。
  * 低透明度 tint 或未指定时使用高通透中性玻璃；高不透明度 tint（主色、课程色）保留色相。
  * API 33 以下、性能模式、无采样层或软件绘制时退回可读的固体膜，不创建额外离屏层。
@@ -190,7 +190,8 @@ fun Modifier.nexioSurface(
     tint: Color = Color.Unspecified,
     elevation: Dp = 2.dp,
     sourceBackdrop: GlassBackdrop? = LocalGlassBackdrop.current,
-    preserveHue: Boolean = false
+    preserveHue: Boolean = false,
+    rimAlpha: Float = 1f
 ): Modifier {
     val dark = LocalGlassDark.current
     val colors = MaterialTheme.colorScheme
@@ -199,8 +200,8 @@ fun Modifier.nexioSurface(
     val neutral = !colored
     val performance = LocalPerformanceMode.current
     val shadowAlpha = if (dark) 0.32f else 1f
-    // 性能模式只保留不透明表面，不挂投影/渐变/离屏层。
-    val shadowModifier = if (performance) Modifier else Modifier.shadow(
+    // 保留调用方已经串联的布局/绘制修饰符（fillMaxWidth、padding、press 缩放等），只追加玻璃材质。
+    val shadowModifier = if (performance) this else this.shadow(
         elevation = if (neutral) elevation else elevation * 0.5f,
         shape = shape,
         clip = false,
@@ -294,7 +295,8 @@ fun Modifier.nexioSurface(
                 // 玻璃切边的棱镜色散：顶部与底部各一条极细的虹彩反光，被形状裁成圆角弧线。
                 val w = size.width
                 val h = size.height
-                if (w > 0f && h > 0f) {
+                val rimStrength = rimAlpha.coerceIn(0f, 2f)
+                if (w > 0f && h > 0f && rimStrength > 0f) {
                     val rim = Brush.horizontalGradient(
                         colors = listOf(
                             Color(0x00FFFFFF), Color(0x99FFC4E1), Color(0xB3FFE7B0), Color(0x99B6FFE8),
@@ -304,9 +306,14 @@ fun Modifier.nexioSurface(
                         endX = w
                     )
                     val band = 2.0.dp.toPx()
-                    val topAlpha = (if (neutral) (if (dark) 0.78f else 0.90f) else 0.52f)
-                    drawRect(brush = rim, topLeft = Offset.Zero, size = androidx.compose.ui.geometry.Size(w, band), alpha = topAlpha)
-                    drawRect(brush = rim, topLeft = Offset(0f, h - band), size = androidx.compose.ui.geometry.Size(w, band), alpha = topAlpha * 0.78f)
+                    val topAlpha = (if (neutral) (if (dark) 0.78f else 0.90f) else 0.52f) * rimStrength
+                    drawRect(brush = rim, topLeft = Offset.Zero, size = androidx.compose.ui.geometry.Size(w, band), alpha = topAlpha.coerceAtMost(1f))
+                    drawRect(
+                        brush = rim,
+                        topLeft = Offset(0f, h - band),
+                        size = androidx.compose.ui.geometry.Size(w, band),
+                        alpha = (topAlpha * 0.78f).coerceAtMost(1f)
+                    )
                 }
             }
         )

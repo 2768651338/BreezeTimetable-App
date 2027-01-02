@@ -12,14 +12,13 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.platform.LocalView
 import com.haooz.softglass.backdrop.backdrops.LayerBackdrop
 import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop
-import com.yunshu.time.data.datastore.AppUiStyle
 import kotlin.math.cos
 import kotlin.math.sin
 
 /*
  * 液态玻璃底衬与采样层（SoftGlass，Apache-2.0，已 vendor 到 com.haooz.softglass）。
- * 流光玻璃与 Nexio 两种风格共用：API 31+ 硬件加速设备上录制背景与页面内容，
- * 供悬浮玻璃做实时模糊、AGSL 位移折射、色散与方向光高光；其余环境回退可读表面。
+ * API 31+ 硬件加速设备上录制背景与页面内容，供悬浮玻璃做实时模糊、AGSL 位移折射、
+ * 色散与方向光高光；其余环境回退可读表面。
  * 采样层只记录背景 / 页面内容，液态玻璃节点本身位于被采样层之外，避免自采样导致的反馈糊团。
  */
 
@@ -35,7 +34,6 @@ fun rememberNexioGlassLayerBackdrop(): LayerBackdrop? {
 /**
  * 记录「背景采样层 + 页面内容」的合成底衬，供悬浮在内容之上的顶栏、分段栏与弹层折射。
  * 调用方必须只把它挂在纯内容节点上，液态玻璃节点应为兄弟节点。
- * 两种界面风格共用这条真实采样管线，仅底衬背景绘制随风格切换。
  */
 @Composable
 fun rememberNexioGlassBackdrop(phase: State<Float>, background: LayerBackdrop? = null): LayerBackdrop? {
@@ -43,16 +41,13 @@ fun rememberNexioGlassBackdrop(phase: State<Float>, background: LayerBackdrop? =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !LocalView.current.isHardwareAccelerated
     ) return null
     val dark = LocalGlassDark.current
-    val style = LocalUiStyle.current
     // lambda 必须稳定：SoftGlass 的 rememberLayerBackdrop 以 onDraw 引用作 remember key。
-    val onDraw: ContentDrawScope.() -> Unit = androidx.compose.runtime.remember(background, dark, phase, style) {
+    val onDraw: ContentDrawScope.() -> Unit = androidx.compose.runtime.remember(background, dark, phase) {
         {
             if (background != null) {
                 drawLayer(background.graphicsLayer)
-            } else if (style == AppUiStyle.NEXIO) {
-                drawNexioLiquidBackground(dark, phase.value)
             } else {
-                drawGlassAurora(dark, phase.value)
+                drawNexioLiquidBackground(dark, phase.value)
             }
             drawContent()
         }

@@ -6,28 +6,33 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.yunshu.time.data.model.Course
+import com.yunshu.time.edu.legacy.LegacySelection
 import com.yunshu.time.ui.components.GlassAlertDialog
 import com.yunshu.time.ui.components.GlassButton
 import com.yunshu.time.ui.components.GlassTextField
 import com.yunshu.time.ui.theme.PageBackground
-import com.yunshu.time.ui.theme.LocalGlassDark
 import com.yunshu.time.ui.timetable.TimetableViewModel
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import kotlinx.coroutines.launch
 
-internal enum class EduImportMethod { ADAPTED, AI }
+internal enum class EduImportMethod { ADAPTED, AI, LEGACY }
 
 @Composable
 fun EduImportScreen(
@@ -38,13 +43,47 @@ fun EduImportScreen(
     var method by rememberSaveable { mutableStateOf<EduImportMethod?>(null) }
     var browserUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var schoolId by rememberSaveable { mutableStateOf<String?>(null) }
+    var legacySchoolId by rememberSaveable { mutableStateOf<String?>(null) }
+    var legacyAdapterId by rememberSaveable { mutableStateOf<String?>(null) }
     var aiUrl by rememberSaveable { mutableStateOf("") }
+    var endpointUrl by rememberSaveable { mutableStateOf("") }
+    var endpointModel by rememberSaveable { mutableStateOf("") }
+    // Never place a plaintext key in saved-instance state / process-recreation bundles.
+    var endpointKey by remember { mutableStateOf("") }
+    var endpointConfigured by rememberSaveable { mutableStateOf(false) }
+    var endpointBusy by remember { mutableStateOf(false) }
+    var endpointError by rememberSaveable { mutableStateOf<String?>(null) }
+    var configureEndpoint by rememberSaveable { mutableStateOf(false) }
     var urlError by rememberSaveable { mutableStateOf<String?>(null) }
-    var showSupportedSchools by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(vm) {
+        runCatching { vm.getEduAiEndpointMetadata() }.onSuccess { config ->
+            if (config != null) {
+                endpointUrl = config.baseUrl
+                endpointModel = config.model
+                endpointConfigured = config.keyConfigured
+            }
+        }.onFailure { endpointError = it.message ?: "无法读取本机 AI 配置" }
+    }
 
     val selected = method
     val url = browserUrl
     val school = EduSchools.find(schoolId)
+    if (selected == EduImportMethod.LEGACY) {
+        LegacyImportScreen(
+            initialSchoolId = legacySchoolId,
+            initialAdapterId = legacyAdapterId,
+            onExit = {
+                method = null
+                legacySchoolId = null
+                legacyAdapterId = null
+            },
+            onImported = onImported,
+            vm = vm,
+        )
+        return
+    }
     if (selected != null && url != null && (selected == EduImportMethod.AI || school != null)) {
         EduBrowserScreen(
             method = selected,
@@ -58,24 +97,13 @@ fun EduImportScreen(
     }
 
     PageBackground(Modifier.fillMaxSize()) {
-        if (showSupportedSchools || selected == EduImportMethod.ADAPTED) {
-            SupportedEduSchoolsDialog(
-                selecting = selected == EduImportMethod.ADAPTED,
-                onDismiss = { showSupportedSchools = false; method = null },
-                onSelect = { selectedSchool ->
-                    schoolId = selectedSchool.id
-                    browserUrl = selectedSchool.entryUrl
-                    method = EduImportMethod.ADAPTED
-                    showSupportedSchools = false
-                }
-            )
-        } else if (selected == EduImportMethod.AI) {
+        if (selected == EduImportMethod.AI) {
             GlassAlertDialog(
                 onDismissRequest = { method = null },
-                title = { Text("方式二 · AI 智能解析") },
+                title = { Text("AI 教务导入") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("通用导入，无需学校适配，偶尔可能解析失败。请输入学校教务地址，登录后手动进入当前学期课表。")
+                        Text("通用识别，无需学校适配。请先配置你自己的 OpenAI 兼容 API，再输入学校教务地址。登录后手动进入当前学期课表，发送课表内容前还会再次确认。")
                         GlassTextField(
                             value = aiUrl,
                             onValueChange = { aiUrl = it; urlError = null },
@@ -85,11 +113,25 @@ fun EduImportScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Text("点击「AI 解析课表」时，当前课表内容将发送至云端 AI 服务。解析后请核对课程、周次和节次，再确认保存。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (endpointConfigured) "已配置：${endpointModel.ifBlank { "模型未设置" }} · ${endpointUrl.toHttpUrlOrNull()?.host.orEmpty()}"
+                            else "尚未配置 AI 服务",
+                            color = if (endpointConfigured) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                        )
+                        TextButton(onClick = { configureEndpoint = true; endpointError = null }) {
+                            Text(if (endpointConfigured) "配置 AI 服务" else "设置 AI 服务")
+                        }
+                        Text("隐私提示：只有点击 AI 解析并再次确认后，本页抓取的课表 HTML 才会通过 HTTPS 直接发送给你配置的服务商；不会发送到晚风课表服务器。请勿解析含身份证号、密码、Cookie 或其他敏感信息的页面。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        endpointError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     }
                 },
                 confirmButton = {
                     GlassButton(onClick = {
+                        if (!endpointConfigured) {
+                            endpointError = "请先配置并保存 AI 服务"
+                            configureEndpoint = true
+                            return@GlassButton
+                        }
                         val input = aiUrl.trim()
                         val normalized = if ("://" in input) input else "https://$input"
                         val parsed = normalized.toHttpUrlOrNull()
@@ -99,87 +141,111 @@ fun EduImportScreen(
                             aiUrl = parsed.toString()
                             browserUrl = parsed.toString()
                         }
-                    }, enabled = aiUrl.isNotBlank()) { Text("打开教务系统") }
+                    }, enabled = aiUrl.isNotBlank() && !endpointBusy) { Text("打开教务系统") }
                 },
                 dismissButton = { TextButton(onClick = { method = null }) { Text("返回选择") } }
             )
-        } else {
-            GlassAlertDialog(
-                onDismissRequest = onExit,
-                title = { Text("选择教务导入方式") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Column {
-                            Surface(
-                                onClick = { method = EduImportMethod.ADAPTED },
-                                shape = MaterialTheme.shapes.large,
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            if (configureEndpoint) {
+                GlassAlertDialog(
+                    onDismissRequest = { if (!endpointBusy) configureEndpoint = false },
+                    title = { Text("本机 AI 服务配置") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            GlassTextField(
+                                value = endpointUrl,
+                                onValueChange = { endpointUrl = it; endpointError = null },
+                                label = { Text("OpenAI 兼容 API 基础地址") },
+                                supportingText = { Text("必须为 HTTPS，例如 https://api.openai.com/v1") },
+                                isError = endpointError != null,
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
+                            )
+                            GlassTextField(
+                                value = endpointModel,
+                                onValueChange = { endpointModel = it; endpointError = null },
+                                label = { Text("模型名称") },
+                                singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("推荐使用 · 导入成功率高", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                                    Text("方式一 · 适配导入", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text("针对学校教务系统适配，导入成功率高，需要学校已完成适配。")
+                            )
+                            GlassTextField(
+                                value = endpointKey,
+                                onValueChange = { endpointKey = it; endpointError = null },
+                                label = { Text(if (endpointConfigured) "API Key（留空则保留已保存密钥）" else "API Key") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                            )
+                            Text("密钥仅保存在本机，使用 Android Keystore 加密；请求通过 HTTPS 直接发往上方服务地址。服务商可按其隐私政策处理所收到的课表内容。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            endpointError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        }
+                    },
+                    confirmButton = {
+                        GlassButton(onClick = {
+                            endpointBusy = true
+                            endpointError = null
+                            scope.launch {
+                                try {
+                                    vm.saveEduAiEndpoint(endpointUrl, endpointModel, endpointKey.takeIf { it.isNotBlank() })
+                                    endpointConfigured = true
+                                    endpointKey = ""
+                                    configureEndpoint = false
+                                } catch (error: Exception) {
+                                    endpointError = error.message ?: "保存 AI 配置失败"
+                                } finally {
+                                    endpointBusy = false
                                 }
                             }
-                            TextButton(
-                                onClick = { showSupportedSchools = true },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text("查看已适配学校") }
+                        }, enabled = !endpointBusy && endpointUrl.isNotBlank() && endpointModel.isNotBlank()) {
+                            Text(if (endpointBusy) "正在保存…" else "安全保存")
                         }
-                        Surface(
-                            onClick = { schoolId = null; method = EduImportMethod.AI },
-                            shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("方式二 · AI 智能解析", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Text("通用，无需学校适配；AI 偶尔可能解析失败，导入前请核对结果。", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                    },
+                    dismissButton = {
+                        Column {
+                            TextButton(onClick = {
+                                endpointBusy = true
+                                scope.launch {
+                                    runCatching { vm.clearEduAiEndpoint() }
+                                        .onSuccess { endpointConfigured = false; endpointKey = ""; endpointError = null }
+                                        .onFailure { endpointError = it.message ?: "清除配置失败" }
+                                    endpointBusy = false
+                                }
+                            }, enabled = !endpointBusy) { Text("清除 AI 配置") }
+                            TextButton(onClick = { if (!endpointBusy) configureEndpoint = false }) { Text("取消") }
                         }
                     }
+                )
+            }
+        } else {
+            EduImportPickerScreen(
+                onExit = onExit,
+                onImported = onImported,
+                onUseAi = {
+                    schoolId = null
+                    legacySchoolId = null
+                    legacyAdapterId = null
+                    browserUrl = null
+                    urlError = null
+                    endpointError = null
+                    method = EduImportMethod.AI
                 },
-                confirmButton = { TextButton(onClick = onExit) { Text("取消") } }
+                onUseLegacy = { selection: LegacySelection ->
+                    schoolId = null
+                    legacySchoolId = selection.school.id
+                    legacyAdapterId = selection.adapter.adapterId
+                    browserUrl = null
+                    urlError = null
+                    endpointError = null
+                    method = EduImportMethod.LEGACY
+                },
+                onUseSchool = { selectedSchool ->
+                    schoolId = selectedSchool.id
+                    browserUrl = selectedSchool.entryUrl
+                    method = EduImportMethod.ADAPTED
+                },
+                vm = vm,
             )
         }
     }
-}
-
-@Composable
-private fun SupportedEduSchoolsDialog(
-    selecting: Boolean,
-    onDismiss: () -> Unit,
-    onSelect: (EduSchools.School) -> Unit
-) {
-    val weightOffset = if (LocalGlassDark.current) 40 else 0
-    GlassAlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (selecting) "选择学校" else "已适配学校") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("点击学校打开教务系统，登录后进入当前学期课表。")
-                EduSchools.SUPPORTED.forEach { school ->
-                    Surface(
-                        onClick = { onSelect(school) },
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(school.name, fontWeight = FontWeight(600 - weightOffset))
-                            Text(school.eduUrl, style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight(400 - weightOffset))
-                            if (school.loginHint.isNotBlank()) {
-                                Text(school.loginHint, style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight(400 - weightOffset))
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("返回选择") } }
-    )
 }

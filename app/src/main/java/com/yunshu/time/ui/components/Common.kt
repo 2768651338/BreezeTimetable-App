@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -37,22 +36,16 @@ import androidx.compose.ui.unit.sp
 import com.haooz.softglass.backdrop.GlassBackdrop
 import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.AppShapes
-import com.yunshu.time.ui.theme.GlassColors
-import com.yunshu.time.ui.theme.liquidGlass
 import com.yunshu.time.ui.theme.LocalGlassDark
-import com.yunshu.time.ui.theme.LocalUiStyle
 import com.yunshu.time.ui.theme.nexioSurface
-import com.yunshu.time.data.datastore.AppUiStyle
 
 /** 仅设置页面启用简洁表面，其它调用位置保持各自的样式。 */
 val LocalPlainSettings = staticCompositionLocalOf { false }
 
 @Composable
 private fun Modifier.settingsSurface(): Modifier =
-    // Nexio：设置条目是采样极光底衬的液态玻璃卡片，配极轻投影。
-    if (LocalUiStyle.current == AppUiStyle.NEXIO) nexioSurface(AppShapes.cardSmall, elevation = 1.dp)
-    else if (LocalPlainSettings.current) clip(AppShapes.cardSmall).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.025f))
-    else liquidGlass(shape = AppShapes.cardSmall)
+    // 设置条目是采样极光底衬的液态玻璃卡片，配极轻投影。
+    nexioSurface(AppShapes.cardSmall, elevation = 1.dp)
 
 @Composable
 private fun settingsWeight(weight: FontWeight): FontWeight =
@@ -72,19 +65,15 @@ fun GlassSegmented(
     modifier: Modifier = Modifier,
     showPressFeedback: Boolean = true,
     icons: List<ImageVector?> = emptyList(),
-    backdrop: GlassBackdrop? = null
+    backdrop: GlassBackdrop? = null,
+    enableSwipeSelection: Boolean = false
 ) {
-    LiquidSegmentedControl(options, selectedIndex, onSelect, modifier, showPressFeedback, icons, backdrop)
+    LiquidSegmentedControl(options, selectedIndex, onSelect, modifier, showPressFeedback, icons, backdrop, enableSwipeSelection)
 }
 
-/**
- * 设置行图标块的墨色。浅色用 primary；深色单独提亮到 #7FA8EA，
- * 因为 primaryDark 在 14% 透明底上只有 3.3:1，19dp 的图标看着发闷。
- */
+/** 设置行图标块的墨色。 */
 @Composable
-private fun settingsIconTint(): Color =
-    if (LocalUiStyle.current == AppUiStyle.NEXIO) MaterialTheme.colorScheme.primary
-    else if (LocalGlassDark.current) GlassColors.iconTintDark else GlassColors.iconTintLight
+private fun settingsIconTint(): Color = MaterialTheme.colorScheme.primary
 
 /** 设置行：图标 + 标题 + 副标题 + 右侧内容。 */
 @Composable
@@ -107,15 +96,14 @@ private fun SettingEntryContent(
     trailing: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
-    val nexio = LocalUiStyle.current == AppUiStyle.NEXIO
     val pressSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
-            // Nexio：整张设置卡按压下沉并以欠阻尼弹簧回弹，叠层高光由 LocalIndication 提供。
+            // 整张设置卡按压下沉并以欠阻尼弹簧回弹，叠层高光由 LocalIndication 提供。
             // 缩放必须位于圆角裁剪之外：若先裁剪再缩放，缩小后的按压色块会露出方形四角。
-            .then(if (nexio) Modifier.glassPress(pressSource) else Modifier)
+            .glassPress(pressSource)
             .settingsSurface()
             .clickable(
                 interactionSource = pressSource,

@@ -1,0 +1,4997 @@
+{
+  "protocol_version": 2,
+  "version_id": "TIME_20261008145522_344",
+  "source": "shiguang",
+  "source_repository": "https://github.com/XingHeYuZhuan/shiguang_warehouse",
+  "source_mirror": "https://gitee.com/XingHeYuZhuan-gh/shiguang_warehouse",
+  "catalogue_sha256": "4fda63b6129dfc71d489b5072205dddea7b979d697af127e0bc88bd0cbc7ea46",
+  "schools": [
+    {
+      "id": "GLOBAL_TOOLS",
+      "name": "通用工具与服务",
+      "initial": "T",
+      "resource_folder": "GLOBAL_TOOLS",
+      "adapters": [
+        {
+          "adapter_id": "GENERAL_TOOL_01",
+          "adapter_name": "组件测试",
+          "category": 1,
+          "asset_js_path": "resources/GLOBAL_TOOLS/school.js",
+          "import_url": "",
+          "description": "这是一个空网站，用于组件测试与演示模式",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "GENERAL_TOOL_02",
+          "adapter_name": "适配代码测试",
+          "category": 1,
+          "asset_js_path": "resources/GLOBAL_TOOLS/test.js",
+          "import_url": "",
+          "description": "空网站以及不存在适配代码,用于在不更新索引的情况下给开发者进行适配的软件测试",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": false
+        },
+        {
+          "adapter_id": "WakeUp",
+          "adapter_name": "WakeUp课程表分享口令导入(支持新版)",
+          "category": 1,
+          "asset_js_path": "resources/GLOBAL_TOOLS/wake_up.js",
+          "import_url": "https://api.wakeup.fun/",
+          "description": "从WakeUP获取分享口令后，进入适配直接点击\"执行导入\"，输入分享口令即可",
+          "maintainer": "Airline233、星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "StarLink",
+          "adapter_name": "星链课表分享码导入",
+          "category": 1,
+          "asset_js_path": "resources/GLOBAL_TOOLS/starlink.js",
+          "import_url": "https://api.starlinkkb.cn/",
+          "description": "首先,先去星链课表获取分享码，然后点击本适配，进入后不需要管网页，点击\"执行导入\"输入你刚刚获取的分享码就好",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "zhengfang_jiaowu",
+      "name": "正方教务-通用教务",
+      "initial": "Z",
+      "resource_folder": "zhengfang_jiaowu",
+      "adapters": [
+        {
+          "adapter_id": "zhengfang_01",
+          "adapter_name": "正方教务html通用获取",
+          "category": 1,
+          "asset_js_path": "resources/zhengfang_jiaowu/zhengfang_01.js",
+          "import_url": "",
+          "description": "输入教务网址，登录，切换到个人课表页面点击执行导入",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "chaoxing_jiaowu",
+      "name": "超星教务系统-通用教务",
+      "initial": "C",
+      "resource_folder": "chaoxing_jiaowu",
+      "adapters": [
+        {
+          "adapter_id": "chaoxing",
+          "adapter_name": "超星教务系统",
+          "category": 1,
+          "asset_js_path": "resources/chaoxing_jiaowu/chaoxing.js",
+          "import_url": "",
+          "description": "超星教务系统理论通用，输入教务网址，登录后点击执行导入\n支持导入开学日期和节次时间",
+          "maintainer": "b1n23",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "qingguo_jiaowu",
+      "name": "青果教务-通用教务",
+      "initial": "Q",
+      "resource_folder": "qingguo_jiaowu",
+      "adapters": [
+        {
+          "adapter_id": "qingguo_01",
+          "adapter_name": "青果教务html通用获取",
+          "category": 1,
+          "asset_js_path": "resources/qingguo_jiaowu/qingguo_01.js",
+          "import_url": "",
+          "description": "输入教务网址，登录，切换到个人课表页面点击执行导入",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "urp_jiaowu",
+      "name": "URP教务-通用教务",
+      "initial": "U",
+      "resource_folder": "urp_jiaowu",
+      "adapters": [
+        {
+          "adapter_id": "urp_01",
+          "adapter_name": "URP教务通用获取",
+          "category": 1,
+          "asset_js_path": "resources/urp_jiaowu/urp_01.js",
+          "import_url": "",
+          "description": "输入教务网址，登录，切换到个人课表页面点击执行导入",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "BBGU",
+      "name": "北部湾大学",
+      "initial": "B",
+      "resource_folder": "BBGU",
+      "adapters": [
+        {
+          "adapter_id": "BBGU_01",
+          "adapter_name": "北部湾大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/BBGU/bbgu.js",
+          "import_url": "https://zhjw.bbgu.edu.cn/workspace/home",
+          "description": "北部湾大学智慧教务系统课表导入，登录统一身份认证平台后直接点击导入即可",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "BUPT",
+      "name": "北京邮电大学",
+      "initial": "B",
+      "resource_folder": "BUPT",
+      "adapters": [
+        {
+          "adapter_id": "BUPT_01",
+          "adapter_name": "北京邮电大学本科教务",
+          "category": 2,
+          "asset_js_path": "resources/BUPT/bupt_01.js",
+          "import_url": "https://jwgl.bupt.edu.cn/jsxsd/",
+          "description": "适配北京邮电大学本科教务管理系统，登录后导入个人课表",
+          "maintainer": "cstkn",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CQU",
+      "name": "重庆大学",
+      "initial": "C",
+      "resource_folder": "CQU",
+      "adapters": [
+        {
+          "adapter_id": "CQU",
+          "adapter_name": "重庆大学教务",
+          "category": 2,
+          "asset_js_path": "resources/CQU/cqu.js",
+          "import_url": "https://my.cqu.edu.cn/",
+          "description": "适配重庆大学智慧教务系统",
+          "maintainer": "茵符草",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CQJTU",
+      "name": "重庆交通大学",
+      "initial": "C",
+      "resource_folder": "CQJTU",
+      "adapters": [
+        {
+          "adapter_id": "CQJTU",
+          "adapter_name": "重庆交通大学教务",
+          "category": 2,
+          "asset_js_path": "resources/CQJTU/cqjtu.js",
+          "import_url": "https://jwgln.cqjtu.edu.cn/jsxsd/sso.jsp",
+          "description": "适配重庆交通大学教务系统",
+          "maintainer": "烛谛",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CQCST",
+      "name": "重庆城市科技学院",
+      "initial": "C",
+      "resource_folder": "CQCST",
+      "adapters": [
+        {
+          "adapter_id": "CQCST_01",
+          "adapter_name": "重庆城市科技学院强智适配",
+          "category": 2,
+          "asset_js_path": "resources/CQCST/cqcst_01.js",
+          "import_url": "http://jw.cqcst.edu.cn/cqdxcskjxy_jsxsd/",
+          "description": "登录后需要点击进入教务系统才可以导入，重庆城市科技学院强智适配，",
+          "maintainer": "Mutx163",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CQUT",
+      "name": "重庆理工大学",
+      "initial": "C",
+      "resource_folder": "CQUT",
+      "adapters": [
+        {
+          "adapter_id": "CQUT",
+          "adapter_name": "重庆理工大学教务",
+          "category": 2,
+          "asset_js_path": "resources/CQUT/cqut_01.js",
+          "import_url": "https://timetable-cfc.cqut.edu.cn/",
+          "description": "适配重庆理工大学教务系统",
+          "maintainer": "Dawn Drizzle",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CQUST",
+      "name": "重庆科技大学",
+      "initial": "C",
+      "resource_folder": "CQUST",
+      "adapters": [
+        {
+          "adapter_id": "CQUST_01",
+          "adapter_name": "重庆科技大学本科教务 (WebVPN/推荐)",
+          "category": 2,
+          "asset_js_path": "resources/CQUST/cqust_01.js",
+          "import_url": "https://web.cqust.edu.cn/",
+          "description": "通过学校统一身份认证 WebVPN 访问。登录并进入教务系统后点击导入。若页面显示异常，可在右上角切换为电脑模式。",
+          "maintainer": "yuexps",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "CQUST_02",
+          "adapter_name": "重庆科技大学本科教务 (IPv6)",
+          "category": 2,
+          "asset_js_path": "resources/CQUST/cqust_01.js",
+          "import_url": "http://jwnew.cqust.edu.ex2.http.80.ipv6.cqust.edu.cn/eams/login.action",
+          "description": "教务系统备用 IPv6 直连通道，需在支持 IPv6 的网络环境下使用。登录后点击导入。若页面显示异常，可在右上角切换为电脑模式。",
+          "maintainer": "yuexps",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "CQUST_03",
+          "adapter_name": "重庆科技大学本科教务 (IPv4/校园网)",
+          "category": 2,
+          "asset_js_path": "resources/CQUST/cqust_01.js",
+          "import_url": "http://jwnew.cqust.edu.cn/eams/login.action",
+          "description": "教务系统备用 IPv4 校园内网通道，仅限连接校园网时使用。登录后点击导入。若页面显示异常，可在右上角切换为电脑模式。",
+          "maintainer": "yuexps",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CQTBI",
+      "name": "重庆工商职业学院",
+      "initial": "C",
+      "resource_folder": "CQTBI",
+      "adapters": [
+        {
+          "adapter_id": "CQTBI_01",
+          "adapter_name": "重庆工商职业学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/CQTBI/cqtbi.js",
+          "import_url": "http://szxy.cqtbi.edu.cn/cqdddt/index.html?v=0.3672285490800563",
+          "description": "重庆工商职业学院（重庆开放大学）教务系统课表导入，请先登录并打开课表页面，再点击导入。",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CUST",
+      "name": "长春理工大学",
+      "initial": "C",
+      "resource_folder": "CUST",
+      "adapters": [
+        {
+          "adapter_id": "CUST_01",
+          "adapter_name": "长春理工大学教务系统（朝阳校区）",
+          "category": 2,
+          "asset_js_path": "resources/CUST/cust_chaoyang.js",
+          "import_url": "https://mysso.cust.edu.cn/cas/login?service=https://jwgl.cust.edu.cn/welcome",
+          "description": "适用于朝阳校区，导入个人课程表并配置第 1～12 节作息时间。",
+          "maintainer": "itdong",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CUIT",
+      "name": "成都信息工程大学",
+      "initial": "C",
+      "resource_folder": "CUIT",
+      "adapters": [
+        {
+          "adapter_id": "CUIT_01",
+          "adapter_name": "成都信息工程大学本科实践教学平台",
+          "category": 2,
+          "asset_js_path": "resources/CUIT/cuit_bk_new.js",
+          "import_url": "https://ywtb.cuit.edu.cn/",
+          "description": "登录（外网用户把二维码发到另一台设备），进入「本科实践教学（管理）平台」进行导入",
+          "maintainer": "igugyj(Pfolg)",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "CUIT_02",
+          "adapter_name": "成都信息工程大学教务管理系统",
+          "category": 2,
+          "asset_js_path": "resources/CUIT/cuit_bk_old.js",
+          "import_url": "https://jwc.cuit.edu.cn/",
+          "description": "登录教务导入",
+          "maintainer": "igugyj(Pfolg)",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CDUTCM",
+      "name": "成都中医药大学",
+      "initial": "C",
+      "resource_folder": "CDUTCM",
+      "adapters": [
+        {
+          "adapter_id": "CDUTCM_01",
+          "adapter_name": "成都中医药大学教务",
+          "category": 2,
+          "asset_js_path": "resources/CDUTCM/cdutcm_01.js",
+          "import_url": "https://jwweb.cdutcm.edu.cn/",
+          "description": "登录教务系统后一键导入完整课表，自动附带上课时间。\n支持单双周、多教师多地点等课程；导入时会询问学期开始日期。",
+          "maintainer": "wwwhyDB",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SHZQ",
+      "name": "上海中侨职业技术大学",
+      "initial": "S",
+      "resource_folder": "SHZQ",
+      "adapters": [
+        {
+          "adapter_id": "SHZQ_01",
+          "adapter_name": "上海中侨职业技术大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/SHZQ/shzq.js",
+          "import_url": "https://cas.shzq.edu.cn/cas/login?service=https://jw.shzq.edu.cn/sso/ddlogin",
+          "description": "上海中侨大学正方教务适配，支持获取开学日期",
+          "maintainer": "Kredenk",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SANYEDU",
+      "name": "湖南三一工业职业技术学院",
+      "initial": "H",
+      "resource_folder": "SANYEDU",
+      "adapters": [
+        {
+          "adapter_id": "SANYEDU",
+          "adapter_name": "湖南三一工业职业技术学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/SANYEDU/sany.js",
+          "import_url": "https://ehall.sanyedu.com/new/index.html",
+          "description": "湖南三一工业职业技术学院课表导入，请先登录并打开个人课表页面，再点击导入！",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HNZY",
+      "name": "河南职业技术学院",
+      "initial": "H",
+      "resource_folder": "HNZY",
+      "adapters": [
+        {
+          "adapter_id": "HNZY_01",
+          "adapter_name": "河南职业技术学院课表",
+          "category": 2,
+          "asset_js_path": "resources/HNZY/hnzy.js",
+          "import_url": "https://one.hnzj.edu.cn/common-service/kcb-pc/personage/personage",
+          "description": "",
+          "maintainer": "一颗",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JYVTC",
+      "name": "济源职业技术学院",
+      "initial": "J",
+      "resource_folder": "JYVTC",
+      "adapters": [
+        {
+          "adapter_id": "JYVTC_01",
+          "adapter_name": "济源职业技术学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/JYVTC/jyvtc.js",
+          "import_url": "https://jwgl.jyvtc.edu.cn/jyvtcjw/",
+          "description": "济源职业技术学院适配教务,添加双季作息,非本校开发者适配如果有误建议提交issue",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "YNUFE",
+      "name": "云南财经大学",
+      "initial": "Y",
+      "resource_folder": "YNUFE",
+      "adapters": [
+        {
+          "adapter_id": "YNUFE_01",
+          "adapter_name": "云南财经大学本科教务系统",
+          "category": 2,
+          "asset_js_path": "resources/YNUFE/ynufe.js",
+          "import_url": "https://xjwis.ynufe.edu.cn/jsxsd/",
+          "description": "由于学校已于 2026 年上半年启用 aTrust 验证，登录教务系统之前必须使用云财小程序内登记的手机号完成短信验证，完成验证后再使用教务系统账号登录，若无法完成验证请确认是否在小程序登记了正确的手机号码或者向教务处反馈，对此不便开发者表示无能为力。登录教务系统后直接按下面的“执行导入”即可。",
+          "maintainer": "AxelPLN",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HNSF",
+      "name": "河南师范大学",
+      "initial": "H",
+      "resource_folder": "HNSF",
+      "adapters": [
+        {
+          "adapter_id": "HNSF_01",
+          "adapter_name": "河南师范大学适配教务",
+          "category": 2,
+          "asset_js_path": "resources/HNSF/hnsf_01.js",
+          "import_url": "https://jwc.htu.edu.cn/",
+          "description": "河南师范大学适配教务,添加双季作息,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "HNSF_02",
+          "adapter_name": "河南师范大学适配教务",
+          "category": 2,
+          "asset_js_path": "resources/HNSF/hnsf_02.js",
+          "import_url": "https://jwc.htu.edu.cn/",
+          "description": "该作者没有添加说明",
+          "maintainer": "一颗",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HIST",
+      "name": "河南科技学院",
+      "initial": "H",
+      "resource_folder": "HIST",
+      "adapters": [
+        {
+          "adapter_id": "HIST_01",
+          "adapter_name": "河南科技学院适配教务",
+          "category": 2,
+          "asset_js_path": "resources/HIST/hist_01.js",
+          "import_url": "http://jwgl.hist.edu.cn/cas/login.action",
+          "description": "河南科技学院(青果/KINGOSOFT教务)课表导入,自动按所选学年学期获取教务公布作息,失败回退内置备用作息",
+          "maintainer": "zixij644-elaborate",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HNNU",
+      "name": "淮南师范学院",
+      "initial": "H",
+      "resource_folder": "HNNU",
+      "adapters": [
+        {
+          "adapter_id": "HNNU_01",
+          "adapter_name": "淮南师范学院库表图门户",
+          "category": 2,
+          "asset_js_path": "resources/HNNU/hnnu_01.js",
+          "import_url": "https://xxmh.hnnu.edu.cn/zhxy/",
+          "description": "适配淮南师范学院库表图融合门户，登入后直接执行导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "TARU",
+      "name": "塔里木大学",
+      "initial": "T",
+      "resource_folder": "TARU",
+      "adapters": [
+        {
+          "adapter_id": "TARU_01",
+          "adapter_name": "塔里木大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/TARU/taru_01.js",
+          "import_url": "https://auth.taru.edu.cn/cas/login?service=https%3A%2F%2Fhall.taru.edu.cn%2FserviceHall",
+          "description": "登录后需要进入查看课表的页面，才可以点击导入 \n\n塔里木大学适配教务,添加双季作息,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "MASU",
+      "name": "马鞍山学院",
+      "initial": "M",
+      "resource_folder": "MASU",
+      "adapters": [
+        {
+          "adapter_id": "MASU_01",
+          "adapter_name": "马鞍山学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/MASU/masu.js",
+          "import_url": "https://jwxt.masu.edu.cn/",
+          "description": "马鞍山学院教务系统课表导入，登录后进入“”我的课表”页面，再点击导入！",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "MMPT",
+      "name": "茂名职业技术学院",
+      "initial": "M",
+      "resource_folder": "MMPT",
+      "adapters": [
+        {
+          "adapter_id": "MMPT",
+          "adapter_name": "茂名职业技术学院课表",
+          "category": 2,
+          "asset_js_path": "resources/MMPT/mmpt.js",
+          "import_url": "https://jwc.mmpt.edu.cn/xtgl/login_slogin.html",
+          "description": "如果导入失败，请前往适配器仓库提交 issue 或 PR 以更新适配器。",
+          "maintainer": "一颗",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "MYSY",
+      "name": "绵阳师范学院",
+      "initial": "M",
+      "resource_folder": "MYSY",
+      "adapters": [
+        {
+          "adapter_id": "MYSY",
+          "adapter_name": "绵阳师范学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/MYSY/mysy.js",
+          "import_url": "http://jw.mtc.edu.cn/",
+          "description": "登录教务系统后，在个人课表页面一键导入课表，自动附带上课时间。",
+          "maintainer": "Guzheng3",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "MKU",
+      "name": "闽南科技学院",
+      "initial": "M",
+      "resource_folder": "MKU",
+      "adapters": [
+        {
+          "adapter_id": "MKU_01",
+          "adapter_name": "闽南科技学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/MKU/mku.js",
+          "import_url": "https://jwgl.mku.edu.cn/",
+          "description": "适配闽南科技学院强智教务系统（新版 layui UI）。登录教务系统后运行，可选学期导入\"学期理论课表\"，自动附带节次时间模板与学期配置（当前学期自动识别开学日期，历史学期请在 App 内自行设置）。",
+          "maintainer": "Mutx163",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SWJTU",
+      "name": "西南交通大学",
+      "initial": "X",
+      "resource_folder": "SWJTU",
+      "adapters": [
+        {
+          "adapter_id": "SWJTU_01",
+          "adapter_name": "西南交通大学扬华学堂",
+          "category": 2,
+          "asset_js_path": "resources/SWJTU/swjtu_yhxt.js",
+          "import_url": "https://yhxt.swjtu.edu.cn/study/teach/course/stu-course-list",
+          "description": "登录西南交通大学扬华学堂后，直接点击底栏“执行导入”即可完成导入",
+          "maintainer": "Weedy233",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SXGCXY",
+      "name": "山西工程职业学院",
+      "initial": "S",
+      "resource_folder": "SXGCXY",
+      "adapters": [
+        {
+          "adapter_id": "SXGCXY_01",
+          "adapter_name": "山西工程职业学院超星教务适配",
+          "category": 2,
+          "asset_js_path": "resources/SXGCXY/sxgcxy_01.js",
+          "import_url": "https://sxevc.jw.chaoxing.com/admin/login",
+          "description": "山西工程职业学院适配教务,支持唐槐校区、龙潭校区作息时间,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XAWL",
+      "name": "西安文理学院",
+      "initial": "X",
+      "resource_folder": "XAWL",
+      "adapters": [
+        {
+          "adapter_id": "XAWL_01",
+          "adapter_name": "西安文理学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/XAWL/xawl_01.js",
+          "import_url": "http://jwgl.xawl.edu.cn/jwglxt/",
+          "description": "西安文理学院正方教务,添加双季作息,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HNVCC",
+      "name": "湖南商务职业技术学院",
+      "initial": "H",
+      "resource_folder": "HNVCC",
+      "adapters": [
+        {
+          "adapter_id": "HNVCC_01",
+          "adapter_name": "湖南商务职业技术学院强智适配",
+          "category": 2,
+          "asset_js_path": "resources/HNVCC/HNVCC_01.js",
+          "import_url": "http://jwxt.hnvcc.edu.cn/",
+          "description": "湖南商务职业技术学院强智适配,添加双季作息,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HNPTC",
+      "name": "湖南邮电职业技术学院",
+      "initial": "H",
+      "resource_folder": "HNPTC",
+      "adapters": [
+        {
+          "adapter_id": "HNPTC_01",
+          "adapter_name": "湘邮教学管理平台",
+          "category": 2,
+          "asset_js_path": "resources/HNPTC/hnptc_01.js",
+          "import_url": "http://jx.hnxyjf.com:10081/jsxsd/",
+          "description": "登录湘邮教学管理平台学生端后选择学期导入，读取整学期课表与教学周历。作息时间参考学校 2025-2026 学年校历，请按最新安排核对。",
+          "maintainer": "小漫君",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "IMUT",
+      "name": "内蒙古工业大学",
+      "initial": "N",
+      "resource_folder": "IMUT",
+      "adapters": [
+        {
+          "adapter_id": "IMUT_01",
+          "adapter_name": "内蒙古工业大学教务处适配",
+          "category": 2,
+          "asset_js_path": "resources/IMUT/IMUT_01.js",
+          "import_url": "http://jw.imut.edu.cn/academic/login/imut/loginIds6Valid.jsp",
+          "description": "内蒙古工业大学教务处适配，采用新版统一身份认证登录页面",
+          "maintainer": "wuko233",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "KSU",
+      "name": "喀什大学",
+      "initial": "K",
+      "resource_folder": "KSU",
+      "adapters": [
+        {
+          "adapter_id": "KSU_01",
+          "adapter_name": "喀什大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/KSU/ksu_01.js",
+          "import_url": "https://cas.ksu.edu.cn/cas/login?service=https://jwnet.ksu.edu.cn/sso/ddlogin",
+          "description": "喀什大学适配教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "WHCB",
+      "name": "武汉船舶职业技术学院",
+      "initial": "W",
+      "resource_folder": "WHCB",
+      "adapters": [
+        {
+          "adapter_id": "WHCB_1",
+          "adapter_name": "武汉船舶职业技术学院",
+          "category": 2,
+          "asset_js_path": "resources/WHCB/WHCB.js",
+          "import_url": "http://jw.wspc.edu.cn/jwapp/sys/wdkb/*default/index.do?EMAP_LANG=zh#/xskcb",
+          "description": "适配武汉船舶职业技术学院，学校网站很烂，课程表可能会加载一段时间，多等会",
+          "maintainer": "一丝不旺",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CTGU",
+      "name": "三峡大学",
+      "initial": "S",
+      "resource_folder": "CTGU",
+      "adapters": [
+        {
+          "adapter_id": "CTGU",
+          "adapter_name": "三峡大学教务",
+          "category": 2,
+          "asset_js_path": "resources/CTGU/ctgu.js",
+          "import_url": "http://jwxt.ctgu.edu.cn/jwapp/sys/yjsrzfwapp/dbLogin/main.do",
+          "description": "点击统一身份认证登录,\n由于存在作用域问题,登录后需要点击课程表跳转课表页面才能让一键导入课表使用,\n非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JXUST",
+      "name": "江西理工大学",
+      "initial": "J",
+      "resource_folder": "JXUST",
+      "adapters": [
+        {
+          "adapter_id": "JXUST",
+          "adapter_name": "江西理工大学强智教务",
+          "category": 2,
+          "asset_js_path": "resources/JXUST/jxust.js",
+          "import_url": "https://authserver.jxust.edu.cn/authserver/login?service=https://jw.jxust.edu.cn/jsxsd/",
+          "description": "江西理工大学强智教务适配\n非本校开发者适配,如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GZST",
+      "name": "广州松田职业学院",
+      "initial": "G",
+      "resource_folder": "GZST",
+      "adapters": [
+        {
+          "adapter_id": "GZST",
+          "adapter_name": "广州松田职业学院教务",
+          "category": 2,
+          "asset_js_path": "resources/GZST/gzst.js",
+          "import_url": "https://jw.educationgroup.cn/gzstzyxy_jsxsd/",
+          "description": "广州松田职业学院强智适配,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "FJCPC",
+      "name": "福建船政交通职业学院",
+      "initial": "F",
+      "resource_folder": "FJCPC",
+      "adapters": [
+        {
+          "adapter_id": "FJCPC",
+          "adapter_name": "福建船政交通职业学院教务",
+          "category": 2,
+          "asset_js_path": "resources/FJCPC/fjcpc.js",
+          "import_url": "https://webvpn.fjcpc.edu.cn/",
+          "description": "点击本校师生统一身份验证进行登录，登录后点击新教务系统在点击教务管理\n 已使用自动获取开学日期，免去手动设置 \n福建船政交通职业学院教务适配,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "FAFU",
+      "name": "福建农林大学",
+      "initial": "F",
+      "resource_folder": "FAFU",
+      "adapters": [
+        {
+          "adapter_id": "FAFU_01",
+          "adapter_name": "福建农林大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/FAFU/FAFU.js",
+          "import_url": "http://jwgl.fafu.edu.cn/",
+          "description": "基于正方教务 HTML 课表网格解析，登录后在个人课表查询页面点击执行导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "FJPIT",
+      "name": "福建信息职业技术学院",
+      "initial": "F",
+      "resource_folder": "FJPIT",
+      "adapters": [
+        {
+          "adapter_id": "FJPIT_01",
+          "adapter_name": "福建信息职业技术学院",
+          "category": 2,
+          "asset_js_path": "resources/FJPIT/fjpit_01.js",
+          "import_url": "https://jw.fjpit.com/#/auth/login",
+          "description": "登录完成后，直接点击“导入按钮”即可；龙腰校区实测可用，如有问题请提issues",
+          "maintainer": "Panda君",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "FVTI",
+      "name": "福州职业技术大学",
+      "initial": "F",
+      "resource_folder": "FVTI",
+      "adapters": [
+        {
+          "adapter_id": "FVTI_01",
+          "adapter_name": "福州职业技术大学",
+          "category": 2,
+          "asset_js_path": "resources/FVTI/fvti_01.js",
+          "import_url": "https://jw.webvpn.fvti.cn/Framework/lyssoNew/login.php",
+          "description": "登录教务系统后直接点导入即可；自动抓取周课表并导入课程、作息时间与开学日期，实测正常使用，如有问题请提issues。",
+          "maintainer": "Panda君",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "FOSU",
+      "name": "佛山大学",
+      "initial": "F",
+      "resource_folder": "FOSU",
+      "adapters": [
+        {
+          "adapter_id": "FOSU_01",
+          "adapter_name": "佛山大学强智教务系统",
+          "category": 2,
+          "asset_js_path": "resources/FOSU/fosu_01.js",
+          "import_url": "https://100.fosu.edu.cn/",
+          "description": "佛山大学强智教务系统适配，支持课程表导入，需要校园网访问",
+          "maintainer": "e7g",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SDDFVC",
+      "name": "山东药品食品职业学院",
+      "initial": "S",
+      "resource_folder": "SDDFVC",
+      "adapters": [
+        {
+          "adapter_id": "SDDFVC",
+          "adapter_name": "山东药品食品职业学院教务",
+          "category": 2,
+          "asset_js_path": "resources/SDDFVC/sddfvc.js",
+          "import_url": "https://cas.sddfvc.edu.cn/login?type=usernamepassword&service=http%3A%2F%2Ffazhan.sddfvc.edu.cn%2Fjs%2Ffzzx%2Flogin",
+          "description": "山东药品食品职业学院教务适配,非本校开发者适配如果有误建议提交issues \n\n贵校网页经常变化参数我们需要本校的有兴趣的同学来主动维护适配的代码",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SDLIVC",
+      "name": "山东轻工职业学院",
+      "initial": "S",
+      "resource_folder": "SDLIVC",
+      "adapters": [
+        {
+          "adapter_id": "SDLIVC",
+          "adapter_name": "山东轻工职业学院教务",
+          "category": 2,
+          "asset_js_path": "resources/SDLIVC/sdlivc.js",
+          "import_url": "https://crp.sdlivc.cn/xsgl/xs/login/login.aspx",
+          "description": "山东轻工职业学院教务适配",
+          "maintainer": "赛博丁真",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CQCIVC",
+      "name": "重庆化工职业学院",
+      "initial": "C",
+      "resource_folder": "CQCIVC",
+      "adapters": [
+        {
+          "adapter_id": "CQCIVC",
+          "adapter_name": "重庆化工职业学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/CQCIVC/cqcivc.js",
+          "import_url": "http://dc.cqcivc.cn/cas/login?service=http://jwxt.cqcivc.edu.cn/sso/zllogin",
+          "description": "重庆化工职业学院适配教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NEU",
+      "name": "东北大学",
+      "initial": "D",
+      "resource_folder": "NEU",
+      "adapters": [
+        {
+          "adapter_id": "NEU_1",
+          "adapter_name": "东北大学金智教育教务适配",
+          "category": 2,
+          "asset_js_path": "resources/NEU/neu.js",
+          "import_url": "http://jwxt.neu.edu.cn/",
+          "description": "网页仅在校园网/连接校内vpn环境下可访问",
+          "maintainer": "Vera-zero",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "NEU_2",
+          "adapter_name": "东北大学研究生金智教育教务适配",
+          "category": 3,
+          "asset_js_path": "resources/NEU/neuyjs.js",
+          "import_url": "https://yjs.neu.edu.cn/",
+          "description": "网页仅在校园网/连接校内vpn环境下可访问",
+          "maintainer": "Vera-zero",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NJNU",
+      "name": "南京师范大学",
+      "initial": "N",
+      "resource_folder": "NJNU",
+      "adapters": [
+        {
+          "adapter_id": "NJNU",
+          "adapter_name": "南京师范大学金智教务",
+          "category": 2,
+          "asset_js_path": "resources/NJNU/njnu.js",
+          "import_url": "https://authserver.nnu.edu.cn/authserver/login?service=https://hsnnu.nnu.edu.cn/login",
+          "description": "南京师范大学金智教务适配",
+          "maintainer": "aryunm",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NJUPT",
+      "name": "南京邮电大学",
+      "initial": "N",
+      "resource_folder": "NJUPT",
+      "adapters": [
+        {
+          "adapter_id": "NJUPT_01",
+          "adapter_name": "南京邮电大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/NJUPT/njupt_01.js",
+          "import_url": "https://i.njupt.edu.cn/",
+          "description": "南京邮电大学正方教务 V9 课表导入。请先登录智慧校园并进入教务系统课表页面，再点击导入；脚本将通过 API 获取学年学期、课程、开学日期及学校作息时间。",
+          "maintainer": "kemi-20",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NUAA",
+      "name": "南京航空航天大学",
+      "initial": "N",
+      "resource_folder": "NUAA",
+      "adapters": [
+        {
+          "adapter_id": "NUAA_01",
+          "adapter_name": "南京航空航天大学树维教务",
+          "category": 2,
+          "asset_js_path": "resources/NUAA/nuaa_01.js",
+          "import_url": "https://aao-eas.nuaa.edu.cn/eams/login.action",
+          "description": "南京航空航天大学旧树维教务适配。请在登录后直接点击导入。脚本通过 API 获取学期与课程，并按课表第一节课所在校区自动选择天目湖或明故宫/将军路作息。",
+          "maintainer": "kemi-20",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "USC",
+      "name": "南华大学",
+      "initial": "N",
+      "resource_folder": "USC",
+      "adapters": [
+        {
+          "adapter_id": "USC_01",
+          "adapter_name": "南华大学强智教务",
+          "category": 2,
+          "asset_js_path": "resources/USC/usc_01.js",
+          "import_url": "http://jwzx.usc.edu.cn:8924",
+          "description": "南华大学教务在线（湖南强智科技 jsxsd）适配，支持获取开学日期",
+          "maintainer": "UVhyx",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XMCU",
+      "name": "厦门城市职业学院",
+      "initial": "X",
+      "resource_folder": "XMCU",
+      "adapters": [
+        {
+          "adapter_id": "XMCU_01",
+          "adapter_name": "厦门城市职业学院青果教务",
+          "category": 2,
+          "asset_js_path": "resources/XMCU/xmcu_01.js",
+          "import_url": "https://eone-443.webvpn.xmcu.edu.cn/",
+          "description": "输入账号密码登录，进入融合信息门户，在应用中心找到教务系统并进入，在左侧找到教学安排，点击后即可看到学生个人课表。\n厦门城市职业学院适配教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XZIT",
+      "name": "徐州工程学院",
+      "initial": "X",
+      "resource_folder": "XZIT",
+      "adapters": [
+        {
+          "adapter_id": "XZIT_01",
+          "adapter_name": "徐州工程学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/XZIT/xzit_01.js",
+          "import_url": "http://jwglxt.xzit.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "徐州工程学院正方教务系统适配，登录选择个人课表页面导入即可。",
+          "maintainer": "盐泡",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HBLGXY",
+      "name": "淮北理工学院",
+      "initial": "H",
+      "resource_folder": "HBLGXY",
+      "adapters": [
+        {
+          "adapter_id": "HBLGXY_01",
+          "adapter_name": "淮北理工学院强智适配",
+          "category": 2,
+          "asset_js_path": "resources/HBLGXY/hblgxy_01.js",
+          "import_url": "https://a.hblgxy.edu.cn:5111/jsxsd/",
+          "description": "淮北理工学院强智适配，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XJIE",
+      "name": "新疆工程学院",
+      "initial": "X",
+      "resource_folder": "XJIE",
+      "adapters": [
+        {
+          "adapter_id": "XJIE_01",
+          "adapter_name": "新疆工程学院强智适配",
+          "category": 2,
+          "asset_js_path": "resources/XJIE/xjie_01.js",
+          "import_url": "https://authserver.xjie.edu.cn/authserver/login?service=https%3A%2F%2Fjwxt.xjie.edu.cn%2Fjsxsd%2F",
+          "description": "新疆工程学院强智适配，支持获取开学日期，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GDPU",
+      "name": "广东药科大学",
+      "initial": "G",
+      "resource_folder": "GDPU",
+      "adapters": [
+        {
+          "adapter_id": "GDPU_01",
+          "adapter_name": "广东药科大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/GDPU/gdpu_01.js",
+          "import_url": "https://webvpn.gdpu.edu.cn/https/77726476706e69737468656265737421f3f652d220347845300d8db9d6562d/lyuapServer/login?service=https%3A%2F%2Fjwsys.gdpu.edu.cn%2Fsso%2Flyiotlogin",
+          "description": "广东药科大学适配教务,支持多校区时间,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GDUT",
+      "name": "广东工业大学",
+      "initial": "G",
+      "resource_folder": "GDUT",
+      "adapters": [
+        {
+          "adapter_id": "GDUT_01",
+          "adapter_name": "广东工业大学教务",
+          "category": 2,
+          "asset_js_path": "resources/GDUT/gdut.js",
+          "import_url": "https://authserver.gdut.edu.cn/authserver/login?service=https%3A%2F%2Fjxfw.gdut.edu.cn%2Fnew%2FssoLogin",
+          "description": "广东工业大学教务系统课程导入适配。本校开发者适配，如有问题请提交issues。",
+          "maintainer": "forer4433",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HNUST",
+      "name": "湖南科技大学",
+      "initial": "H",
+      "resource_folder": "HNUST",
+      "adapters": [
+        {
+          "adapter_id": "HNUST_01",
+          "adapter_name": "湖南科技大学适配教务",
+          "category": 2,
+          "asset_js_path": "resources/HNUST/HNUST_01.js",
+          "import_url": "https://kdjw.hnust.edu.cn/",
+          "description": "湖南科技大学适配教务,请使用企业微信登录",
+          "maintainer": "dezige131",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HUSE",
+      "name": "湖南科技学院",
+      "initial": "H",
+      "resource_folder": "HUSE",
+      "adapters": [
+        {
+          "adapter_id": "HUSE",
+          "adapter_name": "湖南科技学院",
+          "category": 2,
+          "asset_js_path": "resources/HUSE/HUSE.js",
+          "import_url": "http://jw.huse.cn/jsxsd",
+          "description": "湖南科技学院适配教务,如有错误请联系作者QQ:2865467965",
+          "maintainer": "KevinZ",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HUST",
+      "name": "华中科技大学",
+      "initial": "H",
+      "resource_folder": "HUST",
+      "adapters": [
+        {
+          "adapter_id": "HUST_01",
+          "adapter_name": "华中科技大学 HUB 系统",
+          "category": 2,
+          "asset_js_path": "resources/HUST/hust.js",
+          "import_url": "http://mhub.hust.edu.cn",
+          "description": "登录华中科技大学 HUB 系统后执行导入，可在近 6 年的春季、秋季学期之间切换。课程导入后请根据学校校历设置准确的开学日期。",
+          "maintainer": "Lucas04-nhr",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JSNU",
+      "name": "江苏师范大学",
+      "initial": "J",
+      "resource_folder": "JSNU",
+      "adapters": [
+        {
+          "adapter_id": "JSNU_01",
+          "adapter_name": "江苏师范大学适配教务",
+          "category": 2,
+          "asset_js_path": "resources/JSNU/JSNU_01.js",
+          "import_url": "https://i.jsnu.edu.cn/home",
+          "description": "江苏师范大学适配教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "dezige131",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JXFU",
+      "name": "江西飞行学院",
+      "initial": "J",
+      "resource_folder": "JXFU",
+      "adapters": [
+        {
+          "adapter_id": "JXFU_01",
+          "adapter_name": "江西飞行学院适配教务",
+          "category": 2,
+          "asset_js_path": "resources/JXFU/JXFU_01.js",
+          "import_url": "https://jwxt.jxfu.edu.cn/",
+          "description": "江西飞行学院适配教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "dezige131",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NEAU",
+      "name": "东北农业大学",
+      "initial": "D",
+      "resource_folder": "NEAU",
+      "adapters": [
+        {
+          "adapter_id": "NEAU_01",
+          "adapter_name": "东北农业大学适配教务",
+          "category": 2,
+          "asset_js_path": "resources/NEAU/NEAU_01.js",
+          "import_url": "https://webvpn.neau.edu.cn/",
+          "description": "东北农业大学适配教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "dezige131",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SUDA",
+      "name": "苏州大学",
+      "initial": "S",
+      "resource_folder": "SUDA",
+      "adapters": [
+        {
+          "adapter_id": "SUDA_01",
+          "adapter_name": "苏州大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/SUDA/suda.js",
+          "import_url": "http://xk.suda.edu.cn/",
+          "description": "苏州大学教务系统适配，网页仅在校园网/连接校内VPN环境下可访问",
+          "maintainer": "BernardYan2357",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CQRK",
+      "name": "重庆人文科技学院",
+      "initial": "C",
+      "resource_folder": "CQRK",
+      "adapters": [
+        {
+          "adapter_id": "CQRK_01",
+          "adapter_name": "重庆人文科技学院强智适配",
+          "category": 2,
+          "asset_js_path": "resources/CQRK/cqrk_01.js",
+          "import_url": "https://https-auth-cqrk-edu-cn-443.webvpn.cqrk.edu.cn:8480/cas/login?service=http%3A%2F%2Fportal.cqrk.edu.cn&rewrite=1",
+          "description": "登录后需要点击进入教务系统才可以导入\n重庆人文科技学院强智适配，适配双季作息，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "WBU",
+      "name": "武汉商学院",
+      "initial": "W",
+      "resource_folder": "WBU",
+      "adapters": [
+        {
+          "adapter_id": "WBU_02",
+          "adapter_name": "武汉商学院-校园网访问",
+          "category": 2,
+          "asset_js_path": "resources/WBU/wbu_02.js",
+          "import_url": "https://jwxt.wbu.edu.cn/",
+          "description": "武汉商学院教务系统课表导入适配",
+          "maintainer": "HJWqa",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "WBU_03",
+          "adapter_name": "武汉商学院-WebVPN访问",
+          "category": 2,
+          "asset_js_path": "resources/WBU/wbu_02.js",
+          "import_url": "https://webvpn.wbu.edu.cn/",
+          "description": "武汉商学院教务系统课表导入适配",
+          "maintainer": "HJWqa",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NENU",
+      "name": "东北师范大学",
+      "initial": "D",
+      "resource_folder": "NENU",
+      "adapters": [
+        {
+          "adapter_id": "NENU_01",
+          "adapter_name": "东北师范大学适配教务",
+          "category": 2,
+          "asset_js_path": "resources/NENU/NENU_01.js",
+          "import_url": "https://bkjx.nenu.edu.cn/",
+          "description": "东北师范大学适配教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "dezige131",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HAUT",
+      "name": "河南工业大学",
+      "initial": "H",
+      "resource_folder": "HAUT",
+      "adapters": [
+        {
+          "adapter_id": "HAUT_01",
+          "adapter_name": "河南工业大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/HAUT/haut_01.js",
+          "import_url": "https://jwglxt.haut.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "河南工业大学适配教务，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "AHSZU",
+      "name": "宿州学院",
+      "initial": "S",
+      "resource_folder": "AHSZU",
+      "adapters": [
+        {
+          "adapter_id": "AHSZU_01",
+          "adapter_name": "宿州学院青果教务",
+          "category": 2,
+          "asset_js_path": "resources/AHSZU/ahszu_01.js",
+          "import_url": "http://211.86.128.194/suzxyjw/cas/login.action",
+          "description": "宿州学院青果教务适配,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XAUT",
+      "name": "西安理工大学",
+      "initial": "X",
+      "resource_folder": "XAUT",
+      "adapters": [
+        {
+          "adapter_id": "XAUT_01",
+          "adapter_name": "西安理工大学适配教务",
+          "category": 2,
+          "asset_js_path": "resources/XAUT/XAUT_01.js",
+          "import_url": "http://jwgl.xaut.edu.cn/",
+          "description": "西安理工大学适配教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "dezige131",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HUAT",
+      "name": "湖北汽车工业学院",
+      "initial": "H",
+      "resource_folder": "HUAT",
+      "adapters": [
+        {
+          "adapter_id": "HUAT",
+          "adapter_name": "湖北汽车工业学院",
+          "category": 2,
+          "asset_js_path": "resources/HUAT/HUAT.js",
+          "import_url": "https://cas.huat.edu.cn/authserver/login?service=http%3A%2F%2Fneweas.huat.edu.cn%2Flogin",
+          "description": "湖北汽车工业学院适配教务",
+          "maintainer": "老考滤一下",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CUP",
+      "name": "中国石油大学(北京)",
+      "initial": "Z",
+      "resource_folder": "CUP",
+      "adapters": [
+        {
+          "adapter_id": "CUP_01",
+          "adapter_name": "中国石油大学(北京)本科教务系统",
+          "category": 2,
+          "asset_js_path": "resources/CUP/cup_01.js",
+          "import_url": "https://bk.cup.edu.cn/student/",
+          "description": "点击统一身份认证登录",
+          "maintainer": "larryyan",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "CUP_02",
+          "adapter_name": "中国石油大学(北京)研究生教务系统",
+          "category": 3,
+          "asset_js_path": "resources/CUP/cup_02.js",
+          "import_url": "https://gmis.cup.edu.cn/gmis/student/default/index",
+          "description": "点击统一身份认证登录\n打开(培养管理=>学生课表查询)页面。\n包含克拉玛依校区",
+          "maintainer": "larryyan",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "ZHKU",
+      "name": "仲恺农业工程学院",
+      "initial": "Z",
+      "resource_folder": "ZHKU",
+      "adapters": [
+        {
+          "adapter_id": "ZHKU_00",
+          "adapter_name": "强智教务 - 学期理论课表",
+          "category": 2,
+          "asset_js_path": "resources/ZHKU/zhku_lc6464.js",
+          "import_url": "https://edu-admin.zhku.edu.cn/",
+          "description": "登录教务系统后在左侧找到“培养管理”->“我的课表”->“学期理论课表”，选择学期后点击右下角“执行导入”即可。\n学期理论课表默认为当前学期，若导入本学期课表则无需修改。\n目前仅支持导入“学期理论课表”内任意学期的课表，暂不支持导入其它类型的课表。",
+          "maintainer": "lc6464",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GXDLXY",
+      "name": "广西电力职业技术学院",
+      "initial": "G",
+      "resource_folder": "GXDLXY",
+      "adapters": [
+        {
+          "adapter_id": "GXDLXY_01",
+          "adapter_name": "广西电力职业技术学院强智教务",
+          "category": 2,
+          "asset_js_path": "resources/GXDLXY/gxdlxy_01.js",
+          "import_url": "https://jw.gxdlxy.com/jsxsd/framework/xsMain.jsp",
+          "description": "广西电力职业技术学院强智教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "YANGTZEU",
+      "name": "长江大学",
+      "initial": "C",
+      "resource_folder": "YANGTZEU",
+      "adapters": [
+        {
+          "adapter_id": "YU_01",
+          "adapter_name": "长江大学教务系统适配",
+          "category": 2,
+          "asset_js_path": "resources/YANGTZEU/yu.js",
+          "import_url": "https://cas-yangtzeu-edu-cn.atrust.yangtzeu.edu.cn/authserver/login?service=https%3A%2F%2Fatrust.yangtzeu.edu.cn%3A4443%2Fpassport%2Fv1%2Fauth%2Fcas%3FsfDomain%3DCAS",
+          "description": "适配长江大学教务系统（树维）导入，进入教务系统后页面空白只有⌈我的账户⌋⌈返回首页⌋⌈退出⌋字样，此时点击执行导入即可",
+          "maintainer": "Jursin",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CAPU",
+      "name": "成都航空职业技术大学",
+      "initial": "C",
+      "resource_folder": "CAPU",
+      "adapters": [
+        {
+          "adapter_id": "CAPU",
+          "adapter_name": "成都航空职业技术大学金智新教务",
+          "category": 2,
+          "asset_js_path": "resources/CAPU/capadap.js",
+          "import_url": "https://jwxt.cap.edu.cn/jwapp/sys/homeapp/home/index.html?av=&contextPath=/jwapp#/",
+          "description": "更新:您登录后直接点击导入即可食用,无需进入课表界面。有任何问题请通过GitHub/QQ联系开发者。",
+          "maintainer": "Xuan-Xuann",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GSMC",
+      "name": "甘肃医学院",
+      "initial": "G",
+      "resource_folder": "GSMC",
+      "adapters": [
+        {
+          "adapter_id": "GSMC_01",
+          "adapter_name": "甘肃医学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/GSMC/gsmc_01.js",
+          "import_url": "https://jw.gsmc.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "甘肃医学院适配教务，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "TCU",
+      "name": "天津城建大学",
+      "initial": "T",
+      "resource_folder": "TCU",
+      "adapters": [
+        {
+          "adapter_id": "TCU_01",
+          "adapter_name": "天津城建大学URP教务",
+          "category": 2,
+          "asset_js_path": "resources/TCU/tcu_01.js",
+          "import_url": "https://authserver.tcu.edu.cn/authserver/login?service=https%3A%2F%2Fjwxs.tcu.edu.cn%2Flogin",
+          "description": "天津城建大学URP教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "TUST",
+      "name": "天津科技大学",
+      "initial": "T",
+      "resource_folder": "TUST",
+      "adapters": [
+        {
+          "adapter_id": "TUST_01",
+          "adapter_name": "天津科技大学URP教务",
+          "category": 2,
+          "asset_js_path": "resources/TUST/tust_01.js",
+          "import_url": "https://id.tust.edu.cn/authserver/login?service=http://jwxtxs.tust.edu.cn:46110/j_spring_cas_security_check",
+          "description": "天津科技大学使用 URP 教务系统，该适配器对其进行适配",
+          "maintainer": "oneepointer",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SCUT",
+      "name": "华南理工大学",
+      "initial": "H",
+      "resource_folder": "SCUT",
+      "adapters": [
+        {
+          "adapter_id": "SCUT_01",
+          "adapter_name": "华南理工大学webvpn适配教务",
+          "category": 2,
+          "asset_js_path": "resources/SCUT/SCUT_01.js",
+          "import_url": "https://xsjw2018-jw.webvpn.scut.edu.cn/",
+          "description": "华南理工大学适配教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "dezige131",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "SCUT_02",
+          "adapter_name": "华南理工大学内网适配教务",
+          "category": 2,
+          "asset_js_path": "resources/SCUT/SCUT_01.js",
+          "import_url": "http://xsjw2018.jw.scut.edu.cn/",
+          "description": "华南理工大学适配教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "dezige131",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HYNU",
+      "name": "衡阳师范学院",
+      "initial": "H",
+      "resource_folder": "HYNU",
+      "adapters": [
+        {
+          "adapter_id": "HYNU_01",
+          "adapter_name": "衡阳师范学院强智适配",
+          "category": 2,
+          "asset_js_path": "resources/HYNU/hynu_01.js",
+          "import_url": "https://hysfjw.hynu.edu.cn/jsxsd/",
+          "description": "衡阳师范学院强智适配,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JNU",
+      "name": "暨南大学",
+      "initial": "J",
+      "resource_folder": "JNU",
+      "adapters": [
+        {
+          "adapter_id": "JNU_01",
+          "adapter_name": "暨南大学金智教务系统",
+          "category": 2,
+          "asset_js_path": "resources/JNU/jnu_01.js",
+          "import_url": "https://jw.jnu.edu.cn",
+          "description": "登录教务系统后进入我的课表界面。自动导入上课时间段仅适用于珠海校区，其它校区可自行配置",
+          "maintainer": "White-Dew-Boy",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HQU",
+      "name": "华侨大学",
+      "initial": "H",
+      "resource_folder": "HQU",
+      "adapters": [
+        {
+          "adapter_id": "HQU",
+          "adapter_name": "华侨大学教务",
+          "category": 2,
+          "asset_js_path": "resources/HQU/hquadap.js",
+          "import_url": "https://atrust.hqu.edu.cn/portal/?redirectid=0.6668972084789097#/login",
+          "description": "适配华侨大学。登录成功后选择个人课表查询，进入后等待加载完毕即可导入。",
+          "maintainer": "Xuan-Xuann",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "UJN",
+      "name": "济南大学",
+      "initial": "J",
+      "resource_folder": "UJN",
+      "adapters": [
+        {
+          "adapter_id": "UJN_01",
+          "adapter_name": "济南大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/UJN/school.js",
+          "import_url": "https://sso.ujn.edu.cn/tpass/login?service=http%3A%2F%2Fjwgl.ujn.edu.cn%2Fsso%2Fdriotlogin",
+          "description": "济南大学教务系统适配，支持班级课表和个人课表的导入，通过统一认证登录",
+          "maintainer": "Moyu",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JNMC",
+      "name": "济宁医学院",
+      "initial": "J",
+      "resource_folder": "JNMC",
+      "adapters": [
+        {
+          "adapter_id": "JNMC_01",
+          "adapter_name": "济宁医学院教务",
+          "category": 2,
+          "asset_js_path": "resources/JNMC/jnmc.js",
+          "import_url": "http://210.44.16.13/",
+          "description": "济宁医学院乘方教务适配，请先登录教务系统后再执行导入",
+          "maintainer": "yukoimi",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HBGUHX",
+      "name": "河北地质大学华信学院",
+      "initial": "H",
+      "resource_folder": "HBGUHX",
+      "adapters": [
+        {
+          "adapter_id": "HBGUHX",
+          "adapter_name": "河北地质大学华信学院强智教务",
+          "category": 2,
+          "asset_js_path": "resources/HBGUHX/hbguhx_01.js",
+          "import_url": "http://61.182.88.214:8090",
+          "description": "河北地质大学华信学院强智教务,本校25届开发者适配如果有误请联系4831884790@qq.com",
+          "maintainer": "未来之乡",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "YXHMC",
+      "name": "成都银杏酒店管理学院",
+      "initial": "C",
+      "resource_folder": "YXHMC",
+      "adapters": [
+        {
+          "adapter_id": "YXHMC",
+          "adapter_name": "成都银杏酒店管理学院教务",
+          "category": 2,
+          "asset_js_path": "resources/YXHMC/yxhmc.js",
+          "import_url": "http://zfjw.gingkoc.edu.cn/xtgl/login_slogin.html",
+          "description": "适配成都银杏酒店管理学院智慧教务系统。使用须知：请先登录再进入个人课表查询界面，然后按照流程即可导入当前课表。请注意！暂不适配调课补课，请及时关注教务系统按时修改",
+          "maintainer": "Xuan-Xuann",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HNIU",
+      "name": "湖南信息职业技术学院",
+      "initial": "H",
+      "resource_folder": "HNIU",
+      "adapters": [
+        {
+          "adapter_id": "HNIU_01",
+          "adapter_name": "湖南信息职业技术学院强智适配",
+          "category": 2,
+          "asset_js_path": "resources/HNIU/hniu_01.js",
+          "import_url": "https://authserver.hniu.cn/authserver/login?service=https%3A%2F%2Fehall.hniu.cn%3A443%2Flogin%3Fservice%3Dhttps%3A%2F%2Fehall.hniu.cn%2Fnew%2Findex.html%3Fbrowser%3Dno%25EF%25BC%2589#StudentAffairsA",
+          "description": "湖南信息职业技术学院强智适配，登录后需要点击进入教务系统才可以点开始导入，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HUEL",
+      "name": "河南财经政法大学",
+      "initial": "H",
+      "resource_folder": "HUEL",
+      "adapters": [
+        {
+          "adapter_id": "HUEL_01",
+          "adapter_name": "河南财经政法大学",
+          "category": 2,
+          "asset_js_path": "resources/HUEL/huel_01.js",
+          "import_url": "https://xk.huel.edu.cn",
+          "description": "河南财经政法大学适配教务",
+          "maintainer": "Mercury",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GLMU",
+      "name": "桂林医科大学",
+      "initial": "G",
+      "resource_folder": "GLMU",
+      "adapters": [
+        {
+          "adapter_id": "GLMU_01",
+          "adapter_name": "桂林医科大学教务",
+          "category": 2,
+          "asset_js_path": "resources/GLMU/glmu.js",
+          "import_url": "https://ejwc.glmc.edu.cn/",
+          "description": "桂林医科大学教务,本校开发者适配，如果有误请加入QQ频道：pd12631377",
+          "maintainer": "xhh李",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GXMU",
+      "name": "广西医科大学",
+      "initial": "G",
+      "resource_folder": "GXMU",
+      "adapters": [
+        {
+          "adapter_id": "GXMU_01",
+          "adapter_name": "广西医科大学智慧教务系统",
+          "category": 2,
+          "asset_js_path": "resources/GXMU/gxmu.js",
+          "import_url": "https://cas.gxmu.edu.cn/lyuapServer/login",
+          "description": "广西医科大学智慧教务系统课表导入，登录门户站点以后，进入教务系统，直接点击导入即可",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NJFU",
+      "name": "南京林业大学",
+      "initial": "N",
+      "resource_folder": "NJFU",
+      "adapters": [
+        {
+          "adapter_id": "NJFU_01",
+          "adapter_name": "南京林业大学",
+          "category": 2,
+          "asset_js_path": "resources/NJFU/njfu_01.js",
+          "import_url": "https://jwxt.njfu.edu.cn/sso.jsp",
+          "description": "南京林业大学适配教务",
+          "maintainer": "Mercury",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GUIT",
+      "name": "桂林信息科技学院",
+      "initial": "G",
+      "resource_folder": "GUIT",
+      "adapters": [
+        {
+          "adapter_id": "GUIT_01",
+          "adapter_name": "桂林信息科技学院",
+          "category": 2,
+          "asset_js_path": "resources/GUIT/guit_01.js",
+          "import_url": "https://172-16-18-132.webvpn.guit.edu.cn",
+          "description": "桂林信息科技学院适配教务",
+          "maintainer": "Mercury",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "DLMU",
+      "name": "大连海事大学",
+      "initial": "D",
+      "resource_folder": "DLMU",
+      "adapters": [
+        {
+          "adapter_id": "DLMU_01",
+          "adapter_name": "大连海事大学教务",
+          "category": 2,
+          "asset_js_path": "resources/DLMU/dlmu_01.js",
+          "import_url": "http://jw.xpaas.dlmu.edu.cn/eams",
+          "description": "大连海事大学适配教务，可能与`海大在线`中课程不一致",
+          "maintainer": "whynusn",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HIIT",
+      "name": "河南信息科技学院",
+      "initial": "H",
+      "resource_folder": "HIIT",
+      "adapters": [
+        {
+          "adapter_id": "HIIT_01",
+          "adapter_name": "河南信息科技学院",
+          "category": 2,
+          "asset_js_path": "resources/HIIT/hiit_01.js",
+          "import_url": "http://39.164.230.243:9527/#/authserver/login?redirect_uri=aHR0cDovLzM5LjE2NC4yMzAuMjQzOjkxL2VhbXMvbG9naW4uYWN0aW9u",
+          "description": "河南信息科技学院适配教务。登陆后点击导入即可，无视界面异常显示问题。",
+          "maintainer": "Mercury",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NEUQ",
+      "name": "东北大学秦皇岛分校",
+      "initial": "D",
+      "resource_folder": "NEUQ",
+      "adapters": [
+        {
+          "adapter_id": "NEUQ",
+          "adapter_name": "东北大学秦皇岛分校树维教务",
+          "category": 2,
+          "asset_js_path": "resources/NEUQ/neuq.js",
+          "import_url": "https://jwxt.neuq.edu.cn",
+          "description": "适用于东北大学秦皇岛分校教务系统的适配器，由非本校开发者开发，如有问题请提交issue。",
+          "maintainer": "aryunm",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "UJS",
+      "name": "江苏大学",
+      "initial": "J",
+      "resource_folder": "UJS",
+      "adapters": [
+        {
+          "adapter_id": "UJS_01",
+          "adapter_name": "江苏大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/UJS/ujs_zhengfang_v9.0.js",
+          "import_url": "https://jwxt.ujs.edu.cn/sso/jziotlogin",
+          "description": "江苏大学教务系统适配，仅支持个人课表的导入，通过统一身份认证登录  ver.3",
+          "maintainer": "洛初 Github@gongfuture",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "UJS_02",
+          "adapter_name": "江苏大学研究生管理系统",
+          "category": 3,
+          "asset_js_path": "resources/UJS/ujs_yjs_v1.0.js",
+          "import_url": "http://yjsgll.ujs.edu.cn/pyxx/",
+          "description": "江苏大学研究生管理系统适配，仅支持个人课表的导入，通过统一身份认证登录  ver.2",
+          "maintainer": "洛初 Github@gongfuture",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CQUET",
+      "name": "重庆电子科技职业大学",
+      "initial": "C",
+      "resource_folder": "CQUET",
+      "adapters": [
+        {
+          "adapter_id": "CQUET_01",
+          "adapter_name": "强智",
+          "category": 2,
+          "asset_js_path": "resources/CQUET/cquet_01.js",
+          "import_url": "https://cquet.edu.cn/",
+          "description": "",
+          "maintainer": "Mutx666",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "YIBINU",
+      "name": "宜宾学院",
+      "initial": "Y",
+      "resource_folder": "YIBINU",
+      "adapters": [
+        {
+          "adapter_id": "YIBINU_01",
+          "adapter_name": "宜宾学院教务系统适配",
+          "category": 2,
+          "asset_js_path": "resources/YIBINU/yibinu_01.js",
+          "import_url": "https://authserver.yibinu.edu.cn/authserver/login?service=https://ehall.yibinu.edu.cn:443/login?service=https://ehall.yibinu.edu.cn/new/index.html",
+          "description": "适配宜宾学院教务，登录智慧校园后就可以执行导入，由于网站限制，需要执行2次导入才能导入包含理论和实验的完整课表，所以请仔细阅读操作提醒！！",
+          "maintainer": "空灵",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "DLU",
+      "name": "大连大学",
+      "initial": "D",
+      "resource_folder": "DLU",
+      "adapters": [
+        {
+          "adapter_id": "DLU_01",
+          "adapter_name": "大连大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/DLU/dlu.js",
+          "import_url": "https://webvpn.dlu.edu.cn/login",
+          "description": "大连大学正方教务系统课表导入",
+          "maintainer": "platinumyrh",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HBMU",
+      "name": "湖北医药学院",
+      "initial": "H",
+      "resource_folder": "HBMU",
+      "adapters": [
+        {
+          "adapter_id": "HBMU_01",
+          "adapter_name": "湖北医药学院教务",
+          "category": 2,
+          "asset_js_path": "resources/HBMU/hbmu.js",
+          "import_url": "https://jw.hbmu.edu.cn/",
+          "description": "湖北医药学院教务,由桂医开发者适配，如果有误请加入QQ频道：pd12631377",
+          "maintainer": "xhh李",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HBMZU",
+      "name": "湖北民族大学",
+      "initial": "H",
+      "resource_folder": "HBMZU",
+      "adapters": [
+        {
+          "adapter_id": "HBMZU",
+          "adapter_name": "湖北民族大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/HBMZU/hbmzu.js",
+          "import_url": "https://jwgl.hbmzu.edu.cn/edu/",
+          "description": "湖北民族大学教务系统课表导入，请先登录并打开课表查询页面，再点击导入！",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HBUAS",
+      "name": "湖北文理学院",
+      "initial": "H",
+      "resource_folder": "HBUAS",
+      "adapters": [
+        {
+          "adapter_id": "HBUAS_01",
+          "adapter_name": "湖北文理学院超星教务适配",
+          "category": 2,
+          "asset_js_path": "resources/HBUAS/hbuas_01.js",
+          "import_url": "https://hbuas.jw.chaoxing.com/admin/login",
+          "description": "湖北文理学院超星教务适配，自动识别当前学期与校区，自动导入课程、作息时间与开学日期，支持账密登录与学习通扫码登录",
+          "maintainer": "salt-fishes",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "TONGJI",
+      "name": "同济大学",
+      "initial": "T",
+      "resource_folder": "TONGJI",
+      "adapters": [
+        {
+          "adapter_id": "TONGJI_01",
+          "adapter_name": "同济大学 1 系统",
+          "category": 2,
+          "asset_js_path": "resources/TONGJI/tongji_01.js",
+          "import_url": "https://1.tongji.edu.cn/",
+          "description": "同济大学教学信息管理一体化系统（1 系统）适配。无需进入课表页面，统一认证登录完成进入 1 系统后即可提取",
+          "maintainer": "Linho1219",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SDNU",
+      "name": "山东师范大学",
+      "initial": "S",
+      "resource_folder": "SDNU",
+      "adapters": [
+        {
+          "adapter_id": "SDNU",
+          "adapter_name": "山东师范大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/SDNU/sdnu.js",
+          "import_url": "http://jwxt.sdnu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "山东师范大学教务系统适配",
+          "maintainer": "LiquoriceHy",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CUPK",
+      "name": "中国石油大学（北京）克拉玛依校区",
+      "initial": "Z",
+      "resource_folder": "CUPK",
+      "adapters": [
+        {
+          "adapter_id": "CUPK_01",
+          "adapter_name": "中国石油大学(北京)克拉玛依校区本科教务系统",
+          "category": 2,
+          "asset_js_path": "resources/CUPK/cupk_01.js",
+          "import_url": "https://eams.cupk.edu.cn/student/",
+          "description": "登录后直接导入既可，无需进入课表页面，注意登录密码不是融合门户密码，初始密码为个人完整身份证号",
+          "maintainer": "ARK-VALLEY",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NBUT",
+      "name": "宁波工程学院",
+      "initial": "N",
+      "resource_folder": "NBUT",
+      "adapters": [
+        {
+          "adapter_id": "NBUT_01",
+          "adapter_name": "宁波工程学院教务系统适配",
+          "category": 2,
+          "asset_js_path": "resources/NBUT/nbut.js",
+          "import_url": "http://jwxt.nbut.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "先登录到教务网站，登录成功后执行导入操作",
+          "maintainer": "xiekeqing",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HUAYU",
+      "name": "山东华宇工学院",
+      "initial": "S",
+      "resource_folder": "HUAYU",
+      "adapters": [
+        {
+          "adapter_id": "HUAYU_01",
+          "adapter_name": "山东华宇工学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/HUAYU/huayu.js",
+          "import_url": "http://jwgl.huayu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "适配山东华宇工学院正方教务系统",
+          "maintainer": "Noxiouskoala1",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "TSU",
+      "name": "泰山学院",
+      "initial": "T",
+      "resource_folder": "TSU",
+      "adapters": [
+        {
+          "adapter_id": "TSU_01",
+          "adapter_name": "泰山学院青果教务",
+          "category": 2,
+          "asset_js_path": "resources/TSU/tsu_01.js",
+          "import_url": "http://jwxt.tsu.edu.cn",
+          "description": "泰山学院青果教务系统课表适配，登陆教务系统后在任意页面点击【执行导入】即可（课表数据经接口获取，不依赖当前页面）。导入时可选择学期，开学日期自动获取；脚本会自动提交夏/冬令时组合作息（夏令时5月1日–10月7日，冬令时10月8日–次年4月30日）",
+          "maintainer": "素绫理",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GDIPU",
+      "name": "广东轻工职业技术大学",
+      "initial": "G",
+      "resource_folder": "GDIPU",
+      "adapters": [
+        {
+          "adapter_id": "GDIPU_01",
+          "adapter_name": "广东轻工职业技术大学教务",
+          "category": 2,
+          "asset_js_path": "resources/GDIPU/gdipu.js",
+          "import_url": "https://jw.gdipu.edu.cn",
+          "description": "广东轻工职业技术大学（南海北区）适配教务,适配如果有误建议提交issues",
+          "maintainer": "LittleArray",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SCUEC",
+      "name": "中南民族大学",
+      "initial": "Z",
+      "resource_folder": "SCUEC",
+      "adapters": [
+        {
+          "adapter_id": "SCUEC",
+          "adapter_name": "中南民族大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/SCUEC/scuec.js",
+          "import_url": "https://webvpn.scuec.edu.cn/",
+          "description": "中南民族大学课程表导入适配 \n\n如果有适配问题请提issue",
+          "maintainer": "Zellon0w0",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "UZZ",
+      "name": "枣庄学院",
+      "initial": "Z",
+      "resource_folder": "UZZ",
+      "adapters": [
+        {
+          "adapter_id": "UZZ_01",
+          "adapter_name": "枣庄学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/UZZ/uzz_01.js",
+          "import_url": "https://iam.uzz.edu.cn/esc-sso/login/page",
+          "description": "枣庄学院方正教务系统课表适配，登陆后点击【正方教务管理系统】，再点击【个人课表查询】，最后点击【执行导入】即可，导入后不要忘记设置本学期的开学日期",
+          "maintainer": "素绫理",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CMC",
+      "name": "成都医学院",
+      "initial": "C",
+      "resource_folder": "CMC",
+      "adapters": [
+        {
+          "adapter_id": "CMC_01",
+          "adapter_name": "成都医学院教务",
+          "category": 2,
+          "asset_js_path": "resources/CMC/cmc_01.js",
+          "import_url": "https://jwweb.cmc.edu.cn/",
+          "description": "成都医学院乘方教务适配，请先登录教务系统后再执行导入",
+          "maintainer": "linlinli000",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SDIPCT",
+      "name": "山东石油化工学院",
+      "initial": "S",
+      "resource_folder": "SDIPCT",
+      "adapters": [
+        {
+          "adapter_id": "SDIPCT",
+          "adapter_name": "山东石油化工学院教务",
+          "category": 2,
+          "asset_js_path": "resources/SDIPCT/sdipct.js",
+          "import_url": "https://webvpn.sdipct.edu.cn/https/77726476706e69737468656265737421fae0598869236c596e0b9de29d51367bd943/",
+          "description": "山东石油化工学院教务适配,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GDUST",
+      "name": "广东科技学院",
+      "initial": "G",
+      "resource_folder": "GDUST",
+      "adapters": [
+        {
+          "adapter_id": "GDUST",
+          "adapter_name": "广东科技学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/GDUST/gdust.js",
+          "import_url": "https://webvpn.gdust.edu.cn/https/77726476706e69737468656265737421f3f652d220347d436a468ca88d1b203b/cas/?service=https%3A%2F%2Fwebvpn.gdust.edu.cn%2Flogin%3Fcas_login%3Dtrue",
+          "description": "广东科技学院适配教务,登录后需要进入教务系统才可以点击导入,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "UPC",
+      "name": "中国石油大学(华东)",
+      "initial": "Z",
+      "resource_folder": "UPC",
+      "adapters": [
+        {
+          "adapter_id": "UPC",
+          "adapter_name": "中国石油大学(华东)教务适配",
+          "category": 2,
+          "asset_js_path": "resources/UPC/upc.js",
+          "import_url": "https://webvpn.upc.edu.cn/users/sign_in",
+          "description": "中国石油大学(华东)强智教务适配,webvpn入口,登录后需要进入教务系统页面才可以点击导入,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "UPC_GRAD",
+          "adapter_name": "中国石油大学(华东)研究生综合管理系统",
+          "category": 3,
+          "asset_js_path": "resources/UPC/upc_graduate.js",
+          "import_url": "https://degrees.upc.edu.cn/",
+          "description": "中国石油大学(华东)研究生综合管理系统课表导入，登录打开学期课表查询页面，再点击导入！",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "TJAU",
+      "name": "天津农学院",
+      "initial": "T",
+      "resource_folder": "TJAU",
+      "adapters": [
+        {
+          "adapter_id": "TJAU",
+          "adapter_name": "天津农学院树维教务",
+          "category": 2,
+          "asset_js_path": "resources/TJAU/tjau.js",
+          "import_url": "http://jwxt.tjau.edu.cn/eams/homeExt.action",
+          "description": "天津农学院树维教务适配，登录后直接点击导入,无视可能出现的显示异常,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CCIT",
+      "name": "长春工程学院",
+      "initial": "C",
+      "resource_folder": "CCIT",
+      "adapters": [
+        {
+          "adapter_id": "CCIT",
+          "adapter_name": "长春工程学院强智教务",
+          "category": 2,
+          "asset_js_path": "resources/CCIT/ccit.js",
+          "import_url": "https://webvpn.ccit.edu.cn/auth/login",
+          "description": "长春工程学院强智教务适配，webvpn入口，请进入教务系统页面再点击导入，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "IMNC",
+      "name": "呼和浩特民族学院",
+      "initial": "H",
+      "resource_folder": "IMNC",
+      "adapters": [
+        {
+          "adapter_id": "IMNC_01",
+          "adapter_name": "通过 WebVPN 登录",
+          "category": 2,
+          "asset_js_path": "resources/IMNC/imnc_01.js",
+          "import_url": "https://webvpn.imnc.edu.cn",
+          "description": "无需校园网，使用 WebVPN 登录，登录后依次点击【教务管理系统】-【本学期课表】，在“本学期课程安排”页面点击【执行导入】。",
+          "maintainer": "浮笙-WindDrift",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "IMNC_02",
+          "adapter_name": "已连接校园网？",
+          "category": 2,
+          "asset_js_path": "resources/IMNC/imnc_01.js",
+          "import_url": "http://211.82.176.48/academic/login/imnc/loginIds6.jsp",
+          "description": "需要校园网，适用于上方无法登录的情况，登录后依次点击【教务管理系统】-【本学期课表】，在“本学期课程安排”页面点击【执行导入】。",
+          "maintainer": "浮笙-WindDrift",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NCUT",
+      "name": "北方工业大学",
+      "initial": "B",
+      "resource_folder": "NCUT",
+      "adapters": [
+        {
+          "adapter_id": "NCUT_01",
+          "adapter_name": "北方工业大学-教务系统",
+          "category": 2,
+          "asset_js_path": "resources/NCUT/ncut_01.js",
+          "import_url": "https://jwxtbk.ncut.edu.cn/jsxsd/",
+          "description": "适配北方工业大学本科教务管理系统课表导入 请在导入时将'我的课表'后的'第x周'改为全部周次",
+          "maintainer": "EnderHCO3",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JXNU",
+      "name": "江西师范大学",
+      "initial": "J",
+      "resource_folder": "JXNU",
+      "adapters": [
+        {
+          "adapter_id": "JXNU",
+          "adapter_name": "江西师大教务系统",
+          "category": 2,
+          "asset_js_path": "resources/JXNU/JXNU.js",
+          "import_url": "https://jwc.jxnu.edu.cn/",
+          "description": "本校学生适配，登录教务在线后，点击导入",
+          "maintainer": "glxgo",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "STCNCHU",
+      "name": "南昌航空大学科技学院",
+      "initial": "N",
+      "resource_folder": "STCNCHU",
+      "adapters": [
+        {
+          "adapter_id": "STCNCHU",
+          "adapter_name": "南昌航空大学科技学院强智教务",
+          "category": 2,
+          "asset_js_path": "resources/STCNCHU/stcnchu.js",
+          "import_url": "http://qzjwxt.stcnchu.edu.cn:800/jsxsd/",
+          "description": "南昌航空大学科技学院强智教务，需要内网或者vpn，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CFEC",
+      "name": "重庆财经学院",
+      "initial": "C",
+      "resource_folder": "CFEC",
+      "adapters": [
+        {
+          "adapter_id": "CFEC_01",
+          "adapter_name": "重庆财经学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/CFEC/CFEC.js",
+          "import_url": "http://jwmis.cfec.edu.cn/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151&layout=default",
+          "description": "重庆财经学院正方教务适配器，非本校开发者适配，如果有误建议提交issues",
+          "maintainer": "glxgo",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "AHZYYGZ",
+      "name": "安徽中医药高等专科学校",
+      "initial": "A",
+      "resource_folder": "AHZYYGZ",
+      "adapters": [
+        {
+          "adapter_id": "AHZYYGZ_01",
+          "adapter_name": "安徽中医药高等专科学校",
+          "category": 2,
+          "asset_js_path": "resources/AHZYYGZ/AHZYYGZ.js",
+          "import_url": "https://authserver.ahzyygz.edu.cn/authserver/login?service=http://jwxt.ahzyygz.edu.cn/ahzyygzjw/caslogin",
+          "description": "安徽中医药高等专科学校青果教务适配器，非本校开发者适配，如果有误建议提交issues",
+          "maintainer": "glxgo",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XATU",
+      "name": "西安工业大学",
+      "initial": "X",
+      "resource_folder": "XATU",
+      "adapters": [
+        {
+          "adapter_id": "XATU_01",
+          "adapter_name": "西安工业大学",
+          "category": 2,
+          "asset_js_path": "resources/XATU/myschool.js",
+          "import_url": "http://jwgl2018.xatu.edu.cn",
+          "description": "树维教务系统适配",
+          "maintainer": "晨熯",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NWPU",
+      "name": "西北工业大学",
+      "initial": "X",
+      "resource_folder": "NWPU",
+      "adapters": [
+        {
+          "adapter_id": "NWPU_01",
+          "adapter_name": "西北工业大学",
+          "category": 2,
+          "asset_js_path": "resources/NWPU/nwpu_01.js",
+          "import_url": "https://ecampus.nwpu.edu.cn/",
+          "description": "西北工业大学本科教务系统适配，请先登录翱翔门户，手动点击进入翱翔教务后执行脚本自动获取课程信息",
+          "maintainer": "zengzoxiong",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NJTECH",
+      "name": "南京工业大学",
+      "initial": "N",
+      "resource_folder": "NJTECH",
+      "adapters": [
+        {
+          "adapter_id": "NJTECH",
+          "adapter_name": "南京工业大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/NJTECH/njtech.js",
+          "import_url": "https://jwgl.njtech.edu.cn/xtgl/login_slogin.html",
+          "description": "南京工业大学正方教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NUIST",
+      "name": "南京信息工程大学",
+      "initial": "N",
+      "resource_folder": "NUIST",
+      "adapters": [
+        {
+          "adapter_id": "NUIST_01",
+          "adapter_name": "南京信息工程大学教务课表",
+          "category": 2,
+          "asset_js_path": "resources/NUIST/nuist.js",
+          "import_url": "https://jwxt.nuist.edu.cn/",
+          "description": "南京信息工程大学金智教务系统课表适配",
+          "maintainer": "wild0408",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CAUC",
+      "name": "中国民航大学",
+      "initial": "Z",
+      "resource_folder": "CAUC",
+      "adapters": [
+        {
+          "adapter_id": "CAUC",
+          "adapter_name": "中国民航大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/CAUC/cauc.js",
+          "import_url": "https://http-jwgl-cauc-edu-cn-80.webvpn.cauc.edu.cn/xtgl/login_slogin.html",
+          "description": "中国民航大学正方教务，webvpn入口，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "DLUTCI",
+      "name": "大连工程学院",
+      "initial": "D",
+      "resource_folder": "DLUTCI",
+      "adapters": [
+        {
+          "adapter_id": "DLUTCI_01",
+          "adapter_name": "大连工程学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/DLUTCI/dlutci.js",
+          "import_url": "https://jw.dlutci.edu.cn",
+          "description": "大连工程学院教务系统课表导入，登录到应用管理平台后直接点击导入即可",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "DZU",
+      "name": "德州学院",
+      "initial": "D",
+      "resource_folder": "DZU",
+      "adapters": [
+        {
+          "adapter_id": "DZU_01",
+          "adapter_name": "德州学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/DZU/dzu_deep.js",
+          "import_url": "http://211.64.47.165/jwglxt/xtgl/login_slogin.html",
+          "description": "登录后在任意页面点击执行导入，自动读取学年学期与开学日期，并写入德州学院作息时间",
+          "maintainer": "yvmu",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "ECJTU",
+      "name": "华东交通大学",
+      "initial": "H",
+      "resource_folder": "ECJTU",
+      "adapters": [
+        {
+          "adapter_id": "ECJTU_01",
+          "adapter_name": "华东交通大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/ECJTU/ecjtu_01.js",
+          "import_url": "https://jwxt.ecjtu.edu.cn/index.action",
+          "description": "华东交通大学教务,登录后需要进入教务系统才可以点击导入,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "glxgo",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "WENHUA",
+      "name": "文华学院",
+      "initial": "W",
+      "resource_folder": "WENHUA",
+      "adapters": [
+        {
+          "adapter_id": "WENHUA_01",
+          "adapter_name": "文华学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/WENHUA/wenhua_01.js",
+          "import_url": "https://jw1.hustwenhua.net/jwglxt/xtgl/login_slogin.html",
+          "description": "文华学院教务,登录后需要进入教务系统才可以点击导入,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "glxgo",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XYAFU",
+      "name": "信阳农林学院",
+      "initial": "X",
+      "resource_folder": "XYAFU",
+      "adapters": [
+        {
+          "adapter_id": "XYAFU_01",
+          "adapter_name": "信阳农林学院青果教务",
+          "category": 2,
+          "asset_js_path": "resources/XYAFU/xyafu_01.js",
+          "import_url": "https://sso.xyafu.edu.cn/sso/login?service=https%3A%2F%2Fjwgl.xyafu.edu.cn%2Fcaslogin",
+          "description": "信阳农林学院教务,登录后需要进入教务系统才可以点击导入,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "glxgo",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XJZFU",
+      "name": "新疆政法学院",
+      "initial": "X",
+      "resource_folder": "XJZFU",
+      "adapters": [
+        {
+          "adapter_id": "XJZFU_01",
+          "adapter_name": "新疆政法学院新教务系统",
+          "category": 2,
+          "asset_js_path": "resources/XJZFU/xjzfu.js",
+          "import_url": "https://jwxt.xjzfu.edu.cn/jwapp/sys/homeapp/home/index.html",
+          "description": "适配新疆政法学院金智教务系统 2026.07.20",
+          "maintainer": "jesse-s4",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "ZJUT",
+      "name": "浙江工业大学",
+      "initial": "Z",
+      "resource_folder": "ZJUT",
+      "adapters": [
+        {
+          "adapter_id": "ZJUT_01",
+          "adapter_name": "浙江工业大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/ZJUT/zjut_01.js",
+          "import_url": "http://www.gdjw.zjut.edu.cn/jwglxt/xtgl/login_slogin.html?kickout=1",
+          "description": "浙江工业大学教务,登录后需要进入教务系统才可以点击导入,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "glxgo",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HFNU",
+      "name": "合肥师范学院",
+      "initial": "H",
+      "resource_folder": "HFNU",
+      "adapters": [
+        {
+          "adapter_id": "HFNU_01",
+          "adapter_name": "合肥师范学院树维教务",
+          "category": 2,
+          "asset_js_path": "resources/HFNU/hfnu.js",
+          "import_url": "https://jw.hfnu.edu.cn/eams/loginExt.action",
+          "description": "合肥师范学院树维教务，支持双校区作息，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "ZUA",
+      "name": "郑州航空工业管理学院",
+      "initial": "Z",
+      "resource_folder": "ZUA",
+      "adapters": [
+        {
+          "adapter_id": "ZUA_01",
+          "adapter_name": "郑州航空工业管理学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/ZUA/zua.js",
+          "import_url": "http://jwglxt.zua.edu.cn/eams/loginExt.action",
+          "description": "郑州航空工业管理学院树维 EAMS 教务课表导入。请在右上角切换为电脑版后登录教务；若页面显示异常，请手动刷新。登录成功后即可执行导入，无需进入“我的课表”等具体课程页面。支持自动同步学期日期与学校标准作息。",
+          "maintainer": "xBefore",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JHZYEDU",
+      "name": "江西航空职业技术学院",
+      "initial": "J",
+      "resource_folder": "JHZYEDU",
+      "adapters": [
+        {
+          "adapter_id": "JHZYEDU_01",
+          "adapter_name": "正方教务-江西航空职业技术学院",
+          "category": 2,
+          "asset_js_path": "resources/JHZYEDU/zhengfang.js",
+          "import_url": "https://jw.jhzyedu.cn/xtgl/login_slogin.html?ydType=0",
+          "description": "江西航空职业技术学院正方教务V9.0 API导入。登录教务系统后即可一键导入，自动获取课表及作息时间。",
+          "maintainer": "JN",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "QQHRIT",
+      "name": "齐齐哈尔工程学院",
+      "initial": "Q",
+      "resource_folder": "QQHRIT",
+      "adapters": [
+        {
+          "adapter_id": "QQHRIT",
+          "adapter_name": "齐齐哈尔工程学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/QQHRIT/qqhrit.js",
+          "import_url": "http://tysf.qqhrit.com:20261/cas/login",
+          "description": "齐齐哈尔工程学院正方教务，进入教务系统再点击导入，已添加特殊时间方案，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "IMU",
+      "name": "内蒙古大学",
+      "initial": "N",
+      "resource_folder": "IMU",
+      "adapters": [
+        {
+          "adapter_id": "IMU_01",
+          "adapter_name": "内蒙古大学URP教务",
+          "category": 2,
+          "asset_js_path": "resources/IMU/imu_01.js",
+          "import_url": "https://jwxt.imu.edu.cn/login",
+          "description": "内蒙古大学URP教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "QQHRU",
+      "name": "齐齐哈尔大学",
+      "initial": "Q",
+      "resource_folder": "QQHRU",
+      "adapters": [
+        {
+          "adapter_id": "QQHRU",
+          "adapter_name": "齐齐哈尔大学URP教务",
+          "category": 2,
+          "asset_js_path": "resources/QQHRU/qqhru.js",
+          "import_url": "https://webvpn.qqhru.edu.cn/users/sign_in",
+          "description": "齐齐哈尔大学URP教务，登录后只需要进入教务系统就可以点击导入了，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SICNU",
+      "name": "四川师范大学",
+      "initial": "S",
+      "resource_folder": "SICNU",
+      "adapters": [
+        {
+          "adapter_id": "SICNU_01",
+          "adapter_name": "四川师范大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/SICNU/school.js",
+          "import_url": "http://202.115.194.60/",
+          "description": "支持狮子山校区和成龙校区，自动识别学期和课程时间，另可从大学生通进入教务系统(https://zhxg.sicnu.edu.cn/edu/admin/)",
+          "maintainer": "llingqing",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GZTRC",
+      "name": "铜仁学院",
+      "initial": "T",
+      "resource_folder": "GZTRC",
+      "adapters": [
+        {
+          "adapter_id": "GZTRC",
+          "adapter_name": "铜仁学院联奕教务（新版教务）",
+          "category": 2,
+          "asset_js_path": "resources/GZTRC/gztrc.js",
+          "import_url": "https://gztrc.edu.cn:17232/",
+          "description": "由于教务系统未适配手机端，须在右上角选择\"切换到电脑模式\"，然后点击\"刷新\"，正常登录后点击下方\"执行导入\"按钮进行导入。",
+          "maintainer": "Daoguan-king",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "GZTRC_OLD",
+          "adapter_name": "铜仁学院移动教务（旧版教务）",
+          "category": 2,
+          "asset_js_path": "resources/GZTRC/gztrc_old.js",
+          "import_url": "https://gztrc.edu.cn:17230/yjw/pages/login/login.html",
+          "description": "此教务系统适配手机端，请在教务系统中正常登录并进入主页后，点击教务系统下方\"快捷查询->课程表\"页面后再电击\"执行导入\"按钮进行导入。由于学校太懒，校历数据未配置，导入后需在软件中手动设置开学日期。",
+          "maintainer": "Daoguan-king",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GZU",
+      "name": "贵州大学",
+      "initial": "G",
+      "resource_folder": "GZU",
+      "adapters": [
+        {
+          "adapter_id": "GZU",
+          "adapter_name": "贵州大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/GZU/gzu.js",
+          "import_url": "https://zhjw.gzu.edu.cn/jwglxt/xtgl/",
+          "description": "贵州大学需要登录学校VPN，登录后需要进入教务系统“个人课表查询”页面再点击导入，最后特别致谢24级农学波波的帮助，没有他我VPN登录不了，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "Daoguan-king",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "ZCMU",
+      "name": "浙江中医药大学",
+      "initial": "Z",
+      "resource_folder": "ZCMU",
+      "adapters": [
+        {
+          "adapter_id": "ZCMU",
+          "adapter_name": "浙江中医药大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/ZCMU/zcmu.js",
+          "import_url": "https://jwmk.zcmu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "登录浙江中医药大学教务系统后需要进入“信息查询”的“个人课表查询”页面再点击导入。\n滨文校区和富春校区两个校区的时间安排不一致，请在导入课程表前选择对应的校区。\n这是通过滨文校区的教务数据开发的，不确定富春校区是否支持。\n特别感谢滨文校区生命科学学院杰哥的帮助，他在我的软磨硬泡下提供了学号和密码。\n非本校开发者适配如果有误建议提交issues",
+          "maintainer": "Daoguan-king",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "QAU",
+      "name": "青岛农业大学",
+      "initial": "Q",
+      "resource_folder": "QAU",
+      "adapters": [
+        {
+          "adapter_id": "QAU_01",
+          "adapter_name": "青岛农业大学综合教务管理系统（强智科技）",
+          "category": 2,
+          "asset_js_path": "resources/QAU/qau_01.js",
+          "import_url": "http://jwglxt.qau.edu.cn/",
+          "description": "适用于青岛农业大学(仅限青岛校区、平度校区和蓝谷校区)的本科生个人课表导入",
+          "maintainer": "ReGoMark",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HUNNU",
+      "name": "湖南师范大学",
+      "initial": "H",
+      "resource_folder": "HUNNU",
+      "adapters": [
+        {
+          "adapter_id": "HUNNU",
+          "adapter_name": "湖南师范大学教务",
+          "category": 2,
+          "asset_js_path": "resources/HUNNU/hunnu.js",
+          "import_url": "https://jwglnew.hunnu.edu.cn/eams/courseTableForStd.action",
+          "description": "适配湖南师范大学教务系统，登录后进入课表页面(homeExt.action)，点击导入即可使用",
+          "maintainer": "EarOfWheat",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "WHUT",
+      "name": "武汉理工大学",
+      "initial": "W",
+      "resource_folder": "WHUT",
+      "adapters": [
+        {
+          "adapter_id": "WHUT_01",
+          "adapter_name": "武汉理工大学金智教务",
+          "category": 2,
+          "asset_js_path": "resources/WHUT/whut_01.js",
+          "import_url": "https://jwxt.whut.edu.cn/",
+          "description": "武汉理工大学金智教务,支持自动获取开学日期,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CJLU",
+      "name": "中国计量大学",
+      "initial": "Z",
+      "resource_folder": "CJLU",
+      "adapters": [
+        {
+          "adapter_id": "CJLU",
+          "adapter_name": "中国计量大学（正方教务）",
+          "category": 2,
+          "asset_js_path": "resources/CJLU/cjlu.js",
+          "import_url": "https://jwxt.cjlu.edu.cn/xtgl/login_slogin.html",
+          "description": "登录中国计量大学教务系统后即可导入课表，支持选择学年学期，自动获取开学日期与作息时间",
+          "maintainer": "salt-fishes, ying-ck",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CZIMT",
+      "name": "常州机电职业技术学院",
+      "initial": "C",
+      "resource_folder": "CZIMT",
+      "adapters": [
+        {
+          "adapter_id": "CZIMT_01",
+          "adapter_name": "常州机电职业技术学院-正方教务",
+          "category": 2,
+          "asset_js_path": "resources/CZIMT/czimt.js",
+          "import_url": "https://webapp.czimt.edu.cn",
+          "description": "常州机电职业技术学院教务系统适配，采用新版Webapp(校内通)入口，统一身份认证后进入教务系统执行导入。",
+          "maintainer": "ShallowY",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GSCMXY",
+      "name": "甘肃财贸职业学院",
+      "initial": "G",
+      "resource_folder": "GSCMXY",
+      "adapters": [
+        {
+          "adapter_id": "GSCMXY_01",
+          "adapter_name": "甘肃财贸职业学院-金智教务",
+          "category": 2,
+          "asset_js_path": "resources/GSCMXY/gscmxy.js",
+          "import_url": "https://jwxt.gscmxy.edu.cn/",
+          "description": "甘肃财贸职业学院教务系统适配，统一身份认证后执行导入。",
+          "maintainer": "ShallowY",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "QUT",
+      "name": "青岛理工大学",
+      "initial": "Q",
+      "resource_folder": "QUT",
+      "adapters": [
+        {
+          "adapter_id": "QUT",
+          "adapter_name": "青岛理工大学教务",
+          "category": 2,
+          "asset_js_path": "resources/QUT/qut.js",
+          "import_url": "https://jxgl.qut.edu.cn/jwglxt/xtgl/index_initMenu.html",
+          "description": "适配青岛理工大学正方教务系统",
+          "maintainer": "LucasAndrew0120",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CSUFT",
+      "name": "中南林业科技大学",
+      "initial": "Z",
+      "resource_folder": "CSUFT",
+      "adapters": [
+        {
+          "adapter_id": "CSUFT_QZ_01",
+          "adapter_name": "中南林业科技大学（强智教务）",
+          "category": 2,
+          "asset_js_path": "resources/CSUFT/csuft.js",
+          "import_url": "https://webvpn.csuft.edu.cn/",
+          "description": "中南林业科技大学强智教务系统课表导入",
+          "maintainer": "jinnianliuxing",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JLU",
+      "name": "吉林大学",
+      "initial": "J",
+      "resource_folder": "JLU",
+      "adapters": [
+        {
+          "adapter_id": "JLU_01",
+          "adapter_name": "吉林大学（新）教务管理系统",
+          "category": 2,
+          "asset_js_path": "resources/JLU/JLU_01.js",
+          "import_url": "https://iedu.jlu.edu.cn/",
+          "description": "直接打开 iedu.jlu.edu.cn 登录（统一身份认证），进入(新)教务管理系统后定位到我的课表页面，点击导出按钮即可导出课表数据。\n校内、校外均可直接访问，推荐优先使用。若该地址在你的网络下打不开，请改用本页的 WebVPN 入口。",
+          "maintainer": "Leimeng52mc",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "JLU_02",
+          "adapter_name": "吉林大学（新）教务管理系统 (WebVPN)",
+          "category": 2,
+          "asset_js_path": "resources/JLU/JLU_01.js",
+          "import_url": "https://vpn.jlu.edu.cn/login",
+          "description": "网页版 VPN（WebVPN）入口，与直连入口共用同一份适配脚本。登录 WebVPN 后打开(新)教务管理系统，定位到我的课表页面，点击导出按钮即可导出课表数据。\n该入口通常仅在校外网络可用（校内访问异常），校内请使用直连入口。",
+          "maintainer": "Leimeng52mc",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "USTC",
+      "name": "中国科学技术大学",
+      "initial": "Z",
+      "resource_folder": "USTC",
+      "adapters": [
+        {
+          "adapter_id": "USTC",
+          "adapter_name": "中国科学技术大学本科教务",
+          "category": 2,
+          "asset_js_path": "resources/USTC/ustc.js",
+          "import_url": "https://id.ustc.edu.cn/cas/login?service=https%3A%2F%2Fjw.ustc.edu.cn%2Fucas-sso%2Flogin",
+          "description": "中国科学技术大学本科教务系统适配，登录后进入课表查询页面，等待课表加载完成后点击导入",
+          "maintainer": "Enthusjast",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "USTC_01",
+          "adapter_name": "中国科学技术大学研究生教务",
+          "category": 3,
+          "asset_js_path": "resources/USTC/ustc_01.js",
+          "import_url": "https://yjs1.ustc.edu.cn/gsapp/sys/yjsrzfwapp/dbLogin/main.do",
+          "description": "中国科学技术大学研究生综合服务平台（yjs1.ustc.edu.cn）适配：登录后进入「培养→课表查询→学生课表查询」页面再执行导入",
+          "maintainer": "hydrofluoric07",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "UESTC",
+      "name": "电子科技大学",
+      "initial": "D",
+      "resource_folder": "UESTC",
+      "adapters": [
+        {
+          "adapter_id": "UESTC_01",
+          "adapter_name": "电子科技大学 EAMS 教务系统",
+          "category": 2,
+          "asset_js_path": "resources/UESTC/uestc.js",
+          "import_url": "https://eams.uestc.edu.cn/eams",
+          "description": "登录 eams.uestc.edu.cn 后，在弹出的学期列表中选择对应学期即可自动导入。支持单双周、连周、自定义时间段。",
+          "maintainer": "CorunLing",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SDJTU",
+      "name": "山东交通学院",
+      "initial": "S",
+      "resource_folder": "SDJTU",
+      "adapters": [
+        {
+          "adapter_id": "SDJTU",
+          "adapter_name": "山东交通学院教务",
+          "category": 2,
+          "asset_js_path": "resources/SDJTU/sdjtu.js",
+          "import_url": "https://wwebvpn.sdjtu.edu.cn",
+          "description": "适配山东交通学院教务系统，登录成功后进入教务系统，找到“学期理论课表”，在“学年学期”下拉框内选择要导入的学期课表，之后点击“执行导入”按钮即可。\n学期理论课表默认为当前学期，若导入本学期课表则无需修改。\n目前仅支持导入“学期理论课表”内任意学期的课表，暂不支持导入其它类型的课表。",
+          "maintainer": "WuL0ong",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GDOU",
+      "name": "广东海洋大学",
+      "initial": "G",
+      "resource_folder": "GDOU",
+      "adapters": [
+        {
+          "adapter_id": "GDOU_01",
+          "adapter_name": "广东海洋大学教务",
+          "category": 2,
+          "asset_js_path": "resources/GDOU/gdou.js",
+          "import_url": "https://jw.gdou.edu.cn/",
+          "description": "广东海洋大学教务适配，如有误请提交 issues",
+          "maintainer": "Mccurtain",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "GDOUYJ_01",
+          "adapter_name": "广东海洋大学阳江校区教务",
+          "category": 2,
+          "asset_js_path": "resources/GDOU/gdouyj.js",
+          "import_url": "https://wfw.gdou.edu.cn/https://jw.gdou.edu.cn/",
+          "description": "使用阳江校区错峰作息。登录前，请点右上角菜单，选择“电脑模式”。如果登录后页面显示UI异常，直接点击“执行导入”导入课表，确认学年学期后，再点一次“导入”保存课程。如有误请提交 issues",
+          "maintainer": "Yihe-ng",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "GDOUYJ_02",
+          "adapter_name": "广东海洋大学阳江校区教务（备用通道）",
+          "category": 2,
+          "asset_js_path": "resources/GDOU/gdouyj2.js",
+          "import_url": "https://jxpj.gdou.edu.cn/wx/?universitycode=10566",
+          "description": "广东海洋大学阳江校区教务适配，使用阳江校区教学楼错峰作息时间。教务系统不可用时的备用通道：改从教学评价系统获取，数据可能存在滞后、部分课程可能缺失，可手动补录",
+          "maintainer": "Yihe-ng，海大百事通",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GDIT",
+      "name": "广东科学技术职业学院",
+      "initial": "G",
+      "resource_folder": "GDIT",
+      "adapters": [
+        {
+          "adapter_id": "GDIT_01",
+          "adapter_name": "广东科学技术职业学院教务",
+          "category": 2,
+          "asset_js_path": "resources/GDIT/gdit.js",
+          "import_url": "https://ids.gdit.edu.cn/authserver/login?service=https://wbdt.gdit.edu.cn/shiro-cas",
+          "description": "广东科学技术职业学院网上办事大厅课程表导入适配。登录后进入课程表页面即可导入。",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GUC",
+      "name": "吉利学院",
+      "initial": "J",
+      "resource_folder": "GUC",
+      "adapters": [
+        {
+          "adapter_id": "GUC",
+          "adapter_name": "吉利学院",
+          "category": 2,
+          "asset_js_path": "resources/GUC/guc.js",
+          "import_url": "https://jw.guc.edu.cn/yethan/UserAction?setAction=userLogin",
+          "description": "吉利学院（Geely University of China）YETHAN以专教务系统，登录含图片验证码，需在页面内手动登录后导入",
+          "maintainer": "Selffox",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NIIT",
+      "name": "南京工业职业技术大学",
+      "initial": "N",
+      "resource_folder": "NIIT",
+      "adapters": [
+        {
+          "adapter_id": "NIIT",
+          "adapter_name": "南京工业职业技术大学教务",
+          "category": 2,
+          "asset_js_path": "resources/NIIT/niit.js",
+          "import_url": "https://jwxt.niit.edu.cn/",
+          "description": "点击统一身份认证登录,登录后直接点击导入即可",
+          "maintainer": "nifs1729",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HHTC",
+      "name": "怀化学院",
+      "initial": "H",
+      "resource_folder": "HHTC",
+      "adapters": [
+        {
+          "adapter_id": "HHTC_01",
+          "adapter_name": "怀化学院强智教务",
+          "category": 2,
+          "asset_js_path": "resources/HHTC/hhtc.js",
+          "import_url": "https://jwmis.hhtc.edu.cn/",
+          "description": "怀化学院强智教务，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HHVTC",
+      "name": "怀化职业技术学院",
+      "initial": "H",
+      "resource_folder": "HHVTC",
+      "adapters": [
+        {
+          "adapter_id": "HHVTC",
+          "adapter_name": "怀化职业技术学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/HHVTC/hhvt.js",
+          "import_url": "http://jwgl.hhvtc.com.cn/",
+          "description": "怀化职业技术学院青果教务课表导入，请先登录并打开课表查询页面，再点击导入！",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CWXU",
+      "name": "无锡学院",
+      "initial": "W",
+      "resource_folder": "CWXU",
+      "adapters": [
+        {
+          "adapter_id": "CWXU_01",
+          "adapter_name": "无锡学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/CWXU/cwxu_01.js",
+          "import_url": "https://jwgl.cwxu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "无锡学院正方教务系统适配，登录后选择学年和学期即可通过教务接口导入课表。",
+          "maintainer": "ewiro",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HLJU",
+      "name": "黑龙江大学",
+      "initial": "H",
+      "resource_folder": "HLJU",
+      "adapters": [
+        {
+          "adapter_id": "HLJU",
+          "adapter_name": "黑龙江大学研究生教育综合管理系统",
+          "category": 3,
+          "asset_js_path": "resources/HLJU/hlju.js",
+          "import_url": "https://yjsglxt.hlju.edu.cn/",
+          "description": "黑龙江大学研究生教育综合管理信息系统课表适配。登录教务系统并查询当前学期课表后即可导入。",
+          "maintainer": "lixu-030506",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "HLJU_BACHELOR",
+          "adapter_name": "黑龙江大学本科教务系统",
+          "category": 2,
+          "asset_js_path": "resources/HLJU/hlju_bachelor.js",
+          "import_url": "http://xsxk.hlju.edu.cn/",
+          "description": "黑龙江大学本科教务系统课表导入，请先登录，再点击导入！",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SHUFEZJ",
+      "name": "上海财经大学浙江学院",
+      "initial": "S",
+      "resource_folder": "SHUFEZJ",
+      "adapters": [
+        {
+          "adapter_id": "SHUFEZJ",
+          "adapter_name": "上海财经大学浙江学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/SHUFEZJ/shufezj.js",
+          "import_url": "https://jwxt.shufe-zj.edu.cn/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151&layout=default",
+          "description": "上海财经大学浙江学院正方教务，通过CAS统一身份认证登录后，进入个人课表查询页面即可点击导入。非本校开发者适配如果有误建议提交issues",
+          "maintainer": "ZnonEn",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "YZU",
+      "name": "扬州大学",
+      "initial": "Y",
+      "resource_folder": "YZU",
+      "adapters": [
+        {
+          "adapter_id": "YZU_01",
+          "adapter_name": "扬州大学URP教务",
+          "category": 2,
+          "asset_js_path": "resources/YZU/yzu.js",
+          "import_url": "https://webvpn.yzu.edu.cn/login",
+          "description": "扬州大学URP教务适配,通过网瑞达WebVPN访问,登录后需进入PC端教务系统「选课管理」页面,选择历年学期课表,再点击导入.",
+          "maintainer": "Thanatos",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XUST",
+      "name": "西安科技大学",
+      "initial": "X",
+      "resource_folder": "XUST",
+      "adapters": [
+        {
+          "adapter_id": "XUST_01",
+          "adapter_name": "西安科技大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/XUST/xust_01.js",
+          "import_url": "http://jwsso.xust.edu.cn/frontend/center_portal/home/index.html#/",
+          "description": "西安科技大学正方教务，已适配西区差异时间，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JSTC",
+      "name": "江苏旅游职业学院",
+      "initial": "J",
+      "resource_folder": "JSTC",
+      "adapters": [
+        {
+          "adapter_id": "JSTC_01",
+          "adapter_name": "江苏旅游职业学院教务",
+          "category": 2,
+          "asset_js_path": "resources/JSTC/jstc_01.js",
+          "import_url": "https://authserver.jstc.edu.cn/authserver/login?service=https%3A%2F%2Fjwxt.jstc.edu.cn%2Fstudent%2Fsso%2Flogin",
+          "description": "江苏旅游职业学院教务，进入教务系统页面即可开始导入，支持自动获取开学日期，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GPNU",
+      "name": "广东技术师范大学",
+      "initial": "G",
+      "resource_folder": "GPNU",
+      "adapters": [
+        {
+          "adapter_id": "GPNU_01",
+          "adapter_name": "广师大教务管理系统",
+          "category": 2,
+          "asset_js_path": "resources/GPNU/gpnu_01.js",
+          "import_url": "https://jwglxt.gpnu.edu.cn/sso/lyiotlogin",
+          "description": "适配教务管理系统，登录后导入个人课表。如有bug请提交issues。泥鸡又赢了！",
+          "maintainer": "moondish",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SYIST",
+      "name": "沈阳科技学院",
+      "initial": "S",
+      "resource_folder": "SYIST",
+      "adapters": [
+        {
+          "adapter_id": "SYIST_01",
+          "adapter_name": "沈阳科技学院金智教务",
+          "category": 2,
+          "asset_js_path": "resources/SYIST/syist_01.js",
+          "import_url": "http://jwxt.syist.edu.cn:30334/jwapp/sys/emaphome/portal/index.do",
+          "description": "沈阳科技学院金智教务，支持自动获取开学日期，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "QDHHC",
+      "name": "青岛黄海学院",
+      "initial": "Q",
+      "resource_folder": "QDHHC",
+      "adapters": [
+        {
+          "adapter_id": "QDHHC",
+          "adapter_name": "青岛黄海学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/QDHHC/qdhhc.js",
+          "import_url": "http://jwxt.qdhhc.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "青岛黄海学院正方教务,非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NTU",
+      "name": "南通大学",
+      "initial": "N",
+      "resource_folder": "NTU",
+      "adapters": [
+        {
+          "adapter_id": "NTU",
+          "adapter_name": "南通大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/NTU/ntu.js",
+          "import_url": "https://tdjw.ntu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "南通大学正方教务V9适配。",
+          "maintainer": "MX703",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "USTL",
+      "name": "辽宁科技大学",
+      "initial": "L",
+      "resource_folder": "USTL",
+      "adapters": [
+        {
+          "adapter_id": "USTL",
+          "adapter_name": "辽宁科技大学综合教务管理系统",
+          "category": 2,
+          "asset_js_path": "resources/USTL/ustl.js",
+          "import_url": "https://ustl.jw.chaoxing.com/admin/login",
+          "description": "辽宁科技大学适配教务, 登陆后点击【信息查询】, 再点击【我的课表】, 最后点击【执行导入】即可,本校毕业生适配, 如果有误建议提交issues",
+          "maintainer": "Cure",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "LUT",
+      "name": "兰州理工大学",
+      "initial": "L",
+      "resource_folder": "LUT",
+      "adapters": [
+        {
+          "adapter_id": "LUT",
+          "adapter_name": "兰州理工大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/LUT/LUT.js",
+          "import_url": "https://jwxt.lut.edu.cn/",
+          "description": "兰州理工大学教务适配, 登录后点击【我的课表】，获取课程",
+          "maintainer": "Colton",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "LZU",
+      "name": "兰州大学",
+      "initial": "L",
+      "resource_folder": "LZU",
+      "adapters": [
+        {
+          "adapter_id": "LZU_01",
+          "adapter_name": "兰州大学本科生教务",
+          "category": 2,
+          "asset_js_path": "resources/LZU/lzu.js",
+          "import_url": "http://jwk.lzu.edu.cn/academic/common/security/login.jsp",
+          "description": "兰州大学本科生教务。登录后在【学生课表】(网格/列表视图均可)点击执行导入，自带兰大作息时间",
+          "maintainer": "yalerove",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SYSU",
+      "name": "中山大学",
+      "initial": "Z",
+      "resource_folder": "SYSU",
+      "adapters": [
+        {
+          "adapter_id": "SYSU",
+          "adapter_name": "中山大学",
+          "category": 2,
+          "asset_js_path": "resources/SYSU/sysu.js",
+          "import_url": "https://jwxt.sysu.edu.cn/",
+          "description": "中山大学NetID版本教务系统课程表导入,注：先点击右上角切换为电脑模式再登陆，登陆后可直接导入。",
+          "maintainer": "JXCZ",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "SYSU_01",
+          "adapter_name": "中山大学研究生教务课表导入",
+          "category": 3,
+          "asset_js_path": "resources/SYSU/sysu_01.js",
+          "import_url": "https://cms.sysu.edu.cn/",
+          "description": "中山大学研究生教务(cms.sysu.edu.cn)",
+          "maintainer": "JR2714",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SXDZKJ",
+      "name": "山西电子科技学院",
+      "initial": "S",
+      "resource_folder": "SXDZKJ",
+      "adapters": [
+        {
+          "adapter_id": "SXDZKJ",
+          "adapter_name": "山西电子科技学院青果教务",
+          "category": 2,
+          "asset_js_path": "resources/SXDZKJ/sxdzkj.js",
+          "import_url": "https://sso.sxdzkj.edu.cn/sso-auth/#/login?service=https://jwxt.sxdzkj.edu.cn/caslogin",
+          "description": "山西电子科技学院青果教务系统适配，登录教务系统后进入课表查询页面进行导入",
+          "maintainer": "REnss3536",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "ZZVCAE",
+      "name": "郑州汽车工程职业学院",
+      "initial": "Z",
+      "resource_folder": "ZZVCAE",
+      "adapters": [
+        {
+          "adapter_id": "zzvcae_01",
+          "adapter_name": "郑州汽车工程职业学院",
+          "category": 2,
+          "asset_js_path": "resources/ZZVCAE/zzvcae.js",
+          "import_url": "https://cas.zzvcae.edu.cn/cas/login",
+          "description": "郑州汽车工程职业学院树维 EAMS 教务课表一键导入。本教务禁止从 jw.zzvcae.edu.cn 直接登录，请先在统一身份认证（CAS）页面登录，随后在【服务大厅】→【学生课表查询】打开过课表页面后，点击执行导入。自动同步课程、作息与学期日期（学期日期获取失败时会提示手动输入开学日期）。",
+          "maintainer": "Gr11nJ",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "LNU",
+      "name": "辽宁大学",
+      "initial": "L",
+      "resource_folder": "LNU",
+      "adapters": [
+        {
+          "adapter_id": "LNU_01",
+          "adapter_name": "辽宁大学URP教务",
+          "category": 2,
+          "asset_js_path": "resources/LNU/LNU_01.js",
+          "import_url": "http://jwstudent.lnu.edu.cn/",
+          "description": "辽宁大学URP教务适配",
+          "maintainer": "739C1AE2",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HNIE",
+      "name": "湖南工程学院",
+      "initial": "H",
+      "resource_folder": "HNIE",
+      "adapters": [
+        {
+          "adapter_id": "hnie_01",
+          "adapter_name": "湖南工程学院",
+          "category": 2,
+          "asset_js_path": "resources/HNIE/hnie_01.js",
+          "import_url": "http://jwcmis.hnie.edu.cn",
+          "description": "湖南工程学院适配教务。",
+          "maintainer": "Mercury",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CQIE",
+      "name": "重庆工程学院",
+      "initial": "C",
+      "resource_folder": "CQIE",
+      "adapters": [
+        {
+          "adapter_id": "CQIE_01",
+          "adapter_name": "重庆工程学院教务",
+          "category": 2,
+          "asset_js_path": "resources/CQIE/cqie_01.js",
+          "import_url": "https://i.cqie.edu.cn/",
+          "description": "适配重庆工程学院新教务系统，登录门户后进入教务系统页面执行导入",
+          "maintainer": "haha12358",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "AUFE",
+      "name": "安徽财经大学",
+      "initial": "A",
+      "resource_folder": "AUFE",
+      "adapters": [
+        {
+          "adapter_id": "AUFE_01",
+          "adapter_name": "安徽财经大学校内入口",
+          "category": 2,
+          "asset_js_path": "resources/AUFE/aufe_01.js",
+          "import_url": "http://all.aufe.edu.cn",
+          "description": "安徽财经大学urp教务适配，进入教务系统后点击开始导入，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "AUFE_02",
+          "adapter_name": "安徽财经大学Webvpn入口",
+          "category": 2,
+          "asset_js_path": "resources/AUFE/aufe_01.js",
+          "import_url": "http://vpn.aufe.edu.cn",
+          "description": "安徽财经大学urp教务适配，进入教务系统后点击开始导入，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GZMTU",
+      "name": "广州航海学院",
+      "initial": "G",
+      "resource_folder": "GZMTU",
+      "adapters": [
+        {
+          "adapter_id": "GZMTU_01",
+          "adapter_name": "广州航海学院本科教务",
+          "category": 2,
+          "asset_js_path": "resources/GZMTU/gzmtu.js",
+          "import_url": "http://jwx.gzmtu.edu.cn/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151&layout=default",
+          "description": "适用于广州航海学院本科教务系统一键导入",
+          "maintainer": "weiwei221206",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SWU",
+      "name": "西南大学",
+      "initial": "X",
+      "resource_folder": "SWU",
+      "adapters": [
+        {
+          "adapter_id": "SWU_01",
+          "adapter_name": "西南大学教务",
+          "category": 2,
+          "asset_js_path": "resources/SWU/swu.js",
+          "import_url": "https://i.swu.edu.cn/",
+          "description": "基于正方新一代教务接口取数。请从办事大厅(i.swu.edu.cn)登录后进入教务系统课表查询页面，再执行导入脚本；脚本会自动套用西南大学节次时间。",
+          "maintainer": "小漫君",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "ZZU",
+      "name": "郑州大学",
+      "initial": "Z",
+      "resource_folder": "ZZU",
+      "adapters": [
+        {
+          "adapter_id": "ZZU_01",
+          "adapter_name": "郑州大学",
+          "category": 2,
+          "asset_js_path": "resources/ZZU/zzu.js",
+          "import_url": "https://cas.s.zzu.edu.cn/cas/a/login?service=https%3A%2F%2Fjwxt.zzu.edu.cn%2Fstudent%2Fsso%2Flogin",
+          "description": "登录之后向右下角滑,点击课表.课表出现后点击右下角导入即可.",
+          "maintainer": "LilyCarry",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CCZU",
+      "name": "常州大学",
+      "initial": "C",
+      "resource_folder": "CCZU",
+      "adapters": [
+        {
+          "adapter_id": "CCZU",
+          "adapter_name": "常州大学教务管理信息系统",
+          "category": 2,
+          "asset_js_path": "resources/CCZU/cczu.js",
+          "import_url": "https://zmvpn.cczu.edu.cn/http/webvpndc2d086cb5b297c15e661687e73c1549/web_jxrw/cx_kb_xsgrkb.aspx",
+          "description": "常州大学自研.NET ASPX教务系统，需通过VPN访问，进入课表页面后点击导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "FIT",
+      "name": "福州理工学院",
+      "initial": "F",
+      "resource_folder": "FIT",
+      "adapters": [
+        {
+          "adapter_id": "FIT",
+          "adapter_name": "福州理工学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/FIT/fit.js",
+          "import_url": "http://oaa.fitedu.net/jwglxt/xtgl/login_slogin.html",
+          "description": "福州理工学院正方教务V9，进入教务系统后直接点击导入即可",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GXCME",
+      "name": "广西机电职业技术学院",
+      "initial": "G",
+      "resource_folder": "GXCME",
+      "adapters": [
+        {
+          "adapter_id": "GXCME",
+          "adapter_name": "广西机电职业技术学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/GXCME/gxcme.js",
+          "import_url": "https://sso.gxcme.edu.cn/login?service=https://nportal.gxcme.edu.cn/login",
+          "description": "广西机电职业技术学院正方教务V9（Mobile版API），进入课表页面后点击导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HAUST",
+      "name": "河南科技大学",
+      "initial": "H",
+      "resource_folder": "HAUST",
+      "adapters": [
+        {
+          "adapter_id": "HAUST",
+          "adapter_name": "河南科技大学树维教务",
+          "category": 2,
+          "asset_js_path": "resources/HAUST/haust.js",
+          "import_url": "https://vpn.haust.edu.cn",
+          "description": "河南科技大学新版树维教务，需通过VPN访问，登录后进入课表页面点击导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HRBEU",
+      "name": "哈尔滨工程大学",
+      "initial": "H",
+      "resource_folder": "HRBEU",
+      "adapters": [
+        {
+          "adapter_id": "HRBEU",
+          "adapter_name": "哈尔滨工程大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/HRBEU/hrbeu.js",
+          "import_url": "https://jwgl.hrbeu.edu.cn/jwapp/sys/emaphome/portal/index.do",
+          "description": "哈尔滨工程大学金智教务(EMAP)适配，需校园网或WebVPN访问。登录后，切换到课表页面，点击导入即可。",
+          "maintainer": "penguinway",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "HRBEU_YJS",
+          "adapter_name": "哈尔滨工程大学研究生系统",
+          "category": 3,
+          "asset_js_path": "resources/HRBEU/hrbeu_yjs.js",
+          "import_url": "https://yjs.hrbeu.edu.cn/",
+          "description": "哈尔滨工程大学研究生教育管理系统适配。登录后进入课表查询页面，等待课表加载完成后点击导入。",
+          "maintainer": "penguinway",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HIT",
+      "name": "哈尔滨工业大学",
+      "initial": "H",
+      "resource_folder": "HIT",
+      "adapters": [
+        {
+          "adapter_id": "HIT",
+          "adapter_name": "哈尔滨工业大学研究生系统",
+          "category": 3,
+          "asset_js_path": "resources/HIT/hit.js",
+          "import_url": "http://yjsgl-hit-edu-cn.ivpn.hit.edu.cn:1080/xs/index",
+          "description": "哈尔滨工业大学研究生教育管理系统，需通过VPN访问，登录后点击导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HUEB",
+      "name": "河北经贸大学",
+      "initial": "H",
+      "resource_folder": "HUEB",
+      "adapters": [
+        {
+          "adapter_id": "HUEB",
+          "adapter_name": "河北经贸大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/HUEB/hueb.js",
+          "import_url": "https://202-206-194-100.vpn.hueb.edu.cn:8118/jwglxt/xtgl/login_slogin.html",
+          "description": "河北经贸大学正方教务V9，需通过VPN访问，进入教务系统后点击导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "LCUDCC",
+      "name": "聊城大学东昌学院",
+      "initial": "L",
+      "resource_folder": "LCUDCC",
+      "adapters": [
+        {
+          "adapter_id": "LCUDCC",
+          "adapter_name": "聊城大学东昌学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/LCUDCC/lcudcc.js",
+          "import_url": "https://jw.lcudcc.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "聊城大学东昌学院正方教务V9，进入教务系统后点击导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "LYU",
+      "name": "临沂大学",
+      "initial": "L",
+      "resource_folder": "LYU",
+      "adapters": [
+        {
+          "adapter_id": "LYU",
+          "adapter_name": "临沂大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/LYU/lyu.js",
+          "import_url": "https://sdp.lyu.edu.cn/https/webvpn3146b55e2aeee09087ebc4ebe6dbd770/jwglxt/xtgl/login_slogin.html",
+          "description": "临沂大学正方教务V9，需通过webvpn访问，登录后进入课表页面点击导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SHXY",
+      "name": "绥化学院",
+      "initial": "S",
+      "resource_folder": "SHXY",
+      "adapters": [
+        {
+          "adapter_id": "SHXY",
+          "adapter_name": "绥化学院乘方教务",
+          "category": 2,
+          "asset_js_path": "resources/SHXY/shxy.js",
+          "import_url": "http://jwgl.shxy.edu.cn/",
+          "description": "绥化学院乘方教务系统，进入教务系统后点击导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SMXY",
+      "name": "三明学院",
+      "initial": "S",
+      "resource_folder": "SMXY",
+      "adapters": [
+        {
+          "adapter_id": "SMXY",
+          "adapter_name": "三明学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/SMXY/smxy.js",
+          "import_url": "https://one.fjsmu.edu.cn/tp_up/view?m=up",
+          "description": "三明学院正方教务V9，通过CAS统一身份认证登录后进入教务系统执行导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "THDM",
+      "name": "南昌科技职业大学",
+      "initial": "N",
+      "resource_folder": "THDM",
+      "adapters": [
+        {
+          "adapter_id": "THDM_01",
+          "adapter_name": "南昌科技职业大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/THDM/THDM_01.js",
+          "import_url": "http://jw.tellhowedu.com:19995/",
+          "description": "联奕科技教务系统（南昌科技职业大学）",
+          "maintainer": "HOLLOWDREAM",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XJTU",
+      "name": "西安交通大学",
+      "initial": "X",
+      "resource_folder": "XJTU",
+      "adapters": [
+        {
+          "adapter_id": "XJTU_01",
+          "adapter_name": "西安交通大学-本科教务",
+          "category": 2,
+          "asset_js_path": "resources/XJTU/xjtu.js",
+          "import_url": "https://ehall.xjtu.edu.cn",
+          "description": "适配西安交通大学教务系统(wdkb)本科课表导入",
+          "maintainer": "SDPD, TiaoFeng",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "QHNU",
+      "name": "青海师范大学",
+      "initial": "Q",
+      "resource_folder": "QHNU",
+      "adapters": [
+        {
+          "adapter_id": "QHNU_01",
+          "adapter_name": "青海师范大学研究生课表导入",
+          "category": 3,
+          "asset_js_path": "resources/QHNU/qhnu_01.js",
+          "import_url": "http://one.qhnu.edu.cn/default/portal/index.jsp",
+          "description": "完成统一身份认证并进入研究生教务系统后执行导入，在弹窗中选择目标学期。",
+          "maintainer": "shixiaogaoya",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "WUST",
+      "name": "武汉科技大学",
+      "initial": "W",
+      "resource_folder": "WUST",
+      "adapters": [
+        {
+          "adapter_id": "WUST_01",
+          "adapter_name": "武汉科技大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/WUST/wust.js",
+          "import_url": "https://bkjx.wust.edu.cn/jsxsd/framework/xsMain.jsp",
+          "description": "用于武汉科技大学教务系统的课程表导入",
+          "maintainer": "xsddszrc",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NYNU",
+      "name": "南阳师范学院",
+      "initial": "N",
+      "resource_folder": "NYNU",
+      "adapters": [
+        {
+          "adapter_id": "NYNU_01",
+          "adapter_name": "南阳师范学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/NYNU/nynu.js",
+          "import_url": "https://vpn.nynu.edu.cn/",
+          "description": "南阳师范学院青果教务系统课表导入，需先登录学校VPN并通过统一身份认证进入教务系统后执行导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NCHU",
+      "name": "南昌航空大学",
+      "initial": "N",
+      "resource_folder": "NCHU",
+      "adapters": [
+        {
+          "adapter_id": "NCHU_01",
+          "adapter_name": "南昌航空大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/NCHU/nchu.js",
+          "import_url": "http://jwc-publish2.jwc.nchu.edu.cn/",
+          "description": "南昌航空大学强智教务系统课表导入（需要校园网访问），进入课表查询界面以后，先点击查询所有全部周，再执行导入",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HPU",
+      "name": "河南理工大学",
+      "initial": "H",
+      "resource_folder": "HPU",
+      "adapters": [
+        {
+          "adapter_id": "HPU_01",
+          "adapter_name": "河南理工大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/HPU/hpu.js",
+          "import_url": "https://zhjw.hpu.edu.cn/eams/login.action",
+          "description": "河南理工大学树维教务系统(eams架构)，统一身份认证CAS登录\n导入后请在App中设置本学期开学日期",
+          "maintainer": "ca1q1an",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CQEPC",
+      "name": "重庆航天职业技术学院",
+      "initial": "C",
+      "resource_folder": "CQEPC",
+      "adapters": [
+        {
+          "adapter_id": "CQEPC_01",
+          "adapter_name": "重庆航天职业技术学院教务",
+          "category": 2,
+          "asset_js_path": "resources/CQEPC/cqepc.js",
+          "import_url": "http://jw.cqepc.cn/",
+          "description": "重庆航天职业技术学院教务，请登录",
+          "maintainer": "yang01",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "BTBU",
+      "name": "北京工商大学",
+      "initial": "B",
+      "resource_folder": "BTBU",
+      "adapters": [
+        {
+          "adapter_id": "BTBU",
+          "adapter_name": "北京工商大学本科教务",
+          "category": 2,
+          "asset_js_path": "resources/BTBU/btbu.js",
+          "import_url": "https://jwgl.btbu.edu.cn/",
+          "description": "适配北京工商大学强智教务系统，教务系统登录后即可一键导入，自动获取学期列表选择学期，兼容校园网直连与WebVPN访问",
+          "maintainer": "lztttt",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SCNU",
+      "name": "华南师范大学",
+      "initial": "H",
+      "resource_folder": "SCNU",
+      "adapters": [
+        {
+          "adapter_id": "SCNU_01",
+          "adapter_name": "华南师范大学本科教务系统",
+          "category": 2,
+          "asset_js_path": "resources/SCNU/scnu.js",
+          "import_url": "https://jwxt.scnu.edu.cn/xtgl/login_slogin.html",
+          "description": "登录后停留在教务系统任意页面即可导入，学年学期弹窗确认（默认当前学期）；按校区获取作息，自动识别开学日期与总周数。独立实验预约安排需另行核对。",
+          "maintainer": "YewFence",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "LIT",
+      "name": "洛阳理工学院",
+      "initial": "L",
+      "resource_folder": "LIT",
+      "adapters": [
+        {
+          "adapter_id": "LIT_01",
+          "adapter_name": "洛阳理工学院乘方教务",
+          "category": 2,
+          "asset_js_path": "resources/LIT/lit_01.js",
+          "import_url": "https://lljw.lit.edu.cn/",
+          "description": "洛阳理工学院乘方教务适配，请先登录教务系统后再执行导入",
+          "maintainer": "小漫君",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "AEPU",
+      "name": "安徽电气工程职业技术学院",
+      "initial": "A",
+      "resource_folder": "AEPU",
+      "adapters": [
+        {
+          "adapter_id": "AEPU_01",
+          "adapter_name": "安徽电气工程职业技术学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/AEPU/aepu.js",
+          "import_url": "https://zt.aepu.com.cn/http/webvpnae4cfe98f83bc8811cc5963452fd80627ab088b1bddf3f753580a56a75a714e9/ywtb-portal/official/index.html#/hall",
+          "description": "安徽电气工程职业技术学院教务系统课表导入，请先登录并进入“我的课表”页面，再点击导入！",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SUSTECH",
+      "name": "南方科技大学",
+      "initial": "N",
+      "resource_folder": "SUSTECH",
+      "adapters": [
+        {
+          "adapter_id": "SUSTECH",
+          "adapter_name": "南方科技大学教学管理与服务平台",
+          "category": 2,
+          "asset_js_path": "resources/SUSTECH/sustech.js",
+          "import_url": "https://cas.sustech.edu.cn/cas/login?service=https%3A%2F%2Ftis.sustech.edu.cn%2Fcas",
+          "description": "南方科技大学 TIS 教学管理与服务平台（tis.sustech.edu.cn），需先通过 CAS 登录，登录后可直接导入；移动端需切换为电脑模式访问教务系统",
+          "maintainer": "yusancky",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "CUG",
+      "name": "中国地质大学(武汉)",
+      "initial": "Z",
+      "resource_folder": "CUG",
+      "adapters": [
+        {
+          "adapter_id": "CUG_01",
+          "adapter_name": "中国地质大学（武汉）正方教务",
+          "category": 2,
+          "asset_js_path": "resources/CUG/cug.js",
+          "import_url": "https://sfrz.cug.edu.cn/authserver/login?service=https%3A%2F%2Fi.cug.edu.cn%2Fweb%2F%3FCASLOGIN%3DCASLOGIN",
+          "description": "中国地质大学（武汉）正方教务系统API适配。登录教务系统任意页面即可一键导入，支持学年学期选择、南望山（秋冬/春夏季）与未来城校区作息选择，自动配置开学日期。",
+          "maintainer": "kncatl",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "CUG_02",
+          "adapter_name": "中国地质大学（武汉）研究生教务",
+          "category": 3,
+          "asset_js_path": "resources/CUG/cug_postgraduate.js",
+          "import_url": "https://epo.cug.edu.cn",
+          "description": "适配中国地质大学（武汉）研究生教务管理系统。登录教务系统并定位到学期课表页面后点击导入。支持南望山（秋冬/春夏季）与未来城校区作息选择。",
+          "maintainer": "JiaLiFuNia",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HUALIXY",
+      "name": "广州华立学院",
+      "initial": "G",
+      "resource_folder": "HUALIXY",
+      "adapters": [
+        {
+          "adapter_id": "HUALIXY_01",
+          "adapter_name": "广州华立学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/HUALIXY/hualixy.js",
+          "import_url": "https://jw.hualixy.edu.cn/sso/ddlogin",
+          "description": "广州华立学院正方新一代教务系统适配。请先通过统一认证(jw.hualixy.edu.cn/sso/ddlogin)或正方直登(jwglxt/xtgl/login_slogin.html)登录，在教务系统任意页面直接执行导入即可（无需进入课表查询页面）；脚本自动读取学年学期并获取课表与真实节次作息。",
+          "maintainer": "小漫君",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XAUAT",
+      "name": "西安建筑科技大学",
+      "initial": "X",
+      "resource_folder": "XAUAT",
+      "adapters": [
+        {
+          "adapter_id": "XAUAT_01",
+          "adapter_name": "西安建筑科技大学",
+          "category": 2,
+          "asset_js_path": "resources/XAUAT/xauat.js",
+          "import_url": "https://swjw.xauat.edu.cn/student/login/",
+          "description": "西安建筑科技大学教务系统适配，请先登录统一身份认证，手动点击进入教务系统后执行脚本自动获取课程信息",
+          "maintainer": "Alph4rc",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XZHMU",
+      "name": "徐州医科大学",
+      "initial": "X",
+      "resource_folder": "XZHMU",
+      "adapters": [
+        {
+          "adapter_id": "XZHMU_01",
+          "adapter_name": "徐州医科大学研究生教务",
+          "category": 3,
+          "asset_js_path": "resources/XZHMU/xzhmu_01.js",
+          "import_url": "https://authserver.xzhmu.edu.cn/authserver/login?service=https%3A%2F%2Fehall.xzhmu.edu.cn%2Flogin",
+          "description": "徐州医科大学研究生教务，切换到个人课表页面点击执行导入，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "WZZY",
+      "name": "梧州职业学院",
+      "initial": "W",
+      "resource_folder": "WZZY",
+      "adapters": [
+        {
+          "adapter_id": "WZZY_01",
+          "adapter_name": "梧州职业学院青果教务",
+          "category": 2,
+          "asset_js_path": "resources/WZZY/wzzy_01.js",
+          "import_url": "http://222.217.195.24:805/wzzyjw/cas/login.action",
+          "description": "梧州职业学院青果教务，支持自动获取开学日期，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "ZJSRU",
+      "name": "浙江树人学院",
+      "initial": "Z",
+      "resource_folder": "ZJSRU",
+      "adapters": [
+        {
+          "adapter_id": "ZJSRU_01",
+          "adapter_name": "浙江树人学院正方教务",
+          "category": 2,
+          "asset_js_path": "resources/ZJSRU/zjsru_01.js",
+          "import_url": "http://xk.jwc.zjsru.edu.cn/",
+          "description": "浙江树人学院（浙江树人大学）正方教务系统，登录方式为统一身份认证 CAS，教务首页会自动跳转。导入时自动拉取学生个人课表并可选学年/学期；作息时间取自学校官方校历，拱宸桥 / 杨汛桥两个校区节次时刻不同，导入时需选择所在校区。仅支持学生个人课表。",
+          "maintainer": "CagierAsh123",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JSEI",
+      "name": "江苏电子信息职业学院",
+      "initial": "J",
+      "resource_folder": "JSEI",
+      "adapters": [
+        {
+          "adapter_id": "JSEI_01",
+          "adapter_name": "江苏电子信息职业学院（webvpn）",
+          "category": 2,
+          "asset_js_path": "resources/JSEI/jsei_01.js",
+          "import_url": "https://webvpn.jsei.edu.cn/",
+          "description": "江苏电子信息职业学院正方教务，登录后进入教务系统点击开始导入，支持自动获取开学日期，非本校开发者适配如果有误建议提交issue",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        },
+        {
+          "adapter_id": "JSEI_02",
+          "adapter_name": "江苏电子信息职业学院（校园网）",
+          "category": 2,
+          "asset_js_path": "resources/JSEI/jsei_01.js",
+          "import_url": "https://ehall.jsei.edu.cn/new/index.html",
+          "description": "江苏电子信息职业学院正方教务，统一身份认证入口，登录后进入教务系统点击开始导入，支持自动获取开学日期，非本校开发者适配如果有误建议提交issue",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "JUST",
+      "name": "江苏科技大学",
+      "initial": "J",
+      "resource_folder": "JUST",
+      "adapters": [
+        {
+          "adapter_id": "JUST",
+          "adapter_name": "江苏科技大学正方教务",
+          "category": 2,
+          "asset_js_path": "resources/JUST/just.js",
+          "import_url": "https://my.just.edu.cn/",
+          "description": "江苏科技大学正方新一代教务（jwglxt）。入口为官方信息门户（my.just.edu.cn）：统一身份认证登录后进入教务系统，在「信息查询-学生课表查询」页面执行导入；校外由门户自动代理，无需手动记 WebVPN 地址。脚本读取页面上的学年（.xnm）/学期（.xqm）下拉供确认，再自动获取个人课表、校区节次作息与开学日期。",
+          "maintainer": "abyss-stars",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HUUC",
+      "name": "河南城建学院",
+      "initial": "H",
+      "resource_folder": "HUUC",
+      "adapters": [
+        {
+          "adapter_id": "HUUC_01",
+          "adapter_name": "河南城建学院",
+          "category": 2,
+          "asset_js_path": "resources/HUUC/huuc_01.js",
+          "import_url": "http://jwglxt.huuc.edu.cn:8061/admin/login",
+          "description": "河南城建学院本科超星教务适配。登录并打开个人课表后执行，支持选择学期和校区；尝试读取作息时间与开学日期。",
+          "maintainer": "拉里",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NANKAI",
+      "name": "南开大学",
+      "initial": "N",
+      "resource_folder": "NANKAI",
+      "adapters": [
+        {
+          "adapter_id": "NANKAI",
+          "adapter_name": "南开大学研究生教育综合管理系统",
+          "category": 3,
+          "asset_js_path": "resources/NANKAI/nankai.js",
+          "import_url": "https://yjs.nankai.edu.cn/py/page/student/grkcb.htm",
+          "description": "南开大学研究生院(yjs.nankai.edu.cn)适配, 需校园网环境，登录后即可直接导入,",
+          "maintainer": "Cure",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "DLUT",
+      "name": "大连理工大学",
+      "initial": "D",
+      "resource_folder": "DLUT",
+      "adapters": [
+        {
+          "adapter_id": "DLUT_01",
+          "adapter_name": "大连理工大学本科教务系统",
+          "category": 2,
+          "asset_js_path": "resources/DLUT/dlut_01.js",
+          "import_url": "http://jxgl.dlut.edu.cn/student/for-std/course-table",
+          "description": "登录统一身份认证后自动跳转到课表页面。\n支持自动选择学期、导入课程与作息时间、自动配置开学日期。",
+          "maintainer": "dffzcqs78694",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "QFNU",
+      "name": "曲阜师范大学",
+      "initial": "Q",
+      "resource_folder": "QFNU",
+      "adapters": [
+        {
+          "adapter_id": "QFNU_01",
+          "adapter_name": "曲阜师范大学强智教务",
+          "category": 2,
+          "asset_js_path": "resources/QFNU/qfnu_01.js",
+          "import_url": "http://zhjw.qfnu.edu.cn/jsxsd/",
+          "description": "曲阜师范大学强智教务课表导入，自动读取学期下拉与教学周历，支持无教师或无教室结构的课程。\n教务系统不提供节次时间，导入后需在软件内设置上课时间",
+          "maintainer": "Yumu-banxia",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SCEMI",
+      "name": "四川机电职业技术学院",
+      "initial": "S",
+      "resource_folder": "SCEMI",
+      "adapters": [
+        {
+          "adapter_id": "SCEMI_01",
+          "adapter_name": "四川机电职业技术学院教务",
+          "category": 2,
+          "asset_js_path": "resources/SCEMI/scemi_01.js",
+          "import_url": "http://192.168.73.155/personal-center",
+          "description": "四川机电职业技术学院正方新一代教务适配，仅校园网内可用：请在校园网环境下从校内门户 192.168.73.155/personal-center 登录，教务服务为 192.168.73.166/jwglxt（公网 zhjw.scemi.com 会被 webproxy 按来源网段拦截）。登录并进入教务后，在任意页面执行导入即可，无需进入课表查询页面；脚本自动读取学年学期并获取课表与真实节次作息。",
+          "maintainer": "小漫君",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "FJNU",
+      "name": "福建师范大学",
+      "initial": "F",
+      "resource_folder": "FJNU",
+      "adapters": [
+        {
+          "adapter_id": "FJNU_01",
+          "adapter_name": "福建师范大学研究生教务系统",
+          "category": 3,
+          "asset_js_path": "resources/FJNU/fjnu_01.js",
+          "import_url": "https://gedu.fjnu.edu.cn/cas/login?service=https%3A%2F%2Fgedu.fjnu.edu.cn%2Findex",
+          "description": "登录后进入课程表，选择目标学期并等待加载完成，再执行导入。导入课程及学校12节作息时间，学期开始日期和总周数需手动核对。支持连续节次、单双周和同一时段多门课程；自定时间课程需先在教务系统确认排课。",
+          "maintainer": "Hui0069",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HAUE",
+      "name": "河南工程学院",
+      "initial": "H",
+      "resource_folder": "HAUE",
+      "adapters": [
+        {
+          "adapter_id": "HAUE_01",
+          "adapter_name": "河南工程学院",
+          "category": 2,
+          "asset_js_path": "resources/HAUE/haue_01.js",
+          "import_url": "http://106.system.haue.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "登录教务系统后开始导入，确认默认学期即可导入，也可更换学年、学期。自动获取课程和作息，并尝试获取开学日期及学期总周数；未排定时间或解析异常的课程会提示，请核对后保存。",
+          "maintainer": "拉里",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XCU",
+      "name": "许昌学院",
+      "initial": "X",
+      "resource_folder": "XCU",
+      "adapters": [
+        {
+          "adapter_id": "XCU_01",
+          "adapter_name": "许昌学院",
+          "category": 2,
+          "asset_js_path": "resources/XCU/xcu_01.js",
+          "import_url": "https://jwglxt.xcu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "登录教务系统后开始导入，确认默认学期即可导入，也可更换学年、学期。自动获取课程和作息，并尝试获取开学日期及学期总周数；未排定时间或解析异常的课程会提示，请核对后保存。",
+          "maintainer": "拉里",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "GDKM",
+      "name": "广东科贸职业学院",
+      "initial": "G",
+      "resource_folder": "GDKM",
+      "adapters": [
+        {
+          "adapter_id": "GDKM",
+          "adapter_name": "广东科贸职业学院强智教务",
+          "category": 2,
+          "asset_js_path": "resources/GDKM/GDKM.js",
+          "import_url": "https://aic.gdkm.edu.cn/cas_server/login",
+          "description": "广东科贸职业学院强智教务，非本校开发者适配如果有误建议提交issues喵",
+          "maintainer": "qwwshs",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SHIEP",
+      "name": "上海电力大学",
+      "initial": "S",
+      "resource_folder": "SHIEP",
+      "adapters": [
+        {
+          "adapter_id": "SHIEP_01",
+          "adapter_name": "上海电力大学本科教务系统",
+          "category": 2,
+          "asset_js_path": "resources/SHIEP/SHIEP.js",
+          "import_url": "https://jw.shiep.edu.cn/eams/index.action",
+          "description": "从统一身份认证入口登录后进入教务系统,在右上角打开电脑模式，进入教务系统可直接导入不用在意页面异常",
+          "maintainer": "zt11125",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SHNU",
+      "name": "上海师范大学",
+      "initial": "S",
+      "resource_folder": "SHNU",
+      "adapters": [
+        {
+          "adapter_id": "SHNU_01",
+          "adapter_name": "上海师范大学树维教务",
+          "category": 2,
+          "asset_js_path": "resources/SHNU/shnu.js",
+          "import_url": "https://course.shnu.edu.cn/",
+          "description": "上海师范大学本科生教务系统(course.shnu.edu.cn/eams)适配，支持选择学期。登录之后直接导入不用点网页，加载不出来不重要。",
+          "maintainer": "FaQxD233",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NEFU",
+      "name": "东北林业大学",
+      "initial": "D",
+      "resource_folder": "NEFU",
+      "adapters": [
+        {
+          "adapter_id": "NEFU_01",
+          "adapter_name": "东北林业大学本部本科生院",
+          "category": 2,
+          "asset_js_path": "resources/NEFU/nefu.js",
+          "import_url": "https://jwxt.nefu.edu.cn/jsxsd/",
+          "description": "本部本科个人课表。登录后选择学期导入，保留原有作息和学期设置。",
+          "maintainer": "Chr0n0stasis",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SCETOP",
+      "name": "四川托普信息技术职业学院",
+      "initial": "S",
+      "resource_folder": "SCETOP",
+      "adapters": [
+        {
+          "adapter_id": "SCETOP_01",
+          "adapter_name": "四川托普信息技术职业学院-正方教务",
+          "category": 2,
+          "asset_js_path": "resources/SCETOP/scetop_zf_legacy.js",
+          "import_url": "http://zf.scetop.com/default2.aspx",
+          "description": "四川托普信息技术职业学院教务系统课表导入。登录后在「信息查询」里打开「学生个人课表」或「班级课表查询」，显示出周课表即可导入。导入会同时看三个页面：必修类的课以班级课表为准（班级课表调课会及时更新），选修课以个人课表为准；班级课表里没有的课会从个人课表补上，不会漏课。上课时间按学校作息自动设置（A 教学区以外的第 3、4 节和周五下午会单独调整）。没有固定上课时间的实践、实训类课程不会导入，可以手动添加。",
+          "maintainer": "psenY",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HUNAU",
+      "name": "湖南农业大学",
+      "initial": "H",
+      "resource_folder": "HUNAU",
+      "adapters": [
+        {
+          "adapter_id": "HUNAU_01",
+          "adapter_name": "湖南农业大学（强智教务）",
+          "category": 2,
+          "asset_js_path": "resources/HUNAU/hunau_01.js",
+          "import_url": "https://webvpn.hunau.edu.cn/login?cas_login=true",
+          "description": "登录湖南农业大学教务系统后即可导入课表（校外经 WebVPN 访问）",
+          "maintainer": "salt-fishes",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "YSSDUFE",
+      "name": "山东财经大学燕山学院",
+      "initial": "S",
+      "resource_folder": "YSSDUFE",
+      "adapters": [
+        {
+          "adapter_id": "YSSDUFE_01",
+          "adapter_name": "山东财经大学燕山学院强智教务",
+          "category": 2,
+          "asset_js_path": "resources/YSSDUFE/yssdufe_01.js",
+          "import_url": "https://ysjw.sdufe.edu.cn:8081/jsxsd/",
+          "description": "山东财经大学燕山学院强智教务，进入教务后直接点击开始导入，支持获取开学日期，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "NJCIT",
+      "name": "南京信息职业技术学院",
+      "initial": "N",
+      "resource_folder": "NJCIT",
+      "adapters": [
+        {
+          "adapter_id": "NJCIT",
+          "adapter_name": "南京信息职业技术学院",
+          "category": 2,
+          "asset_js_path": "resources/NJCIT/njcit.js",
+          "import_url": "https://jw.njcit.cn/sso/lyiotlogin",
+          "description": "南京信息职业技术学院教务适配，登录后可直接导入",
+          "maintainer": "astraumbra",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "QVTU",
+      "name": "泉州职业技术大学",
+      "initial": "Q",
+      "resource_folder": "QVTU",
+      "adapters": [
+        {
+          "adapter_id": "QVTU",
+          "adapter_name": "泉州职业技术大学强智教务",
+          "category": 2,
+          "asset_js_path": "resources/QVTU/qvtu.js",
+          "import_url": "https://jw.qvtu.edu.cn/jsxsd/",
+          "description": "泉州职业技术大学强智教务。登录教务系统后直接导入即可，可选择学期；开学日期与总周数取自教学周历。有问题请通过 GitHub 联系开发者。",
+          "maintainer": "suiren0219",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "ZJBTI",
+      "name": "浙江工商职业技术学院",
+      "initial": "Z",
+      "resource_folder": "ZJBTI",
+      "adapters": [
+        {
+          "adapter_id": "ZJBTI_01",
+          "adapter_name": "浙江工商职业技术学院教务管理",
+          "category": 2,
+          "asset_js_path": "resources/ZJBTI/zjbti.js",
+          "import_url": "https://webvpn.zjbti.net.cn",
+          "description": "登录WebVPN后进入「教务管理」，在任意教务页面点击执行导入即可",
+          "maintainer": "LanRhyme",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XHSYSU",
+      "name": "广州新华学院",
+      "initial": "G",
+      "resource_folder": "XHSYSU",
+      "adapters": [
+        {
+          "adapter_id": "XHSYSU_01",
+          "adapter_name": "广州新华学院教务",
+          "category": 2,
+          "asset_js_path": "resources/XHSYSU/xhsysu.js",
+          "import_url": "https://xhcas.xhsysu.edu.cn/lyuapServer/login?service=https%3A%2F%2Fjw.xhsysu.edu.cn%2Fsso%2Flyiotlogin",
+          "description": "广州新华学院正方教务系统(V9)课表导入，登录教务系统任意页面后点击导入。非本校开发者，如有误请提交issues。",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "QDU",
+      "name": "青岛大学",
+      "initial": "Q",
+      "resource_folder": "QDU",
+      "adapters": [
+        {
+          "adapter_id": "QDU_01",
+          "adapter_name": "青岛大学强智教务",
+          "category": 2,
+          "asset_js_path": "resources/QDU/qdu_01.js",
+          "import_url": "https://xjw.qdu.edu.cn/",
+          "description": "青岛大学强智教务，由本校开发者适配。T1、T2时段的名称需要自行设置且课程需要自行导入。T1、T2时段的时间仅供参考，请以实际为准。",
+          "maintainer": "JellyfisHawthorn",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "ZQU",
+      "name": "肇庆学院",
+      "initial": "Z",
+      "resource_folder": "ZQU",
+      "adapters": [
+        {
+          "adapter_id": "ZQU_01",
+          "adapter_name": "肇庆学院（WebVPN）",
+          "category": 2,
+          "asset_js_path": "resources/ZQU/zqu_01.js",
+          "import_url": "https://webvpn.zqu.edu.cn/login",
+          "description": "肇庆学院URP教务，校外访问走WebVPN。登录进入教务系统后点击开始导入，脚本直取课表JSON接口（getKbRq）一次读取整学期数据，导入过程中会请用户确认开学日期。无需打开课表查询页面，停留在教务系统任意页面即可。校内直连版本另行提交。非本校开发者适配，如有误差欢迎提issue",
+          "maintainer": "NoobLLiu",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HZU",
+      "name": "菏泽学院",
+      "initial": "H",
+      "resource_folder": "HZU",
+      "adapters": [
+        {
+          "adapter_id": "HZU",
+          "adapter_name": "菏泽学院强智教务",
+          "category": 2,
+          "asset_js_path": "resources/HZU/hzu.js",
+          "import_url": "https://222.206.176.102/jsxsd/",
+          "description": "登录后即可导入学期理论课表，支持学期选择、单双周、单节课、教学周历及冬夏季作息自动切换（5月1日夏季、10月5日冬季）。",
+          "maintainer": "yukoimi",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "YSU",
+      "name": "燕山大学",
+      "initial": "Y",
+      "resource_folder": "YSU",
+      "adapters": [
+        {
+          "adapter_id": "YSU_YJS",
+          "adapter_name": "燕山大学研究生管理系统",
+          "category": 3,
+          "asset_js_path": "resources/YSU/ysu_yjs.js",
+          "import_url": "https://cer.ysu.edu.cn/authserver/login?service=https%3A%2F%2Fyjsxt.ysu.edu.cn%2Fapi%2FcasLogin%2Fysu",
+          "description": "燕山大学研究生课表导入，请先登录研究生管理系统，再点击导入！非本校开发者，如有误请提交issues。",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "XHKJZYXY",
+      "name": "宣化科技职业学院",
+      "initial": "X",
+      "resource_folder": "XHKJZYXY",
+      "adapters": [
+        {
+          "adapter_id": "XHKJZYXY_01",
+          "adapter_name": "宣化科技职业学院正方适配",
+          "category": 2,
+          "asset_js_path": "resources/XHKJZYXY/xhkjzyxy_01.js",
+          "import_url": "https://xhkjzyxy.edu.cn:18088/cas/login?service=https%3A%2F%2Fxhkjzyxy.edu.cn%3A8387%2Fsso%2Fjziotlogin",
+          "description": "宣化科技职业学院正方适配，支持获取开学日期，非本校开发者适配如果有误建议提交issues",
+          "maintainer": "星河欲转",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "HEBAU",
+      "name": "河北农业大学",
+      "initial": "H",
+      "resource_folder": "HEBAU",
+      "adapters": [
+        {
+          "adapter_id": "HEBAU",
+          "adapter_name": "河北农业大学教务系统",
+          "category": 2,
+          "asset_js_path": "resources/HEBAU/hebau.js",
+          "import_url": "http://urp.hebau.edu.cn:1009/jwapp/sys/homeapp/home/index.html#/",
+          "description": "河北农业大学课表导入，请先登录教务系统，再点击导入！非本校开发者，如有误请提交issues。",
+          "maintainer": "Haooz",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "BNUZH",
+      "name": "北京师范大学珠海校区",
+      "initial": "B",
+      "resource_folder": "BNUZH",
+      "adapters": [
+        {
+          "adapter_id": "BNUZH_01",
+          "adapter_name": "北京师范大学珠海校区金智教务",
+          "category": 2,
+          "asset_js_path": "resources/BNUZH/school.js",
+          "import_url": "https://jwxt.bnuzh.edu.cn/caslogin",
+          "description": "北京师范大学珠海校区教务(金智/青果KINGOSOFT)适配，网络请求直取课表数据与作息时间，自动获取开学日期(可确认修改)，不依赖课表页面。登录教务系统后直接点击执行导入即可，无需切换到课表页面",
+          "maintainer": "sbVAN",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    },
+    {
+      "id": "SCTBC",
+      "name": "四川工商职业技术学院",
+      "initial": "S",
+      "resource_folder": "SCTBC",
+      "adapters": [
+        {
+          "adapter_id": "SCTBC_01",
+          "adapter_name": "四川工商职业技术学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/SCTBC/sctbc.js",
+          "import_url": "http://jw.sctbc.edu.cn/xtgl/login_slogin.html",
+          "description": "正方教务 V9 新一代（前端 zftal-ui-v5，根路径部署）。可用正方直登（本条目地址）或统一身份认证 cas.sctbc.edu.cn 登录，停留在任意教务页面点击导入即可，自动读取学年学期、课表、开学日期与节次作息。",
+          "maintainer": "dclindev",
+          "source": "shiguang",
+          "script_available": true
+        }
+      ]
+    }
+  ]
+}

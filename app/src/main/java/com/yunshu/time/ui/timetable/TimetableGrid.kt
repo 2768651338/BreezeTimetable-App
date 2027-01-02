@@ -55,14 +55,15 @@ import com.yunshu.time.data.model.SectionTime
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.LocalGlassDark
 import com.yunshu.time.ui.theme.LocalReduceMotion
-import com.yunshu.time.ui.theme.axisRailColor
-import com.yunshu.time.ui.theme.axisTickColor
-import com.yunshu.time.ui.theme.fineNoise
-import com.yunshu.time.ui.theme.flowGlassCard
+import com.yunshu.time.ui.theme.glassContent
 import com.yunshu.time.ui.theme.photoReadableSurface
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+
+private fun axisTickColor(dark: Boolean): Color = if (dark) Color(0x14FFFFFF) else Color(0x0F000000)
+
+private fun axisRailColor(dark: Boolean): Color = if (dark) Color(0x1FFFFFFF) else Color(0x11172233)
 
 /** 课表网格的共享度量：表头与网格必须使用同一组值，否则列会错位。 */
 object TimetableMetrics {
@@ -531,7 +532,7 @@ private fun CourseCardItem(
             .height(cardHeight)
             .padding(2.dp)
             .alpha(if (dragging) 0.35f else 1f)
-            .flowGlassCard(tint = pair.background, seed = course.id.toInt(), dark = dark)
+            .glassContent(tint = pair.background, shape = AppShapes.course)
             .then(borderModifier)
             .combinedClickable(onClick = onTap)
             .pointerInput(course, editMode, densityValue, sectionCount) {
@@ -624,10 +625,8 @@ private fun CourseCardItem(
 private fun GhostCard(course: Course, modifier: Modifier, onClick: () -> Unit) {
     val dark = LocalGlassDark.current
     val ghostColor = if (dark) Color(0xFF8A93A6) else Color(0xFF8A93A0)
-    // 先上噪点再裁形，避免噪点溢出圆角（顺序敏感）。
     Box(
         modifier = modifier
-            .fineNoise(seed = course.id.toInt(), dark = dark, alpha = 0.03f, count = 48)
             .clip(AppShapes.course)
             .drawBehind {
                 drawRoundRect(

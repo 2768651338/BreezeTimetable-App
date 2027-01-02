@@ -142,17 +142,14 @@ fun ExamGridPage(
     }
 }
 
-/** 考试管理抽屉：全部考试列表 + 本地添加 + 教务拉取。 */
+/** 考试管理抽屉：保留已有考试，并在本机添加和删除考试。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExamManagerSheet(
     exams: List<Exam>,
     sectionTimes: List<SectionTime>,
-    syncingEdu: Boolean,
-    onAdd: () -> Unit,
     onAddExam: (Exam) -> Unit,
     onDeleteExam: (Long) -> Unit,
-    onFetchEdu: () -> Unit,
     onDismiss: () -> Unit
 ) {
     var showEditor by rememberSaveable { mutableStateOf(false) }
@@ -166,16 +163,10 @@ fun ExamManagerSheet(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp)
         ) {
-            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("考试安排", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                TextButton(onClick = onFetchEdu, enabled = !syncingEdu) {
-                    Icon(AppIcons.refresh, contentDescription = null, modifier = Modifier.height(16.dp))
-                    Text(if (syncingEdu) "同步中…" else "同步教务", fontSize = 12.sp)
-                }
-            }
+            Text("考试安排", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             if (exams.isEmpty()) {
                 Text(
-                    "暂无考试安排\n点击下方「添加本地考试」或「同步教务」拉取排考",
+                    "暂无考试安排\n点击下方「添加本地考试」记录考试",
                     fontSize = 13.sp,
                     lineHeight = 20.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

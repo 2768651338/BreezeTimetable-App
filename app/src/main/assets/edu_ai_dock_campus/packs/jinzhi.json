@@ -1,0 +1,250 @@
+{
+  "protocol_version": 2,
+  "id": "jinzhi",
+  "name": "金智新教务（neweas）",
+  "version": "1.0.1",
+  "maintainer": "NexioSchedule",
+  "category": "tool",
+  "description": "金智新教务（neweas）适配：登录教务网页后复制请求头中的 X-Token 填入，可同步课表、查询成绩与考试安排。",
+  "fields": [
+    {
+      "key": "token",
+      "kind": "secret",
+      "required": true,
+      "label": "X-Token（登录后浏览器请求头中的 X-Token）",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "kind": "url",
+      "required": true,
+      "label": "教务地址（如 https://neweas.example.edu.cn）",
+      "group": "教务设置"
+    },
+    {
+      "key": "weeks",
+      "required": false,
+      "default": "20",
+      "label": "总周数",
+      "group": "教务设置"
+    }
+  ],
+  "prepare": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/api/exam/selectById'",
+        "contentType": "application/json",
+        "headers": {
+          "Content-Type": "'application/json'",
+          "X-Token": "trim(token)"
+        }
+      },
+      "check": "body['data'] != null && str(body['data']['studentId']) != ''",
+      "message": "str(body['msg'])",
+      "error": "获取学生信息失败：请检查教务地址与 X-Token",
+      "outputs": [
+        [
+          "studentId",
+          "str(body['data']['studentId'])"
+        ],
+        [
+          "studentName",
+          "str(body['data']['studentName'])"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/api/semester/list'",
+        "contentType": "application/json",
+        "headers": {
+          "Content-Type": "'application/json'",
+          "X-Token": "trim(token)"
+        }
+      },
+      "outputs": [
+        [
+          "termId",
+          "let rows = body['data']; let cur = filter(rows, fn(r) { str(r['currYearTerm']) == '1' }); len(cur) > 0 ? str(cur[0]['yearTermID']) : (len(rows) > 0 ? str(rows[0]['yearTermID']) : '')"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/api/teachTask/list'",
+        "contentType": "application/json",
+        "headers": {
+          "Content-Type": "'application/json'",
+          "X-Token": "trim(token)"
+        },
+        "body": [
+          [
+            "yearTermId",
+            "termId"
+          ],
+          [
+            "studId",
+            "studentId"
+          ],
+          [
+            "weekNum",
+            "''"
+          ]
+        ]
+      },
+      "once": true,
+      "probe": false,
+      "totalWeeks": "int(weeks)",
+      "term": "termId",
+      "maxSections": "14",
+      "rows": "body['data'] == null ? [] : body['data']",
+      "row": {
+        "name": "trim(str(pick(row, ['courName'])))",
+        "code": "str(pick(row, ['courId']))",
+        "group": "str(pick(row, ['courOrder']))",
+        "teacher": "row['teacherList'] == null ? str(pick(row, ['teachResponse', 'teacherName'])) : join(map(row['teacherList'], fn(t) { str(pick(t, ['teacherName'])) }), '、')",
+        "room": "str(pick(row, ['roomId']))",
+        "sections": "[int(pick(row, ['startSection'])), int(pick(row, ['endSection']))]",
+        "note": "str(pick(row, ['itemBatchId']))",
+        "day": "int(pick(row, ['weekDay']))",
+        "weeks": "let a = int(pick(row, ['weekBegin'])); let b = int(pick(row, ['weekEnd'])); let mode = str(pick(row, ['lessType'])); filter(range(a, b + 1), fn(w) { mode == '单周' ? w % 2 == 1 : mode == '双周' ? w % 2 == 0 : true })"
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/api/grade/select'",
+        "contentType": "application/json",
+        "headers": {
+          "Content-Type": "'application/json'",
+          "X-Token": "trim(token)"
+        },
+        "body": [
+          [
+            "yearTermId",
+            "''"
+          ],
+          [
+            "studId",
+            "studentId"
+          ],
+          [
+            "currentPage",
+            "1"
+          ],
+          [
+            "pageSize",
+            "100"
+          ],
+          [
+            "status",
+            "''"
+          ]
+        ]
+      },
+      "rows": "body['data'] == null ? [] : (body['data']['records'] == null ? [] : body['data']['records'])",
+      "rowTitle": "trim(str(pick(row, ['courName'])))",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "let s = str(pick(row, ['percAchieve'])); len(s) > 0 ? s : (len(str(pick(row, ['achieveGrade1']))) > 0 ? str(pick(row, ['achieveGrade1'])) : (len(str(pick(row, ['achieveGrade2']))) > 0 ? str(pick(row, ['achieveGrade2'])) : str(pick(row, ['noAchieveCause']))))",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "str(pick(row, ['courCredit']))",
+          "key": "credits"
+        },
+        {
+          "label": "绩点",
+          "expr": "str(pick(row, ['achieveQuot']))",
+          "key": "gpa"
+        },
+        {
+          "label": "课程性质",
+          "expr": "str(pick(row, ['reupFlagName']))",
+          "key": "type"
+        },
+        {
+          "label": "学期",
+          "expr": "str(pick(row, ['yearTermId']))",
+          "key": "term"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试",
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/api/exam/list'",
+        "contentType": "application/json",
+        "headers": {
+          "Content-Type": "'application/json'",
+          "X-Token": "trim(token)"
+        },
+        "body": [
+          [
+            "yearTermId",
+            "termId"
+          ],
+          [
+            "studId",
+            "studentId"
+          ],
+          [
+            "currentPage",
+            "1"
+          ],
+          [
+            "pageSize",
+            "100"
+          ],
+          [
+            "reUpFlag",
+            "''"
+          ]
+        ]
+      },
+      "rows": "body['data'] == null ? [] : (body['data']['records'] == null ? [] : body['data']['records'])",
+      "rowTitle": "trim(str(pick(row, ['courName'])))",
+      "columns": [
+        {
+          "label": "时间",
+          "expr": "let d = str(pick(row, ['examDate'])); let t = str(pick(row, ['timeExplain'])); len(d) > 0 || len(t) > 0 ? trim(d + ' ' + t) : '暂未安排'",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "str(pick(row, ['roomId']))",
+          "key": "location"
+        },
+        {
+          "label": "考试类型",
+          "expr": "str(pick(row, ['examType']))",
+          "key": "examName"
+        },
+        {
+          "label": "教师",
+          "expr": "row['teacherList'] == null ? '' : join(map(row['teacherList'], fn(t) { str(pick(t, ['teacherName'])) }), '、')",
+          "key": "teacher"
+        }
+      ]
+    }
+  ]
+}

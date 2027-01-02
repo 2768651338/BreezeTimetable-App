@@ -53,7 +53,7 @@ class AppConfigRepository @Inject constructor(
         try {
             store.read()?.let { cached ->
                 decode(cached.payload)?.let { data ->
-                    mutableConfig.value = AppConfig.fromRemote(data, json)
+                    mutableConfig.value = AppConfig.fromRemote(data)
                     fetchedAt = cached.fetchedAt
                 }
             }
@@ -79,7 +79,7 @@ class AppConfigRepository @Inject constructor(
                 check(ApiEnvelope.code(response) == 1) { ApiEnvelope.msg(response) }
                 val data = checkNotNull(ApiEnvelope.data(response))
                 check(matchesIdentity(data)) { "应用配置身份不匹配" }
-                val updated = AppConfig.fromRemote(data, json)
+                val updated = AppConfig.fromRemote(data)
                 fetchedAt = System.currentTimeMillis()
                 mutableConfig.value = updated
                 try {

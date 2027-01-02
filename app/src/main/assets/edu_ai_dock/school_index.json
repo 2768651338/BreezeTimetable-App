@@ -1,0 +1,2376 @@
+{
+  "protocol_version": 1,
+  "version_id": "2026-12-20T06:09:52Z",
+  "schools": [
+    {
+      "id": "AHCME",
+      "name": "安徽应用技术职业大学",
+      "initial": "A",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_f4a99967461f4a84b17d0c1bf68cade7",
+          "adapter_name": "安徽应用技术职业大学",
+          "category": 2,
+          "asset_js_path": "resources/AHCME/ahcme.js",
+          "import_url": "https://xbjw.ahcme.edu.cn/jwgl/xsmain.jsp",
+          "description": "登录综合教务系统并打开课表页面后点击导入，支持选择开课学期，自动读取整学期课程与节次作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "AHSTU",
+      "name": "安徽科技工程大学",
+      "initial": "A",
+      "adapters": [
+        {
+          "adapter_id": "AHSTU_01",
+          "adapter_name": "安徽科技工程大学AHSTU",
+          "category": 2,
+          "asset_js_path": "resources/AHSTU/ahstu.js",
+          "import_url": "https://jwxt.ahstu.edu.cn/eams/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期列表、整学期课程与教学周。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "WDU",
+      "name": "安徽文达信息工程学院",
+      "initial": "A",
+      "adapters": [
+        {
+          "adapter_id": "WDU_01",
+          "adapter_name": "安徽文达信息工程学院WDU",
+          "category": 2,
+          "asset_js_path": "resources/WDU/wdu.js",
+          "import_url": "http://172.16.1.53:8080/frame/homes.action",
+          "description": "脚本会自动读取学年学期与整学期课表。作息未包含，使用默认时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "BUCEA",
+      "name": "北京建筑大学",
+      "initial": "B",
+      "adapters": [
+        {
+          "adapter_id": "BUCEA_01",
+          "adapter_name": "北京建筑大学BUCEA",
+          "category": 2,
+          "asset_js_path": "resources/BUCEA/bucea.js",
+          "import_url": "https://ems.bucea.edu.cn/eams/homeExt.action",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "CDUT",
+      "name": "成都理工大学",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_11da60a8b3cc49378d33b6facf4b8521",
+          "adapter_name": "成都理工大学",
+          "category": 2,
+          "asset_js_path": "resources/CDUT/cdut.js",
+          "import_url": "https://jw.cdut.edu.cn/jsxsd/framework/xsMainV.htmlx",
+          "description": "登录强智教务并打开「学期理论课表」页面后点击导入，可选择学期并自动写入第 1–11 节作息时间。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "CQJY",
+      "name": "重庆交通职业学院",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_533a416b981f488db1882ef92733b8ab",
+          "adapter_name": "重庆交通职业学院",
+          "category": 2,
+          "asset_js_path": "resources/CQJY/cqjy.js",
+          "import_url": "https://jwpt.cqjy.edu.cn/jsxsd",
+          "description": "登录强智教务后点击导入即可，支持选择学年学期，自动抓取整学期课表与节次作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "CQUPT",
+      "name": "重庆邮电大学",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_e09bd874fdfa493b9e157eb4d4d09345",
+          "adapter_name": "重庆邮电大学",
+          "category": 2,
+          "asset_js_path": "resources/CQUPT/cqupt.js",
+          "import_url": "https://jwzx.cqupt.edu.cn/kebiao/kb_stu.php",
+          "description": "打开教务在线「按表格查询」整学期课表页面后点击导入，支持单双周与三节连上解析，并自动写入 12 节作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "CZJTU",
+      "name": "沧州交通学院",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "CZJTU_01",
+          "adapter_name": "沧州交通学院CZJTU",
+          "category": 2,
+          "asset_js_path": "resources/CZJTU/czjtu.js",
+          "import_url": "https://jw.vpn.czjtu.edu.cn/xtgl/index_initMenu.html?jsdm=xs",
+          "description": "正方教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会选择学年学期，读取整学期课表与作息，支持单双周。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "CZU",
+      "name": "常州大学",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "CZU_01",
+          "adapter_name": "常州大学CZU",
+          "category": 2,
+          "asset_js_path": "resources/CZU/czu.js",
+          "import_url": "https://zmvpn.cczu.edu.cn/enlink/sso/login?redirectUrl=https%3A%2F%2Fzmvpn.cczu.edu.cn%2Fhttp%2Fwebvpndc2d086cb5b297c15e661687e73c1549%2FView%2FindexTablejw.aspx&gate=https%3A%2F%2Fzmvpn.cczu.edu.cn",
+          "description": "正方教务课表适配。需要先登录 WebVPN 并进入教务「学分制选课课表」页面后再点导入；脚本会基于当前代理路径读取整学期课表，选择学期、展开周次并合并节次，使用学校 12 节作息。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "CDXY",
+      "name": "常德学院",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "CDXY_01",
+          "adapter_name": "常德学院CDXY",
+          "category": 2,
+          "asset_js_path": "resources/CDXY/cdxy.js",
+          "import_url": "http://172.16.12.13/jwglxt/",
+          "description": "正方教务课表适配。需要先打开「课表查询」页面再点导入；脚本会自动读取学年学期、整学期课表与节次作息。仅校园网可访问。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "CDVA",
+      "name": "成都艺术职业大学",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "CDVA_01",
+          "adapter_name": "成都艺术职业大学CDVA",
+          "category": 2,
+          "asset_js_path": "resources/CDVA/cdva.js",
+          "import_url": "https://jw.cdau.edu.cn/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "CSMU",
+      "name": "长沙医学院",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "CSMU_01",
+          "adapter_name": "长沙医学院CSMU",
+          "category": 2,
+          "asset_js_path": "resources/CSMU/csmu.js",
+          "import_url": "http://oa.csmu.edu.cn:8099/jsxsd",
+          "description": "青果教务课表适配。登录教务系统后直接点导入即可；脚本会让用户选择学年学期，解析整学期课表并写入作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "CDYX",
+      "name": "成都银杏酒店管理学院",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "CDYX_01",
+          "adapter_name": "成都银杏酒店管理学院CDYX",
+          "category": 2,
+          "asset_js_path": "resources/CDYX/cdyx.js",
+          "import_url": "https://jwxt.gingkoc.edu.cn",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "CDUTETC",
+      "name": "成都理工大学工程技术学院",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "CDUTETC_01",
+          "adapter_name": "成都理工大学工程技术学院CDUTETC",
+          "category": 2,
+          "asset_js_path": "resources/CDUTETC/cdutetc.js",
+          "import_url": "https://ac.cdutetc.cn/lyuapServer/login?service=https://jwgl.cdutetc.cn/sso/lyiotlogin",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "CQNU",
+      "name": "重庆师范大学",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "CQNU_01",
+          "adapter_name": "重庆师范大学CQNU",
+          "category": 2,
+          "asset_js_path": "resources/CQNU/cqnu.js",
+          "import_url": "https://jwglxt.cqnu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "CDAU",
+      "name": "成都农业科技职业学院",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "CDAU_01",
+          "adapter_name": "成都农业科技职业学院CDAU",
+          "category": 2,
+          "asset_js_path": "resources/CDAU/cdau.js",
+          "import_url": "https://jw.cdau.edu.cn/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        },
+        {
+          "adapter_id": "CDAU_02",
+          "adapter_name": "成都农业科技职业学院CDAU（新教务）",
+          "category": 2,
+          "asset_js_path": "resources/CDAU/cdau_eams.js",
+          "import_url": "http://jiaowu.cdnkxy.edu.cn/eams/homeExt.action",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "DLGC",
+      "name": "大连工程学院",
+      "initial": "D",
+      "adapters": [
+        {
+          "adapter_id": "DLGC_01",
+          "adapter_name": "大连工程学院DLGC",
+          "category": 2,
+          "asset_js_path": "resources/DLGC/dlgc.js",
+          "import_url": "https://jw.dlutci.edu.cn",
+          "description": "金智教务课表适配。登录教务系统后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表、校历与作息。若当前页面不是教务系统页面，请先打开一次。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "DLNU",
+      "name": "大连民族大学",
+      "initial": "D",
+      "adapters": [
+        {
+          "adapter_id": "DLNU_01",
+          "adapter_name": "大连民族大学DLNU",
+          "category": 2,
+          "asset_js_path": "resources/DLNU/dlnu.js",
+          "import_url": "http://jwyd.dlnu.edu.cn/sjd/#/login",
+          "description": "定制 SPA 教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息。多校区时先选择校区。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "EZPC",
+      "name": "鄂州职业大学",
+      "initial": "E",
+      "adapters": [
+        {
+          "adapter_id": "EZPC_01",
+          "adapter_name": "鄂州职业大学EZPC",
+          "category": 2,
+          "asset_js_path": "resources/EZPC/ezpc.js",
+          "import_url": "https://jwxt.ezu.cn/ezzyjw/frame/homes.action",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学期列表、整学期课程与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "FAFU",
+      "name": "福建农林大学",
+      "initial": "F",
+      "adapters": [
+        {
+          "adapter_id": "FAFU_01",
+          "adapter_name": "福建农林大学FAFU",
+          "category": 2,
+          "asset_js_path": "resources/FAFU/fafu.js",
+          "import_url": "http://jwgl.fafu.edu.cn/",
+          "description": "登录教务系统后直接点击导入，自动读取整学期课表与作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "FAFU_JSXY",
+      "name": "福建农林大学金山学院",
+      "initial": "F",
+      "adapters": [
+        {
+          "adapter_id": "FAFU_JSXY_01",
+          "adapter_name": "福建农林大学金山学院",
+          "category": 2,
+          "asset_js_path": "resources/FAFU_JSXY/fafu.js",
+          "import_url": "http://jsxyjwgl.fafu.edu.cn/",
+          "description": "登录教务系统后直接点击导入，自动读取整学期课表与作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "FJJX",
+      "name": "福建江夏学院",
+      "initial": "F",
+      "adapters": [
+        {
+          "adapter_id": "FJJX_01",
+          "adapter_name": "福建江夏学院FJJX",
+          "category": 2,
+          "asset_js_path": "resources/FJJX/fjjx.js",
+          "import_url": "https://ehall.fjjxu.edu.cn/new/index.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。需在教务系统（jwglxt）页面内运行，导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "FOSU",
+      "name": "佛山大学",
+      "initial": "F",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_4442d6160e544038b5c7429673c72d89",
+          "adapter_name": "佛山大学",
+          "category": 2,
+          "asset_js_path": "resources/FOSU/fosu.js",
+          "import_url": "https://100.fosu.edu.cn/",
+          "description": "登录强智教务系统后点击导入即可，支持选择学期并自动写入 14 节作息时间（部分网络环境需校园网或 VPN）。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "FJCPC",
+      "name": "福建船政交通职业学院",
+      "initial": "F",
+      "adapters": [
+        {
+          "adapter_id": "FJCPC_01",
+          "adapter_name": "福建船政交通职业学院FJCPC",
+          "category": 2,
+          "asset_js_path": "resources/FJCPC/fjcpc.js",
+          "import_url": "https://sso1.fjcpc.edu.cn/casx/#/login?redirect_uri=aHR0cHM6Ly9zc28xLmZqY3BjLmVkdS5jbi9zc294L2F1dGh6L29hdXRoL2F1dGhvcml6ZT9hcHByb3ZhbF9wcm9tcHQ9YXV0byZjbGllbnRfaWQ9ZDA5OThhMDUtZTgwZS00OThlLTg5MzItMGFlZTMxNWNjODk4JmZsYWc9UkhNSF9NT0JJTEVfSlNUX1RZU0ZSWiZyZWRpcmVjdF91cmk9aHR0cHMlM0ElMkYlMkZhcHAuZmpjcGMuZWR1LmNuJTJGY3pkdGZ3bW9iaWxlJTJGc3NvJnJlc3BvbnNlX3R5cGU9Y29kZSZzdGF0ZT0",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期与整学期课表。作息未包含，使用默认时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "FSPT",
+      "name": "佛山职业技术学院",
+      "initial": "F",
+      "adapters": [
+        {
+          "adapter_id": "FSPT_01",
+          "adapter_name": "佛山职业技术学院FSPT",
+          "category": 2,
+          "asset_js_path": "resources/FSPT/fspt.js",
+          "import_url": "https://jwgl.fspt.edu.cn",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期与整学期课表。作息未包含，使用默认时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "NUIT",
+      "name": "广东东软学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "NUIT_01",
+          "adapter_name": "广东东软学院NUIT",
+          "category": 2,
+          "asset_js_path": "resources/NUIT/nuit.js",
+          "import_url": "http://jw.nuit.edu.cn/",
+          "description": "教务系统课表适配（仅校园网可访问）。登录教务系统后直接点导入即可，不需要手动进入课表页；脚本会自动读取学期、校区、整学期课表与作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GDYSYY",
+      "name": "广东亚视演艺职业学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GDYSYY_01",
+          "adapter_name": "广东亚视演艺职业学院GDYSYY",
+          "category": 2,
+          "asset_js_path": "resources/GDYSYY/gdysyy.js",
+          "import_url": "http://218.15.231.30:8095/jwglxt/xtgl/login_slogin.html",
+          "description": "正方教务 V9 接口适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GUPT",
+      "name": "广东邮电职业技术学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GUPT_01",
+          "adapter_name": "广东邮电职业技术学院GUPT",
+          "category": 2,
+          "asset_js_path": "resources/GUPT/gupt.js",
+          "import_url": "https://www.gupt.edu.cn/jwglxt/xtgl/index_initMenu.html?jsdm=xs",
+          "description": "正方教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会选择学年学期，读取整学期课表与 11 节作息，支持单双周并合并连堂。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GPNU",
+      "name": "广东技术师范大学",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GPNU_01",
+          "adapter_name": "广东技术师范大学GPNU",
+          "category": 2,
+          "asset_js_path": "resources/GPNU/gpnu.js",
+          "import_url": "https://jwglxt.gpnu.edu.cn/sso/lyiotlogin",
+          "description": "教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课程、节次作息与校历。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GDIPU",
+      "name": "广东轻工职业技术大学",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GDIPU_01",
+          "adapter_name": "广东轻工职业技术大学GDIPU",
+          "category": 2,
+          "asset_js_path": "resources/GDIPU/gdipu.js",
+          "import_url": "https://jw.gdipu.edu.cn",
+          "description": "青果教务课表适配。需要先在教务系统打开「学期理论课表」页面，再点导入；脚本会让用户选择学期，解析整学期课表、教师、教室、周次与节次作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GXVNU",
+      "name": "广西职业师范学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GXVNU_01",
+          "adapter_name": "广西职业师范学院GXVNU",
+          "category": 2,
+          "asset_js_path": "resources/GXVNU/gxvnu.js",
+          "import_url": "https://jw.gxvnu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "正方教务课表适配。登录教务系统后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息，并去除地点中的校区字样。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GXUFE",
+      "name": "广西财经学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GXUFE_01",
+          "adapter_name": "广西财经学院GXUFE",
+          "category": 2,
+          "asset_js_path": "resources/GXUFE/gxufe.js",
+          "import_url": "https://jwglxt.gxufe.edu.cn/frame/homes.action",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期与整学期课表。作息未包含，使用默认时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GDEP",
+      "name": "广东工程职业技术学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GDEP_01",
+          "adapter_name": "广东工程职业技术学院GDEP",
+          "category": 2,
+          "asset_js_path": "resources/GDEP/gdep.js",
+          "import_url": "https://zf.gdep.edu.cn",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期和整学期课表，并在导入前二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GXLVTC",
+      "name": "广西物流职业技术学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_d53462315f944820998c87db794ba4a1",
+          "adapter_name": "广西物流职业技术学院",
+          "category": 2,
+          "asset_js_path": "resources/GXLVTC/gxlvtc.js",
+          "import_url": "https://jw.gxlvtc.edu.cn/jwapp/sys/wdkbMobile/*default/index.do",
+          "description": "登录移动教务系统后点击导入即可，可选择学期，自动读取全学期课程及节次时间表。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "GYIST",
+      "name": "贵阳信息科技学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GYIST_01",
+          "adapter_name": "贵阳信息科技学院GYIST",
+          "category": 2,
+          "asset_js_path": "resources/GYIST/gyist.js",
+          "import_url": "https://tmis.gyiist.edu.cn/sso/sytlogin",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期和整学期课表，并在导入前二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GLUTNN",
+      "name": "桂林理工大学南宁分校",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GLUTNN_01",
+          "adapter_name": "桂林理工大学南宁分校GLUTNN",
+          "category": 2,
+          "asset_js_path": "resources/GLUTNN/glutnn.js",
+          "import_url": "http://jw.glutnn.cn/academic/index_frame.jsp",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GXUST",
+      "name": "广西科技大学",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GXUST_01",
+          "adapter_name": "广西科技大学GXUST",
+          "category": 2,
+          "asset_js_path": "resources/GXUST/gxust.js",
+          "import_url": "http://jwxt.gxust.edu.cn/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GXXD",
+      "name": "广西现代职业技术学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GXXD_01",
+          "adapter_name": "广西现代职业技术学院GXXD",
+          "category": 2,
+          "asset_js_path": "resources/GXXD/gxxd.js",
+          "import_url": "https://pc.gxxd.net.cn/home",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期与整学期课表。作息未包含，使用默认时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GDUPT",
+      "name": "广东石油化工学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GDUPT_01",
+          "adapter_name": "广东石油化工学院GDUPT",
+          "category": 2,
+          "asset_js_path": "resources/GDUPT/gdupt.js",
+          "import_url": "https://webvpn2.gdupt.edu.cn",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GSAU",
+      "name": "甘肃农业大学",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GSAU_01",
+          "adapter_name": "甘肃农业大学GSAU",
+          "category": 2,
+          "asset_js_path": "resources/GSAU/gsau.js",
+          "import_url": "http://jwgl.gsau.edu.cn",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HSTC",
+      "name": "韩山师范学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_de5454c79f9f43b3ad660699ddd160f5",
+          "adapter_name": "韩山师范学院",
+          "category": 2,
+          "asset_js_path": "resources/HSTC/hstc.js",
+          "import_url": "https://webvpn.hstc.edu.cn/https/77726476706e69737468656265737421fae00f9434246b1e7b0c9ce29b5b/eams/homeExt.action",
+          "description": "通过 WebVPN 登录树维教务系统后点击导入即可，可选择学期并自动导入整学期课表与 12 节全校作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "HSXY",
+      "name": "徽商职业学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_0fa7c02441734c0181f1ab7fd0f5e1bd",
+          "adapter_name": "徽商职业学院",
+          "category": 2,
+          "asset_js_path": "resources/HSXY/hsxy.js",
+          "import_url": "https://jwgl.hsxy.edu.cn/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html",
+          "description": "登录正方教务并打开个人课表页面（等待课表网格加载完成）后点击导入，可自动合并周次并写入 10 节作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "HUWAI",
+      "name": "湖南外国语职业学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HUWAI_01",
+          "adapter_name": "湖南外国语职业学院 正方教务",
+          "category": 2,
+          "asset_js_path": "resources/HUWAI/huwai.js",
+          "import_url": "https://jw.huwai.edu.cn:8010/jwglxt/",
+          "description": "正方教务 V9 接口适配。登录后自动读取学年学期、课表、校历与作息，导入前可选择学年与学期。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HBUE",
+      "name": "湖北第二师范学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HBUE_01",
+          "adapter_name": "湖北第二师范学院HBUE",
+          "category": 2,
+          "asset_js_path": "resources/HBUE/hbue.js",
+          "import_url": "https://jwxt.hue.edu.cn/",
+          "description": "青果教务课表适配。登录教务系统后直接点导入即可，不需要手动进入课表页；脚本会自动读取学期、整学期课表与作息。若当前页面不是教务系统页面，请先打开一次。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HBPU",
+      "name": "湖北理工学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HBPU_01",
+          "adapter_name": "湖北理工学院HBPU",
+          "category": 2,
+          "asset_js_path": "resources/HBPU/hbpu.js",
+          "import_url": "https://jwglnew.hbpu.edu.cn",
+          "description": "正方教务课表适配。登录教务系统后直接点导入即可；脚本会读取学年学期下拉、整学期课表与节次作息，并保留教师和上课地点。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HNKJZY",
+      "name": "湖南科技职业学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HNKJZY_01",
+          "adapter_name": "湖南科技职业学院HNKJZY",
+          "category": 2,
+          "asset_js_path": "resources/HNKJZY/hnkjzy.js",
+          "import_url": "https://www.hnkjzy.edu.cn/",
+          "description": "教务系统课表适配。登录教务系统后直接点导入即可，不需要手动进入课表页；脚本会自动读取学期、校区、整学期课表与作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HPU",
+      "name": "河南理工大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HPU_01",
+          "adapter_name": "河南理工大学HPU",
+          "category": 2,
+          "asset_js_path": "resources/HPU/hpu.js",
+          "import_url": "https://zhlg.hpu.edu.cn/",
+          "description": "正方 eams 教务课表适配。登录教务系统后直接点导入即可，不需要手动进入课表页；脚本会自动读取学期、整学期课表与作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HNMY",
+      "name": "河南牧业经济学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HNMY_01",
+          "adapter_name": "河南牧业经济学院HNMY",
+          "category": 2,
+          "asset_js_path": "resources/HNMY/hnmy.js",
+          "import_url": "https://hnuahe.jw.chaoxing.com/admin",
+          "description": "超星教务课表适配。登录教务系统后直接点导入即可，不需要手动进入课表页；脚本会读取学年学期列表、整学期课表与作息。可切换学年学期，导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HNXXTJ",
+      "name": "河南信息统计职业学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HNXXTJ_01",
+          "adapter_name": "河南信息统计职业学院HNXXTJ",
+          "category": 2,
+          "asset_js_path": "resources/HNXXTJ/hnxxtj.js",
+          "import_url": "https://sfrz.ywhnty.com/cas/login?service=http%3A%2F%2Fqgjw.ywhnty.com%2Fcaslogin",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会读取学年学期和整学期课表，列表接口失败时自动改用二维表接口。作息未包含，使用默认时间。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HUNNU",
+      "name": "湖南师范大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HUNNU_01",
+          "adapter_name": "湖南师范大学HUNNU",
+          "category": 2,
+          "asset_js_path": "resources/HUNNU/hunnu.js",
+          "import_url": "https://jwglnew.hunnu.edu.cn/eams/homeExt.action",
+          "description": "本科教学管理平台（EAMS）课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学期、整学期课表、教学周数与作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HUBU",
+      "name": "湖北大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HUBU_01",
+          "adapter_name": "湖北大学HUBU",
+          "category": 2,
+          "asset_js_path": "resources/HUBU/hubu.js",
+          "import_url": "https://jwxt.hubu.edu.cn/jsxsd/framework/xsMain.jsp",
+          "description": "金智 jsxsd 教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、多校区课表、作息与教学周数。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HRBHD",
+      "name": "哈尔滨华德学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HRBHD_01",
+          "adapter_name": "哈尔滨华德学院HRBHD",
+          "category": 2,
+          "asset_js_path": "resources/HRBHD/hrbhd.js",
+          "import_url": "http://112.102.214.203:8108/jwglxt/xtgl/login_slogin.html",
+          "description": "正方教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年、学期、整学期课表与作息。如校外无法打开，请连接校园网或学校 VPN。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HBJG",
+      "name": "河北建筑工程学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HBJG_01",
+          "adapter_name": "河北建筑工程学院HBJG",
+          "category": 2,
+          "asset_js_path": "resources/HBJG/hbjg.js",
+          "import_url": "https://jwx.hebiace.edu.cn",
+          "description": "教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课程、教师、教室、周次与节次作息。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HBDZHX",
+      "name": "河北地质大学华信学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HBDZHX_01",
+          "adapter_name": "河北地质大学华信学院HBDZHX",
+          "category": 2,
+          "asset_js_path": "resources/HBDZHX/hbdzhx.js",
+          "import_url": "http://61.182.88.214:8090/jsxsd/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HNIE",
+      "name": "湖南工程学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HNIE_01",
+          "adapter_name": "湖南工程学院HNIE",
+          "category": 2,
+          "asset_js_path": "resources/HNIE/hnie.js",
+          "import_url": "https://jwcmis.hnie.edu.cn/",
+          "description": "教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课程与校历周次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HZNU",
+      "name": "杭州师范大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HZNU_01",
+          "adapter_name": "杭州师范大学HZNU",
+          "category": 2,
+          "asset_js_path": "resources/HZNU/hznu.js",
+          "import_url": "http://jwxt.hznu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SCAU",
+      "name": "华南农业大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "SCAU_01",
+          "adapter_name": "华南农业大学SCAU",
+          "category": 2,
+          "asset_js_path": "resources/SCAU/scau.js",
+          "import_url": "https://jwzf.scau.edu.cn/jwglxt/xtgl/index_initMenu.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HEBUST",
+      "name": "河北科技大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HEBUST_01",
+          "adapter_name": "河北科技大学HEBUST",
+          "category": 2,
+          "asset_js_path": "resources/HEBUST/hebust.js",
+          "import_url": "https://jw.hebust.edu.cn/hbkjjw/frame/homepage",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HAINU",
+      "name": "海南大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HAINU_01",
+          "adapter_name": "海南大学HAINU",
+          "category": 2,
+          "asset_js_path": "resources/HAINU/hainu.js",
+          "import_url": "https://authserver.hainanu.edu.cn/authserver/login?service=https%3A%2F%2Fehall.hainanu.edu.cn%2Flogin%3FportalService%3Dhttps%253A%252F%252Fehall.hainanu.edu.cn%252Fdefault%252Findex.html%2523%252F#/home",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HNFI",
+      "name": "湖南财经工业职业技术学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HNFI_01",
+          "adapter_name": "湖南财经工业职业技术学院HNFI",
+          "category": 2,
+          "asset_js_path": "resources/HNFI/hnfi.js",
+          "import_url": "http://61.187.182.66:8080/jsxsd/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HAINMC",
+      "name": "海南医科大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HAINMC_01",
+          "adapter_name": "海南医科大学HAINMC",
+          "category": 2,
+          "asset_js_path": "resources/HAINMC/hainmc.js",
+          "import_url": "http://jwglxt.hainmc.edu.cn/cas/login.action",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HBKJ",
+      "name": "河北科技学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HBKJ_01",
+          "adapter_name": "河北科技学院HBKJ",
+          "category": 2,
+          "asset_js_path": "resources/HBKJ/hbkj.js",
+          "import_url": "https://jw.hbkjxy.cn/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HNAE",
+      "name": "湖南汽车工程职业大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HNAE_01",
+          "adapter_name": "湖南汽车工程职业大学HNAE",
+          "category": 2,
+          "asset_js_path": "resources/HNAE/hnae.js",
+          "import_url": "https://www.hnae.edu.cn/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期与整学期课表。作息未包含，使用默认时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HBC",
+      "name": "湖北商贸学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HBC_01",
+          "adapter_name": "湖北商贸学院HBC",
+          "category": 2,
+          "asset_js_path": "resources/HBC/hbc.js",
+          "import_url": "https://jwxt.hbc.edu.cn/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HBGT",
+      "name": "湖北国土资源职业学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HBGT_01",
+          "adapter_name": "湖北国土资源职业学院HBGT",
+          "category": 2,
+          "asset_js_path": "resources/HBGT/hbgt.js",
+          "import_url": "https://aic.hbgt.com.cn/log/eight/login.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HTCRH",
+      "name": "湖南高速铁路职业技术学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HTCRH_01",
+          "adapter_name": "湖南高速铁路职业技术学院HTCRH",
+          "category": 2,
+          "asset_js_path": "resources/HTCRH/htcrh.js",
+          "import_url": "https://authserver.htcrh.com/authserver/login?service=https%3A%2F%2Fehall.htcrh.com%3A443%2Flogin",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HUUC",
+      "name": "河南城建学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HUUC_01",
+          "adapter_name": "河南城建学院HUUC",
+          "category": 2,
+          "asset_js_path": "resources/HUUC/huuc.js",
+          "import_url": "http://jwglxt.huuc.edu.cn:8061/admin/indexMain/M140202",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HUTB",
+      "name": "湖南工商大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HUTB_01",
+          "adapter_name": "湖南工商大学HUTB",
+          "category": 2,
+          "asset_js_path": "resources/HUTB/hutb.js",
+          "import_url": "https://cas.hutb.edu.cn/lyuapServer/login?service=http%3A%2F%2Fjwgl.hutb.edu.cn%2F",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期与整学期课表。作息未包含，使用默认时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HBSI",
+      "name": "河北软件职业技术学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HBSI_01",
+          "adapter_name": "河北软件职业技术学院HBSI",
+          "category": 2,
+          "asset_js_path": "resources/HBSI/hbsi.js",
+          "import_url": "https://jw.hbsi.edu.cn/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期与整学期课表。作息未包含，使用默认时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HNMU",
+      "name": "湖南医药学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HNMU_01",
+          "adapter_name": "湖南医药学院HNMU",
+          "category": 2,
+          "asset_js_path": "resources/HNMU/hnmu.js",
+          "import_url": "https://jwgl.hnmu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "JMPT",
+      "name": "江门职业技术学院",
+      "initial": "J",
+      "adapters": [
+        {
+          "adapter_id": "JMPT_01",
+          "adapter_name": "江门职业技术学院JMPT",
+          "category": 2,
+          "asset_js_path": "resources/JMPT/jmpt.js",
+          "import_url": "http://10.4.2.11:8181/JmptJwxt/ZzUsrLogin",
+          "description": "教务系统课表适配，仅校园网可访问。登录后直接点导入即可，不需要手动进入课表页；脚本会读取当前学期整学期课表页面，解析课程、周次（含单双周）与 12 节作息。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "JHUN",
+      "name": "江汉大学",
+      "initial": "J",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_fd898898d3544eda8ebe4b5534a95165",
+          "adapter_name": "江汉大学",
+          "category": 2,
+          "asset_js_path": "resources/JHUN/jhun.js",
+          "import_url": "https://jwxt.jhun.edu.cn/frame/homes.action",
+          "description": "登录教务系统门户后点击导入。当前固定读取 2026-2027 学年第 1 学期课表，不含作息时间表，导入后可在课表设置中核对作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "JIT",
+      "name": "金陵科技学院",
+      "initial": "J",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_5d8608fd682e4d609a032ef0d5986ef5",
+          "adapter_name": "金陵科技学院",
+          "category": 2,
+          "asset_js_path": "resources/JIT/jit.js",
+          "import_url": "https://jwxt.jit.edu.cn/",
+          "description": "登录正方教务系统（或打开个人课表页）后点击导入，可切换学年学期并写入 11 节作息时间。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "JXLSXY",
+      "name": "江西旅游商贸职业学院",
+      "initial": "J",
+      "adapters": [
+        {
+          "adapter_id": "JXLSXY_01",
+          "adapter_name": "江西旅游商贸职业学院JXLSXY",
+          "category": 2,
+          "asset_js_path": "resources/JXLSXY/jxlsxy.js",
+          "import_url": "https://home.jxlsxy.edu.cn/StudentMobileOA/#/home",
+          "description": "教务课表适配。登录学校信息门户后直接点导入即可，不需要手动进入课表页；脚本会自动读取学期列表、逐周抓取整学期课表并写入作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "JXDZ",
+      "name": "江西电子信息职业技术学院",
+      "initial": "J",
+      "adapters": [
+        {
+          "adapter_id": "JXDZ_01",
+          "adapter_name": "江西电子信息职业技术学院JXDZ",
+          "category": 2,
+          "asset_js_path": "resources/JXDZ/jxdz.js",
+          "import_url": "https://report2.jw.chaoxing.com/report/reportJsp/showReport.jsp?v_ids=WGEyQ0FE4B3FCB8EE84772731C208CC38310EC178C15B4C016D3249C53DA90D0FF24C0C200B73B46567C78&v_xnxq=2026-2027-1&v_ydd=1&rpx=jxdzxy%2Fpkgl%2Fkbprint%2Fxskb.rpx&_sn=32dc52bf80f8b397c8c4239c5d116ab7c83b6ec65b08ce29de51c0a3460dbcb214084cc630456aa7bf565f958627e8033feb66bc151d8e2ea4bc36ec056418265c1c31d2a36996190abf5ec90c4e88e0dffe3ac82930b5fdcbfefea00265551156ab698a9050ac4ba74d6af00d810b33de6dbc6270914ed2bbfb12f02827e5dc6906d19ef86bb7b7f16c13463ec81",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "LNXL",
+      "name": "辽宁中医药大学杏林学院",
+      "initial": "L",
+      "adapters": [
+        {
+          "adapter_id": "LNXL_01",
+          "adapter_name": "辽宁中医药大学杏林学院LNXL",
+          "category": 2,
+          "asset_js_path": "resources/LNXL/lnxl.js",
+          "import_url": "http://59.46.67.198:60001/tmweb_xl/login.aspx",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期列表与整学期课程，切换学期后会校验是否生效。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "IMTCME",
+      "name": "内蒙古机电职业技术学院",
+      "initial": "N",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_8190fb0c8e0545f6ac2e3a69d70318b6",
+          "adapter_name": "内蒙古机电职业技术学院",
+          "category": 2,
+          "asset_js_path": "resources/IMTCME/imtcme.js",
+          "import_url": "http://jwxt.imtcme.edu.cn/jwapp/sys/kcbcx/*default/index.do",
+          "description": "登录教务系统并打开班级课表页面后点击导入，可自动识别班级代码并读取整学期课表与 12 节作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "QDGC",
+      "name": "青岛工程职业学院",
+      "initial": "Q",
+      "adapters": [
+        {
+          "adapter_id": "QDGC_01",
+          "adapter_name": "青岛工程职业学院QDGC",
+          "category": 2,
+          "asset_js_path": "resources/QDGC/qdgc.js",
+          "import_url": "http://wxjw.qdec.edu.cn:8001/sjd/#/new/Home",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会读取教学周并逐周拉取整学期课表，合并去重，课程使用接口返回的真实起止时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "QIT",
+      "name": "青岛工学院",
+      "initial": "Q",
+      "adapters": [
+        {
+          "adapter_id": "QIT_01",
+          "adapter_name": "青岛工学院QIT",
+          "category": 2,
+          "asset_js_path": "resources/QIT/qit.js",
+          "import_url": "http://jw.qit.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "正方教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年、学期、整学期课表与作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "QUST",
+      "name": "青岛科技大学",
+      "initial": "Q",
+      "adapters": [
+        {
+          "adapter_id": "QUST_01",
+          "adapter_name": "青岛科技大学QUST",
+          "category": 2,
+          "asset_js_path": "resources/QUST/qust.js",
+          "import_url": "https://bsdt.qust.edu.cn/personal-center",
+          "description": "bsdt 教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本按学期日期区间读取整学期课程，并写入学校固定 10 节作息。校外访问需先登录学校 WebVPN。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "QZTC",
+      "name": "泉州师范学院",
+      "initial": "Q",
+      "adapters": [
+        {
+          "adapter_id": "QZTC_01",
+          "adapter_name": "泉州师范学院QZTC",
+          "category": 2,
+          "asset_js_path": "resources/QZTC/qztc.js",
+          "import_url": "https://jw.qztc.edu.cn",
+          "description": "教务课表适配。需要先在教务系统打开「学生课表 / 我的课表」并选好学期，再点导入；脚本读取当前课表页，解析课程、教师、教室、周次和节次时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        },
+        {
+          "adapter_id": "QZTC_02",
+          "adapter_name": "泉州师范学院QZTC（新版教务）",
+          "category": 2,
+          "asset_js_path": "resources/QZTC/qztc2.js",
+          "import_url": "https://jw.qztc.edu.cn",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期和整学期课表，并在导入前二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SCITC",
+      "name": "四川信息职业技术学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SCITC_01",
+          "adapter_name": "四川信息职业技术学院SCITC",
+          "category": 2,
+          "asset_js_path": "resources/SCITC/scitc.js",
+          "import_url": "https://zhcx.scitc.edu.cn/",
+          "description": "教务课表适配。登录信息门户后直接点导入即可；脚本会读取课表页的学年学期并解析整学期课表与作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SHZU",
+      "name": "石河子大学",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SHZU_01",
+          "adapter_name": "石河子大学SHZU",
+          "category": 2,
+          "asset_js_path": "resources/SHZU/shzu.js",
+          "import_url": "https://jwgl.shzu.edu.cn",
+          "description": "青果教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会切换学期、读取整学期课表与作息，支持单双周。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SXNU",
+      "name": "山西师范大学",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SXNU_01",
+          "adapter_name": "山西师范大学SXNU",
+          "category": 2,
+          "asset_js_path": "resources/SXNU/sxnu.js",
+          "import_url": "https://jwxt.sxnu.edu.cn/jsxsd/",
+          "description": "金智 jsxsd 教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表、作息与教学周数。如校外无法打开，请连接校园网或学校 VPN。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SXIT",
+      "name": "山西工学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SXIT_01",
+          "adapter_name": "山西工学院SXIT",
+          "category": 2,
+          "asset_js_path": "resources/SXIT/sxit.js",
+          "import_url": "http://172.16.46.67:1000/jwglxt/xtgl/login_slogin.html",
+          "description": "正方教务系统课表适配，仅校园网可访问。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年、学期、整学期课表、作息与节次时长。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SCAUZJ",
+      "name": "华南农业大学珠江学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SCAUZJ_01",
+          "adapter_name": "华南农业大学珠江学院SCAUZJ",
+          "category": 2,
+          "asset_js_path": "resources/SCAUZJ/scauzj.js",
+          "import_url": "http://202.103.141.242:801/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SDAEU",
+      "name": "山东农业工程学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SDAEU_01",
+          "adapter_name": "山东农业工程学院SDAEU",
+          "category": 2,
+          "asset_js_path": "resources/SDAEU/sdaeu.js",
+          "import_url": "https://jwxt.sdaeu.edu.cn/cas/login.action",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SHMTU",
+      "name": "上海海事大学",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SHMTU_01",
+          "adapter_name": "上海海事大学SHMTU",
+          "category": 2,
+          "asset_js_path": "resources/SHMTU/shmtu.js",
+          "import_url": "https://jwxt.shmtu.edu.cn/shmtu/courseTableForStd.action",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期和整学期课表，并在导入前二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SUES",
+      "name": "上海工程技术大学",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_5bcbff7cccdc4cf9b356561437c1bc92",
+          "adapter_name": "上海工程技术大学",
+          "category": 2,
+          "asset_js_path": "resources/SUES/sues.js",
+          "import_url": "https://jxfw.sues.edu.cn/student/home",
+          "description": "登录教务系统并打开「我的课表」页面等待课表加载完成后点击导入，保留每门课真实起止时间与开学日期（如校外无法打开，请连接校园网或 VPN）。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "SXVT",
+      "name": "绍兴职业技术学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SXVT_01",
+          "adapter_name": "绍兴职业技术学院SXVT",
+          "category": 2,
+          "asset_js_path": "resources/SXVT/sxvt.js",
+          "import_url": "https://sxvtc.jw.chaoxing.com/admin/?loginType=1",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期和整学期课表，并在导入前二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "CTGU",
+      "name": "三峡大学",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "CTGU_01",
+          "adapter_name": "三峡大学研究生教务",
+          "category": 3,
+          "asset_js_path": "resources/CTGU/ctgu_postgraduate.js",
+          "import_url": "http://yjsgl.ctgu.edu.cn/gmis5/home/stulogin",
+          "description": "研究生教务管理系统。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期与整学期课表。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "STIEI",
+      "name": "上海电子信息职业技术学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "STIEI_01",
+          "adapter_name": "上海电子信息职业技术学院STIEI",
+          "category": 2,
+          "asset_js_path": "resources/STIEI/stiei.js",
+          "import_url": "https://os.stiei.edu.cn/auth/login?client_id=b03gp31BoUzKYv_yn7NUHySeCxqb2un_6vPHRjOF6Es&redirect_uri=https://jiaowunew.stiei.edu.cn&response_type=code",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "TJRA",
+      "name": "天津仁爱学院",
+      "initial": "T",
+      "adapters": [
+        {
+          "adapter_id": "TJRA_01",
+          "adapter_name": "天津仁爱学院TJRA",
+          "category": 2,
+          "asset_js_path": "resources/TJRA/tjra.js",
+          "import_url": "http://jwgl.tjrac.edu.cn/xtgl/login_slogin.html",
+          "description": "正方教务课表适配。登录教务系统后直接点导入即可；脚本会让用户选择学年学期，解析整学期课表并读取节次作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "TJMC",
+      "name": "天津海运职业学院",
+      "initial": "T",
+      "adapters": [
+        {
+          "adapter_id": "TJMC_01",
+          "adapter_name": "天津海运职业学院TJMC",
+          "category": 2,
+          "asset_js_path": "resources/TJMC/tjmc.js",
+          "import_url": "https://hycas.tjmc.edu.cn/cas/login?service=https%3A%2F%2Fhymh.tjmc.edu.cn%2F",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "TZC",
+      "name": "台州学院",
+      "initial": "T",
+      "adapters": [
+        {
+          "adapter_id": "TZC_01",
+          "adapter_name": "台州学院TZC",
+          "category": 2,
+          "asset_js_path": "resources/TZC/tzc.js",
+          "import_url": "https://sso.tzc.edu.cn/login?service=https:%2F%2Fjwglxt.tzc.edu.cn%2Fsso%2Fjasiglogin",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "WFU",
+      "name": "潍坊学院",
+      "initial": "W",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_8a23e6d163464d1ca562ed9de08ead69",
+          "adapter_name": "潍坊学院",
+          "category": 2,
+          "asset_js_path": "resources/WFU/wfu.js",
+          "import_url": "https://e.wfu.edu.cn/h5/",
+          "description": "登录移动校园门户后点击导入即可，可选择学期，自动读取全学期课表、开学日期与节次作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "WUHUES",
+      "name": "武汉工程科技学院",
+      "initial": "W",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_11534957c35e4f61add96e4eaceb1fdd",
+          "adapter_name": "武汉工程科技学院",
+          "category": 2,
+          "asset_js_path": "resources/WUHUES/wuhues.js",
+          "import_url": "http://jw.wuhues.com/whgckjxy_jsxsd/xskb/xskb_list.do",
+          "description": "登录强智教务并打开「学期理论课表」页面后点击导入，可选择学期并导入整学期课程；未包含作息时间表，导入后可在课表设置中核对作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "WTBU",
+      "name": "武汉工商学院",
+      "initial": "W",
+      "adapters": [
+        {
+          "adapter_id": "WTBU_01",
+          "adapter_name": "武汉工商学院WTBU",
+          "category": 2,
+          "asset_js_path": "resources/WTBU/wtbu.js",
+          "import_url": "https://portal.wtbu.edu.cn/",
+          "description": "正方 EAMS 教务课表适配。登录教务系统后直接点导入即可，不需要手动进入课表页；脚本会读取学年学期、整学期课表，并尽力读取页面中的作息时间。可切换学年学期，导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "WHIT",
+      "name": "芜湖职业技术大学",
+      "initial": "W",
+      "adapters": [
+        {
+          "adapter_id": "WHIT_01",
+          "adapter_name": "芜湖职业技术大学WHIT",
+          "category": 2,
+          "asset_js_path": "resources/WHIT/whit.js",
+          "import_url": "https://jwxt.whit.edu.cn/jwgl/jsp/app/xlogin.jsp",
+          "description": "教务课表适配。登录教务系统后直接点导入即可；脚本会自动获取学号、选择学期，并读取整学期课表与节次作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "WUIT",
+      "name": "武昌工学院",
+      "initial": "W",
+      "adapters": [
+        {
+          "adapter_id": "WUIT_01",
+          "adapter_name": "武昌工学院WUIT",
+          "category": 2,
+          "asset_js_path": "resources/WUIT/wuit.js",
+          "import_url": "https://jwglxt.wuit.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "WUYI",
+      "name": "武夷学院",
+      "initial": "W",
+      "adapters": [
+        {
+          "adapter_id": "WUYI_01",
+          "adapter_name": "武夷学院WUYI",
+          "category": 2,
+          "asset_js_path": "resources/WUYI/wuyi.js",
+          "import_url": "https://sso.wuyiu.edu.cn/login?service=https%3A%2F%2Fjwxt.wuyiu.edu.cn%2Fjsxsd%2F",
+          "description": "金智 jsxsd 教务课表适配。通过统一认证登录并进入教务后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表、作息与校历。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "WXU",
+      "name": "无锡学院",
+      "initial": "W",
+      "adapters": [
+        {
+          "adapter_id": "WXU_01",
+          "adapter_name": "无锡学院WXU",
+          "category": 2,
+          "asset_js_path": "resources/WXU/wxu.js",
+          "import_url": "https://jwgl.cwxu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "WHPU",
+      "name": "武汉轻工大学",
+      "initial": "W",
+      "adapters": [
+        {
+          "adapter_id": "WHPU_01",
+          "adapter_name": "武汉轻工大学WHPU",
+          "category": 2,
+          "asset_js_path": "resources/WHPU/whpu.js",
+          "import_url": "https://jwglxt.whpu.edu.cn/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "XUPT",
+      "name": "西安邮电大学",
+      "initial": "X",
+      "adapters": [
+        {
+          "adapter_id": "XUPT_01",
+          "adapter_name": "西安邮电大学XUPT",
+          "category": 2,
+          "asset_js_path": "resources/XUPT/xupt.js",
+          "import_url": "https://auth.xupt.edu.cn/esc-sso/login/page",
+          "description": "正方教务课表适配。登录教务系统后直接点导入即可，不需要手动进入「课表查询」页；脚本会自动请求整学期课表与节次作息。若当前页面不是教务系统页面，请先打开一次。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "XAPH",
+      "name": "西安培华学院",
+      "initial": "X",
+      "adapters": [
+        {
+          "adapter_id": "XAPH_01",
+          "adapter_name": "西安培华学院XAPH",
+          "category": 2,
+          "asset_js_path": "resources/XAPH/xaph.js",
+          "import_url": "http://kj.peihua.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "正方教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、班级课表、作息与教学周数。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "XAWL",
+      "name": "西安文理学院",
+      "initial": "X",
+      "adapters": [
+        {
+          "adapter_id": "XAWL_01",
+          "adapter_name": "西安文理学院XAWL",
+          "category": 2,
+          "asset_js_path": "resources/XAWL/xawl.js",
+          "import_url": "http://jwgl.xawl.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "正方教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SWU",
+      "name": "西南大学",
+      "initial": "X",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_2f54dbf741c4590c97faeb2e44f36330",
+          "adapter_name": "西南大学",
+          "category": 2,
+          "asset_js_path": "resources/SWU/swu.js",
+          "import_url": "https://ywtb.swu.edu.cn/",
+          "description": "登录西南大学新版办事大厅，打开「微查」中的课表页面，点击导入并选择学期。校外无需连接校园网或 VPN。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "XAUAT",
+      "name": "西安建筑科技大学",
+      "initial": "X",
+      "adapters": [
+        {
+          "adapter_id": "XAUAT_AI_01",
+          "adapter_name": "西安建筑科技大学",
+          "category": 2,
+          "asset_js_path": "resources/XAUAT/xauat.js",
+          "import_url": "https://swjw.xauat.edu.cn/student/login/",
+          "description": "适用于本科。登录统一身份认证并进入教务系统后，点击导入并选择学期。部分实验课同时安排多个教室，请在导入后按实际情况核对。",
+          "maintainer": "pu-007"
+        }
+      ]
+    },
+    {
+      "id": "XJAVTU",
+      "name": "新疆农业职业技术大学",
+      "initial": "X",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_6791dc375e714907afaa3a0d87f42715",
+          "adapter_name": "新疆农业职业技术大学",
+          "category": 2,
+          "asset_js_path": "resources/XJAVTU/xjavtu.js",
+          "import_url": "https://jxgl.xjavtu.edu.cn/jw-base/",
+          "description": "登录新版正方教务系统后点击导入即可，支持选择学期与多校区节次作息自动适配。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "XMOC",
+      "name": "厦门海洋职业技术学院",
+      "initial": "X",
+      "adapters": [
+        {
+          "adapter_id": "XMOC_01",
+          "adapter_name": "厦门海洋职业技术学院XMOC",
+          "category": 2,
+          "asset_js_path": "resources/XMOC/xmoc.js",
+          "import_url": "http://59.57.242.167:81/njwsjd/#/login",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "XMU",
+      "name": "厦门大学",
+      "initial": "X",
+      "adapters": [
+        {
+          "adapter_id": "XMU_01",
+          "adapter_name": "厦门大学XMU",
+          "category": 2,
+          "asset_js_path": "resources/XMU/xmu.js",
+          "import_url": "https://jw.xmu.edu.cn/new/index.html",
+          "description": "金智教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会读取学年学期、整学期排课结果与作息，按星期日为首列转换星期，展开周次并合并节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "YBU",
+      "name": "延边大学",
+      "initial": "Y",
+      "adapters": [
+        {
+          "adapter_id": "YBU_01",
+          "adapter_name": "延边大学YBU",
+          "category": 2,
+          "asset_js_path": "resources/YBU/ybu.js",
+          "import_url": "http://jwxt.ybu.edu.cn/jsxsd/",
+          "description": "金智 jsxsd 教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "YNMEC",
+      "name": "云南机电职业技术学院",
+      "initial": "Y",
+      "adapters": [
+        {
+          "adapter_id": "YNMEC_01",
+          "adapter_name": "云南机电职业技术学院YNMEC",
+          "category": 2,
+          "asset_js_path": "resources/YNMEC/ynmec.js",
+          "import_url": "https://cas.ynmec.edu.cn/lyuapServer/login?service=https%3A%2F%2Fjwxt.ynmec.edu.cn%2Fjwapp%2Fsys%2Fkbapp%2F*default%2Findex.do%3FTHEME%3Dindigo%26THEME_VARIABLES%3D%26RADIUS%3D20%26EMAP_LANG%3Dzh%26forceApp%3Dkbapp",
+          "description": "金智教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会读取学年学期、校区、校历周数、节次作息与整学期课表。支持学期和校区选择，导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "ZYKJ",
+      "name": "中原科技学院",
+      "initial": "Z",
+      "adapters": [
+        {
+          "adapter_id": "ZYKJ_01",
+          "adapter_name": "中原科技学院ZYKJ",
+          "category": 2,
+          "asset_js_path": "resources/ZYKJ/zykj.js",
+          "import_url": "https://cas.zykj.edu.cn",
+          "description": "EAMS 教务课表适配。登录统一认证并进入教务后直接点导入即可，不需要手动进入课表页；脚本会自动读取学期、整学期课表与教学周数。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "ZJXU",
+      "name": "嘉兴大学",
+      "initial": "Z",
+      "adapters": [
+        {
+          "adapter_id": "ZJXU_01",
+          "adapter_name": "嘉兴大学ZJXU",
+          "category": 2,
+          "asset_js_path": "resources/ZJXU/zjxu.js",
+          "import_url": "https://jwzx.zjxu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "ZZKJ",
+      "name": "郑州科技学院",
+      "initial": "Z",
+      "adapters": [
+        {
+          "adapter_id": "ZZKJ_01",
+          "adapter_name": "郑州科技学院ZZKJ",
+          "category": 2,
+          "asset_js_path": "resources/ZZKJ/zzkj.js",
+          "import_url": "https://jwgl.zit.edu.cn/cas/login.action",
+          "description": "定制 JSP 教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表、作息与开学日期。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "ZUA",
+      "name": "郑州航空工业管理学院",
+      "initial": "Z",
+      "adapters": [
+        {
+          "adapter_id": "ZUA_01",
+          "adapter_name": "郑州航空工业管理学院ZUA",
+          "category": 2,
+          "asset_js_path": "resources/ZUA/zua.js",
+          "import_url": "https://jwglxt.zua.edu.cn/eams/loginExt.action",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "ZZU",
+      "name": "郑州大学",
+      "initial": "Z",
+      "adapters": [
+        {
+          "adapter_id": "ZZU_01",
+          "adapter_name": "郑州大学ZZU",
+          "category": 2,
+          "asset_js_path": "resources/ZZU/zzu.js",
+          "import_url": "https://jwxt.zzu.edu.cn/student/for-std/course-table",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "ZSTP",
+      "name": "中山火炬职业技术学院",
+      "initial": "Z",
+      "adapters": [
+        {
+          "adapter_id": "ZSTP_AI_01",
+          "adapter_name": "中山火炬职业技术学院教务系统",
+          "category": 2,
+          "asset_js_path": "resources/ZSTP/zstp.js",
+          "import_url": "http://119.145.248.32:84/jwglxt/xtgl/login_slogin.html",
+          "description": "登录新版正方教务后点击导入并选择学期，可导入整学期课表、校历和作息。仅标注周次的集中实践不会排入课表。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "ZJTIE",
+      "name": "浙江经济职业技术学院",
+      "initial": "Z",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_c0fbe292f08145b9af64c458362759e9",
+          "adapter_name": "浙江经济职业技术学院",
+          "category": 2,
+          "asset_js_path": "resources/ZJTIE/zjtie.js",
+          "import_url": "https://dean-zjtie-edu-cn-s.zjtie.edu.cn/jwglxt/kbcx/xskbcxMobile_cxTimeTableIndex.html",
+          "description": "登录移动教务课表页后点击导入，可选择学期，自动读取教学周历、整学期课表与校区作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "CSUFT",
+      "name": "中南林业科技大学",
+      "initial": "Z",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_253888e4e6424852a57bcdd5e07dc9ae",
+          "adapter_name": "中南林业科技大学",
+          "category": 2,
+          "asset_js_path": "resources/CSUFT/csuft.js",
+          "import_url": "https://webvpn.csuft.edu.cn/",
+          "description": "通过 WebVPN 登录强智教务后点击导入，可选择学年学期并自动读取整学期课程、总周数与节次作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "CQPUE",
+      "name": "重庆工程职业技术大学",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_410ae71c9a7c4016bd05759baa652c93",
+          "adapter_name": "重庆工程职业技术大学",
+          "category": 2,
+          "asset_js_path": "resources/CQPUE/cqpue.js",
+          "import_url": "https://jw.cqpue.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "登录正方教务并打开「个人课表查询」页后点击导入，可选择学年学期，自动读取整学期课程与校区节次作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "CCDZ",
+      "name": "长春电子科技学院",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_34f002ddfe9b41da8d228fd98be1a9d5",
+          "adapter_name": "长春电子科技学院",
+          "category": 2,
+          "asset_js_path": "resources/CCDZ/ccdz.js",
+          "import_url": "https://stu2.changdian2001.com/Student",
+          "description": "登录教学信息一体化服务平台后点击导入，自动读取整学期课表与实践课表，合并重复课程并写入开学日期与总周数。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "CZIT",
+      "name": "常州工学院",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_435f3c6a961b4600a8952f9c51b81918",
+          "adapter_name": "常州工学院",
+          "category": 2,
+          "asset_js_path": "resources/CZIT/czit.js",
+          "import_url": "http://jwglx.czu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "登录正方教务并在「个人课表查询」页选中目标学年学期后点击导入，自动读取整学期课程与校区节次作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "CUG",
+      "name": "中国地质大学（武汉）",
+      "initial": "Z",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_ba82bb88da644e35aebd15dc2f849d9f",
+          "adapter_name": "中国地质大学（武汉）",
+          "category": 2,
+          "asset_js_path": "resources/CUG/cug.js",
+          "import_url": "https://sfrz.cug.edu.cn/authserver/login",
+          "description": "统一身份认证进入本科教务后点击导入，可选择学年学期，读取整学期课程。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "DGPT",
+      "name": "东莞职业技术学院",
+      "initial": "D",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_fb11b723735441c29941c7ec8775f6f4",
+          "adapter_name": "东莞职业技术学院",
+          "category": 2,
+          "asset_js_path": "resources/DGPT/dgpt.js",
+          "import_url": "https://jw.dgpt.edu.cn/jsxsd/framework/xsMain.jsp",
+          "description": "登录强智教务后点击导入，可选择学年学期，读取学期理论课表全部周次并写入六个大节作息与学期总周数；仅校园网可访问。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "NEAU",
+      "name": "东北农业大学",
+      "initial": "D",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_88ecb2d2446743a8bdb5acfe79a0b21d",
+          "adapter_name": "东北农业大学",
+          "category": 2,
+          "asset_js_path": "resources/NEAU/neau.js",
+          "import_url": "https://webvpn.neau.edu.cn/",
+          "description": "通过学校 WebVPN 登录教务后点击导入，自动读取当前学期课程、12 节作息与实践安排；仅校园网或 WebVPN 可访问。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "DUT",
+      "name": "大连理工大学",
+      "initial": "D",
+      "adapters": [
+        {
+          "adapter_id": "DUT_01",
+          "adapter_name": "大连理工大学DUT",
+          "category": 2,
+          "asset_js_path": "resources/DUT/dut.js",
+          "import_url": "https://webvpn.dlut.edu.cn/https/57787a7876706e323032336b657940246817100cfd0fdd4aa659ee7694bf9069de28/tp/#act=sems-tp-nup_29827717&randomx=0.9081429157691725",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "DLAI",
+      "name": "大连工业大学艺术与信息工程学院",
+      "initial": "D",
+      "adapters": [
+        {
+          "adapter_id": "DLAI_01",
+          "adapter_name": "大连工业大学艺术与信息工程学院DLAI",
+          "category": 2,
+          "asset_js_path": "resources/DLAI/dlai.js",
+          "import_url": "http://218.24.183.144:50525/jsxsd/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GXQGJX",
+      "name": "广西轻工技师学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_3bd85b184315470da3657336b8d58c82",
+          "adapter_name": "广西轻工技师学院",
+          "category": 2,
+          "asset_js_path": "resources/GXQGJX/gxqgjx.js",
+          "import_url": "http://oa.gxqgjx.com/ynedut",
+          "description": "登录 YN 智慧校园并打开学生课表页后点击导入，可选择学期，逐周读取整学期课程、节次作息与学期总周数。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "BGYPT",
+      "name": "广东碧桂园职业学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_45686407cda746fbb4d2ce402376eaf6",
+          "adapter_name": "广东碧桂园职业学院",
+          "category": 2,
+          "asset_js_path": "resources/BGYPT/bgypt.js",
+          "import_url": "https://jwxt.bgypt.edu.cn/kbcx/xskbcxMobile_cxXskbcxIndex.html",
+          "description": "登录正方移动教务并打开课表页后点击导入，可选择学年学期；自动读取教学周历、整学期课程、节次作息与学期总周数。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "GDIT",
+      "name": "广东科学技术职业学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GDIT_01",
+          "adapter_name": "广东科学技术职业学院GDIT",
+          "category": 2,
+          "asset_js_path": "resources/GDIT/gdit.js",
+          "import_url": "http://jw.gdit.edu.cn/jwglxt/xtgl/index_initMenu.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GDPZ",
+      "name": "广东培正学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GDPZ_01",
+          "adapter_name": "广东培正学院GDPZ",
+          "category": 2,
+          "asset_js_path": "resources/GDPZ/gdpz.js",
+          "import_url": "https://qzjw.peizheng.edu.cn",
+          "description": "脚本会自动读取学年学期与整学期课表。作息未包含，使用默认时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GZTZY",
+      "name": "广州体育职业技术学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GZTZY_01",
+          "adapter_name": "广州体育职业技术学院GZTZY",
+          "category": 2,
+          "asset_js_path": "resources/GZTZY/gztzy.js",
+          "import_url": "https://service.gztzy.edu.cn/zhxy/login",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GZASC",
+      "name": "广州应用科技学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GZASC_01",
+          "adapter_name": "广州应用科技学院GZASC",
+          "category": 2,
+          "asset_js_path": "resources/GZASC/gzasc.js",
+          "import_url": "https://jw.educationgroup.cn/gzasc_jsxsd/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "GZCCC",
+      "name": "广州城建职业学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "GZCCC_01",
+          "adapter_name": "广州城建职业学院GZCCC",
+          "category": 2,
+          "asset_js_path": "resources/GZCCC/gzccc.js",
+          "import_url": "https://ydjw.gzccc.edu.cn/yjw/pages/kcb/home_schedule.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HENAU",
+      "name": "河南农业大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_a7f8e30cfcbe4d5892dc0b2f5ebc04e6",
+          "adapter_name": "河南农业大学",
+          "category": 2,
+          "asset_js_path": "resources/HENAU/henau.js",
+          "import_url": "https://jw.henau.edu.cn/frame/homes.action",
+          "description": "登录青果园教务后点击导入，可选择学年学期，自动读取整学期课程；节次作息按学校公布的 8 节时间写入。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "HAUE",
+      "name": "河南工程学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HAUE_01",
+          "adapter_name": "河南工程学院HAUE",
+          "category": 2,
+          "asset_js_path": "resources/HAUE/haue.js",
+          "import_url": "http://125.system.haue.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HFUE",
+      "name": "合肥经济学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HFUE_01",
+          "adapter_name": "合肥经济学院HFUE",
+          "category": 2,
+          "asset_js_path": "resources/HFUE/hfue.js",
+          "import_url": "https://www.hfue.edu.cn/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HBUVC",
+      "name": "湖北城市建设职业技术学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HBUVC_01",
+          "adapter_name": "湖北城市建设职业技术学院HBUVC",
+          "category": 2,
+          "asset_js_path": "resources/HBUVC/hbuvc.js",
+          "import_url": "https://yzs.hbucvc.edu.cn/mobile/home",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "HEBPU",
+      "name": "河北石油职业技术大学",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "HEBPU_01",
+          "adapter_name": "河北石油职业技术大学HEBPU",
+          "category": 2,
+          "asset_js_path": "resources/HEBPU/hebpu.js",
+          "import_url": "http://jwc.jw.hebpu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SCPCFE",
+      "name": "四川财经职业学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_e02ea845864c434fb13fc4c13e87e005",
+          "adapter_name": "四川财经职业学院",
+          "category": 2,
+          "asset_js_path": "resources/SCPCFE/scpcfe.js",
+          "import_url": "http://jw.scpcfe.cn/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html",
+          "description": "登录正方教务并打开「个人课表查询」页后点击导入，可选择学年学期，自动读取整学期课程与节次作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "YCVT",
+      "name": "运城职业技术大学",
+      "initial": "Y",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_1b2eeff4bce2410faac755df8cb0eaf3",
+          "adapter_name": "运城职业技术大学",
+          "category": 2,
+          "asset_js_path": "resources/YCVT/ycvt.js",
+          "import_url": "http://60.222.227.197/jwglxt/",
+          "description": "登录教务后在个人课表页选择学年学期再点击导入；自动读取整学期课程、校区作息与实践安排。校外入口为学校公布的独立地址。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "SCEMI",
+      "name": "四川机电职业技术学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SCEMI_AI_01",
+          "adapter_name": "四川机电职业技术学院",
+          "category": 2,
+          "asset_js_path": "resources/SCEMI/scemi.js",
+          "import_url": "http://192.168.73.155/personal-center",
+          "description": "四川机电职业技术学院正方新一代教务适配（仅校园网内可用：请从校内门户 192.168.73.155/personal-center 登录并进入教务 192.168.73.166/jwglxt 后导入）。支持选择学年学期，并按川机电院发〔2026〕7号文件为马家田校区第三教学楼、公共实训基地的第 3-4 节课程自动保留 10:20-11:55 错峰作息。",
+          "maintainer": "小漫君"
+        }
+      ]
+    },
+    {
+      "id": "STBU",
+      "name": "四川工商学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "STBU_01",
+          "adapter_name": "四川工商学院STBU",
+          "category": 2,
+          "asset_js_path": "resources/STBU/stbu.js",
+          "import_url": "https://jwxt.stbu.edu.cn/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SCTBC",
+      "name": "四川工商职业技术学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SCTBC_01",
+          "adapter_name": "四川工商职业技术学院SCTBC",
+          "category": 2,
+          "asset_js_path": "resources/SCTBC/sctbc.js",
+          "import_url": "http://jw.sctbc.edu.cn/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "CPPU",
+      "name": "中国人民警察大学",
+      "initial": "Z",
+      "adapters": [
+        {
+          "adapter_id": "CPPU_01",
+          "adapter_name": "中国人民警察大学CPPU",
+          "category": 2,
+          "asset_js_path": "resources/CPPU/cppu.js",
+          "import_url": "https://sso.cppu.edu.cn/tpass/login?service=https://sso-jw.cppu.edu.cn/tpass/bridge",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    }
+  ]
+}

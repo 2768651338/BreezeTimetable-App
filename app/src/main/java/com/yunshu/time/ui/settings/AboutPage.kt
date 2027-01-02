@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +34,7 @@ import com.yunshu.time.ui.components.SettingEntry
 import com.yunshu.time.ui.theme.AppIcons
 import com.yunshu.time.ui.theme.AppShapes
 import com.yunshu.time.ui.theme.LocalGlassDark
+import com.yunshu.time.ui.theme.nexioSurface
 
 @Composable
 internal fun AboutPage() {
@@ -84,8 +83,7 @@ internal fun AboutPage() {
 
     Spacer(Modifier.height(16.dp))
     Column(
-        Modifier.fillMaxWidth().clip(AppShapes.cardSmall)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.025f)).padding(20.dp)
+        Modifier.fillMaxWidth().nexioSurface(AppShapes.cardSmall, elevation = 1.dp).padding(20.dp)
     ) {
         Text(
             "应用简介",

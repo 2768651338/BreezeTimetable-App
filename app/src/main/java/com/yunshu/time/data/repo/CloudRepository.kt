@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import com.yunshu.time.data.datastore.SettingsStore
 import com.yunshu.time.data.model.Course
-import com.yunshu.time.data.model.Exam
 import com.yunshu.time.data.model.PartnerRelation
 import com.yunshu.time.data.remote.ApiEnvelope
 import com.yunshu.time.data.remote.AuthState
@@ -12,7 +11,11 @@ import com.yunshu.time.data.remote.AuthStore
 import com.yunshu.time.data.remote.SessionExpiredException
 import com.yunshu.time.data.remote.YunshuApi
 import com.yunshu.time.data.repo.CloudPayload.ParsedSnapshot
-import com.yunshu.time.push.GetuiPush
+import com.yunshu.time.edu.EduAiEndpointClient
+import com.yunshu.time.edu.EduAiEndpointConfig
+import com.yunshu.time.edu.EduAiEndpointMetadata
+import com.yunshu.time.edu.EduAiEndpointStore
+import com.yunshu.time.edu.LocalEduTableParser
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +31,8 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -46,9 +50,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import retrofit2.HttpException
 
-/** 服务端下发的 AI 解析能力：未配置时 enabled=false，上限为单次模型调用字节数。 */
-data class EduAiInfo(val enabled: Boolean, val maxInputBytes: Int, val maxParts: Int, val disabledSchoolIds: List<String>)
-
 /** 云端仓库：登录 / 同步 / 口令 / 伙伴 / 教务 / AI。 */
 @Singleton
 class CloudRepository @Inject constructor(
@@ -57,7 +58,9 @@ class CloudRepository @Inject constructor(
     private val authStore: AuthStore,
     private val settingsStore: SettingsStore,
     private val timetableRepo: TimetableRepository,
-    private val cloudPayload: CloudPayload
+    private val cloudPayload: CloudPayload,
+    private val eduAiEndpointStore: EduAiEndpointStore,
+    private val eduAiEndpointClient: EduAiEndpointClient
 ) {
 
     companion object {
@@ -82,9 +85,6 @@ class CloudRepository @Inject constructor(
     private val latestSync = MutableStateFlow<SyncEvent?>(null)
     val syncStatus = latestSync.asStateFlow()
     private val backupMutex = Mutex()
-    private val pushBindingMutex = Mutex()
-    private val pushBindingStarted = java.util.concurrent.atomic.AtomicBoolean(false)
-    private var boundSessionToken = ""
 
     private suspend fun publishSync(event: SyncEvent) {
         latestSync.value = event
@@ -292,30 +292,23 @@ class CloudRepository @Inject constructor(
         val session = authStore.snapshot()
         check(expectedToken == null || expectedToken == session.token) { "登录状态已变化，请重新操作" }
         backupMutex.withLock {
-            pushBindingMutex.withLock {
-                check(authStore.snapshot().token == session.token) { "登录账号已变化，请重新操作" }
-                check(!allDevices || session.isLoggedIn) { "请重新登录后再退出全部设备" }
-                if (session.isLoggedIn) {
-                    val previousClientId = GetuiPush.submittedClientId(context, session.uid)
-                        .ifBlank { GetuiPush.clientId(context) }
-                    try {
-                        val response = if (allDevices) api.signOutAll(session.token, session)
-                        else api.signOut(session.token, previousClientId.takeIf(String::isNotBlank), session)
-                        check(ApiEnvelope.code(response) == 1) { ApiEnvelope.msg(response) }
-                        GetuiPush.markUnbound(context)
-                    } catch (error: SessionExpiredException) {
-                        if (allDevices) throw error
-                        // A confirmed expired session has already been revoked.
-                        GetuiPush.markUnbound(context)
-                    }
+            check(authStore.snapshot().token == session.token) { "登录账号已变化，请重新操作" }
+            check(!allDevices || session.isLoggedIn) { "请重新登录后再退出全部设备" }
+            if (session.isLoggedIn) {
+                try {
+                    val response = if (allDevices) api.signOutAll(session.token, session)
+                    else api.signOut(session.token, null, session)
+                    check(ApiEnvelope.code(response) == 1) { ApiEnvelope.msg(response) }
+                } catch (error: SessionExpiredException) {
+                    if (allDevices) throw error
+                    // A confirmed expired session has already been revoked.
                 }
-                val current = authStore.snapshot()
-                check(current.token == session.token || !current.isLoggedIn) { "登录账号已变化，请重新操作" }
-                settingsStore.update { it.copy(autoSyncEnabled = false, cloudUpdatedAt = 0) }
-                authStore.clear()
-                boundSessionToken = ""
-                latestSync.value = null
             }
+            val current = authStore.snapshot()
+            check(current.token == session.token || !current.isLoggedIn) { "登录账号已变化，请重新操作" }
+            settingsStore.update { it.copy(autoSyncEnabled = false, cloudUpdatedAt = 0) }
+            authStore.clear()
+            latestSync.value = null
         }
     }
 
@@ -444,90 +437,6 @@ class CloudRepository @Inject constructor(
         }
     }
 
-    /**
-     * 绑定、解绑和退出共用一把锁；状态变化不取消已经发出的写请求。
-     * 联网、SDK 重连和前台恢复均能重新触发有限重试。
-     */
-    fun startPushBinding(scope: CoroutineScope) {
-        if (!pushBindingStarted.compareAndSet(false, true)) return
-        scope.launch {
-            combine(authStore.authState, GetuiPush.state, GetuiPush.bindingRefresh) { auth, push, refresh ->
-                PushBindingSignal(
-                    token = auth.token,
-                    uid = auth.uid,
-                    enabled = push.enabled,
-                    registered = push.registered,
-                    clientId = push.clientId,
-                    online = push.online,
-                    refresh = refresh
-                )
-            }.distinctUntilChanged().collect { signal ->
-                if (signal.token.isBlank() || signal.uid <= 0 || signal.clientId.isBlank()) return@collect
-                reconcilePushBinding(signal)
-            }
-        }
-    }
-
-    private suspend fun reconcilePushBinding(signal: PushBindingSignal) {
-        val delays = longArrayOf(0L, 2_000L, 5_000L)
-        for ((index, wait) in delays.withIndex()) {
-            if (wait > 0) delay(wait)
-            val completed = pushBindingMutex.withLock {
-                val session = authStore.snapshot()
-                val push = GetuiPush.state.value
-                if (session.token != signal.token || session.uid != signal.uid ||
-                    push.enabled != signal.enabled || push.clientId != signal.clientId) return@withLock true
-                if (push.enabled) {
-                    if (!push.registered) return@withLock true
-                    if (boundSessionToken == session.token && GetuiPush.isBound(context, push.clientId, session.uid)) {
-                        return@withLock true
-                    }
-                    // 保留可能已经到达服务端的 CID，响应丢失时仍能准确解绑。
-                    GetuiPush.recordBindingAttempt(context, push.clientId, session.uid)
-                    val updated = updatePushClient(session, push.clientId, null)
-                    val currentSession = authStore.snapshot()
-                    val currentPush = GetuiPush.state.value
-                    if (currentSession.token != session.token || currentSession.uid != session.uid) return@withLock true
-                    if (currentPush.enabled != push.enabled || currentPush.clientId != push.clientId) {
-                        boundSessionToken = ""
-                        GetuiPush.requestBindingRetry()
-                        return@withLock true
-                    }
-                    if (updated) {
-                        GetuiPush.markBound(context, push.clientId, session.uid)
-                        boundSessionToken = session.token
-                    }
-                    updated
-                } else {
-                    val submitted = GetuiPush.submittedClientId(context, session.uid)
-                    if (submitted.isBlank()) return@withLock true
-                    boundSessionToken = ""
-                    val updated = updatePushClient(session, "", submitted)
-                    if (updated && authStore.snapshot().token == session.token) GetuiPush.markUnbound(context)
-                    updated
-                }
-            }
-            if (completed) return
-            if (index == delays.lastIndex) GetuiPush.markBindingFailed(context)
-        }
-    }
-
-    private suspend fun updatePushClient(
-        session: AuthState,
-        clientId: String,
-        previousClientId: String?
-    ): Boolean = try {
-        val response = api.setPushClientId(session.token, clientId, previousClientId, "2", session)
-        ApiEnvelope.code(response) == 1 && response["pushAppType"]?.jsonPrimitive?.contentOrNull == "timetable"
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (expired: SessionExpiredException) {
-        false
-    } catch (error: Exception) {
-        Log.w("GetuiPushBinding", "推送账号绑定请求失败 type=${error.javaClass.simpleName}")
-        false
-    }
-
     // ---------- 口令分享 ----------
 
     data class OwnedShare(val code: String, val expiresAt: Long)
@@ -594,102 +503,31 @@ class CloudRepository @Inject constructor(
 
     suspend fun classmatesCount(courseName: String, sectionLabel: String, teacher: String): Result<String> =
         networkResult {
-            val body = api.timetableClassmates(courseName, sectionLabel, teacher)
+            // The user explicitly retained this aggregate statistic; send only its
+            // minimal course tuple and never attach the logged-in AuthState.
+            val body = api.timetableClassmates(courseName.trim(), sectionLabel, teacher.trim())
             if (ApiEnvelope.code(body) != 1) return@networkResult ""
             val data = ApiEnvelope.data(body)
+            if (data?.get("available")?.jsonPrimitive?.booleanOrNull == false) {
+                return@networkResult "暂不可用"
+            }
             data?.get("countText")?.jsonPrimitive?.content
                 ?: data?.get("count")?.jsonPrimitive?.content?.let { "约 ${it} 人" }
                 ?: ""
         }
 
-    // ---------- 伙伴 ----------
-
-    suspend fun fetchPartnerRelation(): Result<PartnerRelation?> = networkResult {
-        val body = api.myRelation()
-        if (ApiEnvelope.code(body) != 1) return@networkResult null
-        val data = ApiEnvelope.data(body) ?: return@networkResult null
-        val has = data["hasRelation"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
-        if (!has) return@networkResult null
-        val relation = data["relation"] as? JsonObject ?: return@networkResult null
-        val share = relation["shareConfig"] as? JsonObject
-        PartnerRelation(
-            hasRelation = true,
-            partnerUid = relation["partnerUid"]?.jsonPrimitive?.content?.toLongOrNull() ?: 0L,
-            relationType = relation["relationType"]?.jsonPrimitive?.content ?: "",
-            customLabel = relation["customLabel"]?.jsonPrimitive?.content ?: "",
-            shareTimetable = share?.get("timetable")?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
-        )
-    }
-
-    suspend fun fetchPartnerTimetable(): Result<ParsedSnapshot> = networkResult {
-        val body = api.partnerTimetable()
-        check(ApiEnvelope.code(body) == 1) {
-            if (ApiEnvelope.code(body) == 403) "对方未开启课表共享" else ApiEnvelope.msg(body)
-        }
-        val dataStr = ApiEnvelope.dataString(body)
-            ?: (ApiEnvelope.data(body)?.get("timetableData")?.jsonPrimitive?.content)
-            ?: throw IllegalStateException("对方暂无课表数据")
-        check(dataStr.length <= MAX_IMPORT_JSON) { "伙伴课表数据异常过大" }
-        cloudPayload.parseSnapshot(dataStr)
-    }
-
-    // ---------- 教务考试 ----------
-
-    suspend fun fetchEduExams(): Result<List<Exam>> = networkResult {
-        val body = api.myExams()
-        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
-        val data = ApiEnvelope.data(body)
-        val list = requireNotNull(data?.get("list") as? kotlinx.serialization.json.JsonArray) {
-            "教务考试响应格式异常，原有考试未更新"
-        }
-        list.mapIndexed { index, el ->
-            val obj = requireNotNull(el as? JsonObject) { "第${index + 1}条教务考试格式异常" }
-            fun f(k: String): String {
-                val value = obj[k] ?: return ""
-                if (value == kotlinx.serialization.json.JsonNull) return ""
-                require(value is JsonPrimitive && value.isString) { "第${index + 1}条教务考试字段格式异常：$k" }
-                return value.content
-            }
-            Exam(
-                source = Exam.SOURCE_EDU,
-                courseName = f("courseName"),
-                examType = f("examType"),
-                examDate = f("examDate"),
-                startTime = f("startTime"),
-                endTime = f("endTime"),
-                room = listOf(f("roomCampus"), f("roomBuilding"), f("roomName")).filter { it.isNotBlank() }.joinToString(""),
-                remark = f("remark")
-            )
-        }
-    }
-
     // ---------- 教务解析 ----------
 
-    /** 青果课表已由 WebView 原生 DOM 确定性采集，复用整批结构校验，无需上传页面。 */
-    suspend fun parseCollectedEduCourses(content: String): Result<List<Course>> = networkResult {
-        check(content.length <= MAX_IMPORT_JSON) { "教务页面内容异常过大" }
-        val session = authStore.snapshot()
-        if (session.token.isNotBlank()) {
-            val capabilities = eduAiInfo().getOrNull()
-            checkSession(session)
-            check(capabilities?.disabledSchoolIds?.contains("guat") != true) { "该教务导入方式已停用，请返回选择其他导入方式" }
-        }
-        cloudPayload.parseEduCourses(content)
+    /** QZ and Kingosoft HTML parsing stays on-device; no account or service call is involved. */
+    suspend fun parseEduHtmlLocally(html: String): Result<List<Course>> = networkResult {
+        check(html.toByteArray(Charsets.UTF_8).size <= MAX_IMPORT_JSON) { "教务页面内容异常过大" }
+        withContext(Dispatchers.Default) { LocalEduTableParser.parse(html) }
     }
 
-    suspend fun parseEduHtml(html: String, schoolId: String): Result<List<Course>> = networkResult {
-        check(schoolId.isNotBlank()) { "请重新选择学校后再解析" }
-        val session = authStore.snapshot()
-        check(session.token.isNotBlank()) { "请先登录" }
-        check(html.length <= MAX_IMPORT_JSON) { "教务页面内容异常过大" }
-        val body = api.parseEdu(session, session.token, schoolId, html)
-        checkSession(session)
-        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
-        val coursesJson = (ApiEnvelope.data(body)?.get("courses") as? kotlinx.serialization.json.JsonArray)
-            ?: throw IllegalStateException("解析结果为空")
-        val courses = cloudPayload.parseEduCourses(coursesJson.toString())
-        check(courses.isNotEmpty()) { "未解析到有效课程，请打开有课的学期理论课表后重试" }
-        courses
+    /** GUAT is collected as a structured object from its visible DOM, then only validated locally. */
+    suspend fun parseCollectedEduCourses(content: String): Result<List<Course>> = networkResult {
+        check(content.length <= MAX_IMPORT_JSON) { "教务页面内容异常过大" }
+        cloudPayload.parseEduCourses(content)
     }
 
     // ---------- AI ----------
@@ -697,25 +535,23 @@ class CloudRepository @Inject constructor(
     /** AI 解析结果：课程本身仍由 CloudPayload 整批校验；notices 用于提示 AI 无法确定的内容。 */
     data class EduAiResult(val courses: List<Course>, val notices: List<String>)
 
-    private fun disabledSchoolIds(data: JsonObject?): List<String> =
-        (data?.get("disabledSchoolIds") as? JsonArray)?.mapNotNull {
-            (it as? JsonPrimitive)?.takeIf { value -> value.isString }?.contentOrNull
-        }.orEmpty()
+    suspend fun getEduAiEndpointMetadata(): EduAiEndpointMetadata? = withContext(Dispatchers.IO) {
+        eduAiEndpointStore.loadMetadata()
+    }
 
-    /** 读取解析能力、输入上限和已停用的学校适配。 */
-    suspend fun eduAiInfo(): Result<EduAiInfo> = networkResult {
-        val session = authStore.snapshot()
-        check(session.token.isNotBlank()) { "请先登录" }
-        val body = api.eduAiInfo(session)
-        checkSession(session)
-        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
-        val data = ApiEnvelope.data(body)
-        EduAiInfo(
-            enabled = data?.get("enabled")?.jsonPrimitive?.booleanOrNull ?: false,
-            maxInputBytes = data?.get("maxInputBytes")?.jsonPrimitive?.intOrNull ?: (256 * 1024),
-            maxParts = data?.get("maxParts")?.jsonPrimitive?.intOrNull ?: 7,
-            disabledSchoolIds = disabledSchoolIds(data)
-        )
+    suspend fun saveEduAiEndpoint(baseUrl: String, model: String, apiKey: String?) = withContext(Dispatchers.IO) {
+        val normalizedUrl = EduAiEndpointConfig.parseBaseUrl(baseUrl).toString().trimEnd('/')
+        val secret = apiKey?.takeIf { it.isNotBlank() } ?: run {
+            val existing = eduAiEndpointStore.load() ?: error("请输入 API Key")
+            check(existing.baseUrl == normalizedUrl) { "服务地址已变化，请重新填写 API Key，旧密钥不会发往新地址" }
+            existing.apiKey
+        }
+        val config = EduAiEndpointConfig(normalizedUrl, model.trim(), secret).validated()
+        eduAiEndpointStore.save(config)
+    }
+
+    suspend fun clearEduAiEndpoint() = withContext(Dispatchers.IO) {
+        eduAiEndpointStore.clear()
     }
 
     suspend fun parseEduHtmlWithAi(
@@ -724,90 +560,15 @@ class CloudRepository @Inject constructor(
         sectionCount: Int,
         schoolId: String?
     ): Result<EduAiResult> = networkResult {
-        check(content.isNotBlank()) { "课表内容为空，请打开当前学期课表后重试" }
-        // 与服务端同一口径：按 UTF-8 字节判断，而不是字符数。
-        val inputBytes = content.toByteArray(Charsets.UTF_8).size
-        val session = authStore.snapshot()
-        check(session.token.isNotBlank()) { "请先登录" }
-        val capabilities = api.eduAiInfo(session)
-        checkSession(session)
-        check(ApiEnvelope.code(capabilities) == 1) { ApiEnvelope.msg(capabilities) }
-        val capabilityData = ApiEnvelope.data(capabilities)
-        check(schoolId == null || schoolId !in disabledSchoolIds(capabilityData)) {
-            "该教务导入方式已停用，请返回选择其他导入方式"
-        }
-        val version = capabilityData?.get("courseProtocolVersion")
-        check(version == null || version == JsonPrimitive(1)) {
-            "当前应用不支持服务端的课表解析版本，请更新应用后重试"
-        }
-        val maxInputBytes = (capabilityData?.get("maxInputBytes") as? JsonPrimitive)?.intOrNull
-            ?.coerceIn(32 * 1024, 256 * 1024) ?: (256 * 1024)
-        check(inputBytes <= maxInputBytes) { "课表内容超过服务器限制，请仅打开当前学期课表后重试，本次未上传课表" }
-        val requestId = java.util.UUID.randomUUID().toString()
-        val body = api.parseEduAi(session, content, maxWeek.toString(), sectionCount.toString(),
-            async = "1", courseProtocolVersion = "1", requestId = requestId)
-        checkSession(session)
-        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
-        val initial = ApiEnvelope.data(body) ?: error("AI 解析响应异常，请稍后重试")
-        val jobId = initial["jobId"]?.jsonPrimitive?.contentOrNull
-        val data = if (jobId != null || initial["status"]?.jsonPrimitive?.contentOrNull == "processing") {
-            check(jobId != null && jobId.matches(Regex("[0-9a-f-]{36}"))) { "AI 解析任务编号无效，请稍后重试" }
-            withTimeoutOrNull(135_000L) { awaitEduAiResult(session, jobId) }
-                ?: error("等待 AI 解析结果超时，尚未导入课程。请稍后点「查看上次 AI 解析」继续查看。")
-        } else initial
-        decodeEduAiResult(data)
-    }
-
-    suspend fun resumeEduAi(): Result<EduAiResult> = networkResult {
-        val session = authStore.snapshot()
-        check(session.token.isNotBlank()) { "请先登录" }
-        val body = api.eduAiCurrent(session)
-        checkSession(session)
-        check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
-        val current = ApiEnvelope.data(body)
-        val jobId = current?.get("jobId")?.jsonPrimitive?.contentOrNull
-            ?: error("没有可找回的 AI 解析任务，或任务已过期")
-        val status = current["status"]?.jsonPrimitive?.contentOrNull
-        val data = withTimeoutOrNull(135_000L) {
-            awaitEduAiResult(session, jobId, immediate = status == "completed" || status == "failed")
-        }
-            ?: error("AI 仍在处理，请稍后再次查看")
-        decodeEduAiResult(data)
-    }
-
-    private fun decodeEduAiResult(data: JsonObject): EduAiResult {
-        val coursesJson = (data["courses"] as? JsonArray)
-            ?: throw IllegalStateException("AI 解析结果缺少课程数组，本批未导入")
-        val notices = (data["notices"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
-        return EduAiResult(cloudPayload.parseEduCourses(coursesJson.toString()), notices)
-    }
-
-    private suspend fun awaitEduAiResult(session: AuthState, jobId: String, immediate: Boolean = false): JsonObject {
-        var pollDelayMs = 2_000L
-        var skipDelay = immediate
-        while (true) {
-            if (!skipDelay) delay(pollDelayMs)
-            skipDelay = false
-            checkSession(session)
-            val body = try {
-                api.eduAiResult(session, jobId)
-            } catch (error: IOException) {
-                if (error !is java.net.SocketTimeoutException && error !is java.net.SocketException &&
-                    error !is java.net.UnknownHostException) throw error
-                if (pollDelayMs == 8_000L) throw error
-                pollDelayMs *= 2
-                continue
-            }
-            pollDelayMs = 2_000L
-            checkSession(session)
-            check(ApiEnvelope.code(body) == 1) { ApiEnvelope.msg(body) }
-            val data = ApiEnvelope.data(body) ?: error("AI 解析响应异常，请稍后重试")
-            when (data["status"]?.jsonPrimitive?.contentOrNull) {
-                "completed" -> return data
-                "processing" -> continue
-                else -> error("AI 解析任务状态异常，请稍后重试")
-            }
-        }
+        check(schoolId == null) { "AI 通用解析不需要学校适配信息，请重新打开导入" }
+        val config = withContext(Dispatchers.IO) { eduAiEndpointStore.load() }
+            ?: error("请先配置自己的 OpenAI 兼容 API 地址、模型和 API Key")
+        val raw = eduAiEndpointClient.parse(config, content, maxWeek, sectionCount)
+        val courses = cloudPayload.parseEduCourses(raw)
+        check(courses.isNotEmpty()) { "AI 未解析到有效课程，请核对页面并重试" }
+        val notices = (Json.parseToJsonElement(raw) as? JsonObject)?.get("notices") as? JsonArray
+        check(notices == null || notices.all { it is JsonPrimitive && it.isString }) { "AI 返回的附注格式无效，本批未导入" }
+        EduAiResult(courses, notices?.map { it.jsonPrimitive.content } ?: emptyList())
     }
 
     suspend fun aiSuggest(scene: String, context: String): Result<String> = networkResult {
@@ -819,13 +580,4 @@ class CloudRepository @Inject constructor(
             ?: throw IllegalStateException("AI 未返回内容")
     }
 
-    private data class PushBindingSignal(
-        val token: String,
-        val uid: Long,
-        val enabled: Boolean,
-        val registered: Boolean,
-        val clientId: String,
-        val online: Boolean,
-        val refresh: Long
-    )
 }
